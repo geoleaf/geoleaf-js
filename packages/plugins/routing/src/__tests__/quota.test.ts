@@ -32,6 +32,7 @@ vi.mock("@geoleaf/host-runtime", () => ({
     // a defect of the code it doubles.
     coreConfigGet: () => ({}),
     getUINotifications: () => undefined,
+    savesThroughShareSheet: () => false,
     tLabel: (k: string) => k,
     getActiveLang: () => _lang,
     getGeoLeaf: () => undefined,

@@ -1,6 +1,7 @@
 {
     "id": "candelabres",
     "label": "Candélabres",
+    "searchable": { "fields": ["id"] },
     "zIndex": 95,
     "geometry": "point",
     "geometryType": "point",

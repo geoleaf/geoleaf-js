@@ -6,8 +6,9 @@
 
 /**
  * Makes the lines of a layer circuits — hiking trails, tours, rides: their card gets a button for
- * the elevation profile and, if asked, one to be guided along the line. The modules that answer
- * are switched on with them: the guidance follows the line already drawn, without an engine.
+ * the elevation profile and, if asked, one to be guided along the line and one to take it away as
+ * a GPX file. The modules that answer are switched on with them: the guidance and the file follow
+ * the line already drawn, without an engine.
  *
  * Only a layer whose features the map keeps can do it: the profile and the guidance read the
  * line's own coordinates, which vector tiles cut up, an image does not have, and the FlatGeobuf
@@ -64,12 +65,12 @@ const inputSchema = z.object({
             "The facts shown on the card: length, difficulty, description… The first four are in the popup, all of them in the side panel: the most useful first."
         ),
     actions: z
-        .array(z.enum(["profile", "follow"]))
+        .array(z.enum(["profile", "follow", "export"]))
         .min(1)
-        .max(2)
+        .max(3)
         .default(["profile"])
         .describe(
-            "The buttons: profile opens the elevation profile, follow guides the user along the line, on the ground. Only profile by default: add follow when the user wants to be guided."
+            "The buttons: profile opens the elevation profile, follow guides the user along the line, on the ground, export saves it as a GPX file for a watch or another app. Only profile by default: add follow when the user wants to be guided, export when they want to take the circuit away."
         ),
     dem: z
         .object({
@@ -145,8 +146,9 @@ function withCircuits(draft: ProfileDraft, args: CircuitsArgs): ProfileDraft {
     const before = layerConfig(draft, layer)["attributes"];
     const modules = [
         ...(has("profile") ? ["elevation-profile"] : []),
-        // The guidance starts from `routing`, which it refuses to load without.
-        ...(has("follow") ? ["routing", "navigation"] : []),
+        // `routing` writes the file, and the guidance refuses to load without it.
+        ...(has("follow") || has("export") ? ["routing"] : []),
+        ...(has("follow") ? ["navigation"] : []),
     ];
     return [
         setValue(config, "/attributes", circuitAttributes(before, title, details, actions)),
@@ -211,7 +213,7 @@ export const setCircuitsTool = defineTool({
     name: "set_circuits",
     title: "Make a layer's lines circuits",
     description:
-        "Makes the lines of a layer circuits the user can walk or ride: hiking trails, tours, loops. Each line's card shows its name, the details given, a button that opens its elevation profile and, if asked, one to be guided along it. The profile needs no altitude in the data. Call add_layer first with the lines as GeoJSON. Called again, it replaces the buttons, and the dem when one is given; the other fields are kept. Validated before anything is written.",
+        "Makes the lines of a layer circuits the user can walk or ride: hiking trails, tours, loops. Each line's card shows its name, the details given, a button that opens its elevation profile and, if asked, one to be guided along it and one to save it as GPX. The profile needs no altitude in the data. Call add_layer first with the lines as GeoJSON. Called again, it replaces the buttons, and the dem when one is given; the other fields are kept. Validated before anything is written.",
     quotesData: true,
     input: inputSchema,
     readOnly: false,

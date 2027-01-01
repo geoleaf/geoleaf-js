@@ -53,7 +53,9 @@ vi.mock("@geoleaf/host-runtime", () => ({
     // `session-view.ts`. A factory missing a symbol the graph imports fails at RESOLUTION —
     // the file goes red about the mock, never about the behaviour under test.
     getGeoLeaf: () => getGeoLeafMock(),
+    isUnknownRecord: (value: unknown) => typeof value === "object" && value !== null,
     Log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
+    stripMarkup: (html: string) => html.replace(/<[^>]*>/g, ""),
     // Reached by `ui/announcer.ts`, pulled in by `session-view.ts`. Same lesson as the two above:
     // a factory missing a symbol the graph imports fails at RESOLUTION, so the file goes red
     // about the mock and never about the behaviour.
@@ -305,6 +307,108 @@ describe("startSession — l'interface est posée, et c'est vérifiable dans le 
         startSession(ROUTE, [], DEPS);
         startSession(ROUTE, [], DEPS);
         expect(container.querySelectorAll(".gl-nav-banner")).toHaveLength(1);
+    });
+
+    describe("l'altitude d'un circuit", () => {
+        const LINE = [
+            [55, -21, 100],
+            [55.01, -21, 200],
+        ] as const;
+        const PROFILE = {
+            distances: [0, 1000],
+            elevations: [100, 200],
+            climbed: [0, 100],
+            climbs: [{ from: 0, to: 1000, ascent: 100 }],
+            credits: ['<a href="https://example.test">Relief libre</a>'],
+        };
+        const compute = vi.fn();
+        const CIRCUIT = { ...DEPS, kind: "circuit", elevationLine: LINE } as const;
+        const settle = () => new Promise((resolve) => setTimeout(resolve));
+        const fix = () =>
+            fake.viewListener?.({
+                step: null,
+                distanceToManeuver: 0,
+                position: [55, -21],
+                heading: null,
+                elapsedSeconds: 1,
+                state: "navigating",
+                finalLeg: true,
+                circuit: { travelled: 500, remaining: 500, wayBack: null },
+            });
+        const signs = () => [...container.querySelectorAll(".gl-nav-banner__climb:not([hidden])")];
+        const credit = () => container.querySelector(".gl-nav-elevation-credit");
+
+        beforeEach(() => {
+            compute.mockReset().mockResolvedValue({ ok: true, profile: PROFILE });
+            getGeoLeafMock.mockReturnValue({ ElevationProfile: { compute } });
+        });
+
+        it("🛑 le guidage part sans l'attendre, et la montre dès qu'elle arrive, à l'arrêt aussi", async () => {
+            startSession(ROUTE, [], CIRCUIT);
+            expect(fake.started).toBe(1);
+            fix();
+            expect(container.querySelector(".gl-nav-banner--circuit")).not.toBeNull();
+            expect(signs()).toHaveLength(0);
+            await settle();
+            expect(signs()).toHaveLength(2);
+            expect(compute.mock.calls[0]?.[0]).toBe(LINE);
+        });
+
+        it("crédite la source sans son balisage, et retire le crédit à l'arrêt", async () => {
+            startSession(ROUTE, [], CIRCUIT);
+            await settle();
+            expect(credit()?.textContent).toBe("Relief libre");
+            stopSession();
+            expect(credit()).toBeNull();
+        });
+
+        it("🛑 l'arrêt annule la demande, et une réponse tardive ne pose rien", async () => {
+            let answer = (_: unknown): void => {};
+            compute.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+            startSession(ROUTE, [], CIRCUIT);
+            stopSession();
+            expect(compute.mock.calls[0]?.[1].signal.aborted).toBe(true);
+            startSession(ROUTE, [], DEPS);
+            answer({ ok: true, profile: PROFILE });
+            await settle();
+            expect(credit()).toBeNull();
+        });
+
+        it("🛑 circuit suivi dans l'autre sens : son profil est redemandé dans ce sens", async () => {
+            startSession(ROUTE, [], CIRCUIT);
+            await settle();
+            expect(compute.mock.calls[0]?.[1].reverse).toBe(false);
+            createRuntimeMock.mock.calls.at(-1)?.[0].onTurnedRound();
+            await settle();
+            // The line stays the one of the data: it is the key the offline copy is kept under.
+            expect(compute.mock.calls[1]?.[0]).toBe(LINE);
+            expect(compute.mock.calls[1]?.[1].reverse).toBe(true);
+            expect(container.querySelectorAll(".gl-nav-elevation-credit")).toHaveLength(1);
+        });
+
+        it.each([
+            ["greffon absent", undefined],
+            ["refus", () => Promise.resolve({ ok: false, reason: "disabled" })],
+            ["rejet", () => Promise.reject(new Error("panne"))],
+            [
+                "ancienne version",
+                () => Promise.resolve({ ok: true, profile: { distances: [0, 1] } }),
+            ],
+        ])("%s : le bandeau d'avant, sans erreur", async (_, answer) => {
+            getGeoLeafMock.mockReturnValue(
+                answer ? { ElevationProfile: { compute: answer } } : undefined
+            );
+            startSession(ROUTE, [], CIRCUIT);
+            await settle();
+            fix();
+            expect(signs()).toHaveLength(0);
+            expect(credit()).toBeNull();
+        });
+
+        it("un itinéraire calculé ne demande rien", () => {
+            startSession(ROUTE, [], DEPS);
+            expect(compute).not.toHaveBeenCalled();
+        });
     });
 
     it("arrêter deux fois ne jette pas", () => {

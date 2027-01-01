@@ -698,6 +698,21 @@ describe("what counts as an answer of the live source", () => {
         expect(getStatus("eq").lastUpdateAt).toBe(Date.now());
     });
 
+    it("🛑 a feed that stopped says so, with the time of its last data, until it answers", async () => {
+        live = () => ok(set("a"));
+        load({ fallbackUrl: undefined });
+        start("eq");
+        await vi.advanceTimersByTimeAsync(0);
+        const lastUpdateAt = Date.now();
+        expect(getStatus("eq").isOut).toBe(false);
+        live = refused;
+        await vi.advanceTimersByTimeAsync(180_000);
+        expect(getStatus("eq")).toMatchObject({ isOut: true, lastUpdateAt });
+        live = () => ok(set("a"));
+        await vi.advanceTimersByTimeAsync(600_000);
+        expect(getStatus("eq").isOut).toBe(false);
+    });
+
     it("an answer the decoder makes nothing of empties nothing, and is not an update", async () => {
         live = () => ok({ error: "maintenance" });
         load({ updateMode: "replace" });

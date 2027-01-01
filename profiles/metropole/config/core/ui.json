@@ -27,7 +27,7 @@
             },
             {
                 "id": "data-tourisme",
-                "label": "Hébergement touristique",
+                "label": "Tourisme et randonnée",
                 "order": 4,
                 "collapsedByDefault": false
             },

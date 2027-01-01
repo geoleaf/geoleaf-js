@@ -15,11 +15,17 @@
  */
 export class OutageWatch {
     private _handler: (() => void) | null = null;
+    private _onRecovery: (() => void) | null = null;
     private _isOut = false;
 
     /** Registers what is called when the source stops answering. */
     onOutage(handler: () => void): void {
         this._handler = handler;
+    }
+
+    /** Registers what is called when an outage that was reported is over. */
+    onRecovery(handler: () => void): void {
+        this._onRecovery = handler;
     }
 
     /**
@@ -34,10 +40,12 @@ export class OutageWatch {
         else if (isFinal) window.addEventListener("online", this._sayIt, { once: true });
     }
 
-    /** The source answers, or was stopped: the next outage is a new one. Says nothing. */
+    /** The source answers, or was stopped: the next outage is a new one, and the one reported is over. */
     reset(): void {
         window.removeEventListener("online", this._sayIt);
+        const wasOut = this._isOut;
         this._isOut = false;
+        if (wasOut) this._onRecovery?.();
     }
 
     private readonly _sayIt = (): void => {

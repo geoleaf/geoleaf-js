@@ -159,6 +159,18 @@ describe("the layer configuration form", () => {
         ]);
     });
 
+    it("offers the plugins' actions to a button of the card", async () => {
+        const draft = draftWithData();
+        const path = "layers/sites/sites_config.json";
+        const config = materialize(draft.files.get(path)!, () => undefined);
+        const button = { field: "x", widget: "action", options: { actionId: "routing.circuit" } };
+        const file = createFile(path, { ...config, attributes: { fields: [button] } });
+        const parts = await configTab({ ...draft, files: new Map([...draft.files, [path, file]]) });
+        // An advanced key: hidden until the filter bar asks for it.
+        parts.panel.querySelector<HTMLInputElement>("#gl-studio-filter-advanced")!.click();
+        expect(offered(parts, "attributes.fields[].options.actionId")).toContain("routing.gpx");
+    });
+
     it("offers nothing when the layer has no inspected data", async () => {
         const parts = await configTab(addLayer("sites").apply(createEmptyDraft("demo")));
         const offered = Array.from(parts.panel.querySelectorAll("datalist option"));

@@ -8,7 +8,7 @@
  */
 import { isUnknownArray } from "@geoleaf/host-runtime";
 
-import { climbOf, slopeClassesOf, slopesOf } from "./climb-stats.js";
+import { climbsOf, type Climb, slopeClassesOf, slopesOf } from "./climb-stats.js";
 import { getPluginConfig, type PluginConfig } from "./config.js";
 import { createTileReader, type TileReader } from "./dem-tiles.js";
 import type { ElevationFailure, IElevationSource, Position, Vertex } from "./elevation-outcome.js";
@@ -43,6 +43,19 @@ export interface ElevationProfile {
     readonly ascent: number;
     /** Total descent, in METRES, positive. */
     readonly descent: number;
+    /**
+     * Climb from the start to each point, in METRES: never decreases, ends at `ascent`. What is left
+     * to climb from a point is `ascent` minus its value.
+     *
+     * @since 2.1.0
+     */
+    readonly climbed: Float64Array;
+    /**
+     * The climbs in order, each from its foot to its top. Their ascents add up to `ascent`.
+     *
+     * @since 2.1.0
+     */
+    readonly climbs: readonly Climb[];
     readonly minElevation: number;
     readonly maxElevation: number;
     /** Walking time, pauses excluded, in SECONDS (DIN 33466). */
@@ -266,24 +279,51 @@ export async function computeProfile(
         credits = completed.credits;
     }
 
-    const { positions, distances, elevations, length } = sampled;
-    const { ascent, descent } = climbOf(elevations);
+    return { ok: true, profile: profileOf(sampled, credits, config) };
+}
+
+/** What the altitudes of a line say, once they are all known. */
+function profileOf(
+    { positions, distances, elevations, length }: SampledLine,
+    credits: readonly string[],
+    config: PluginConfig
+): ElevationProfile {
+    const { ascent, descent, climbed, climbs } = climbsOf(distances, elevations);
     const slopes = slopesOf(distances, elevations);
     return {
-        ok: true,
-        profile: {
-            positions,
-            distances,
-            elevations,
-            slopes,
-            slopeClasses: slopeClassesOf(slopes, config.slopeClasses),
-            length,
-            ascent,
-            descent,
-            minElevation: elevations.reduce((a, b) => Math.min(a, b)),
-            maxElevation: elevations.reduce((a, b) => Math.max(a, b)),
-            walkingSeconds: walkingSeconds(length, ascent, descent),
-            credits,
-        },
+        positions,
+        distances,
+        elevations,
+        slopes,
+        slopeClasses: slopeClassesOf(slopes, config.slopeClasses),
+        length,
+        ascent,
+        descent,
+        climbed,
+        climbs,
+        minElevation: elevations.reduce((a, b) => Math.min(a, b)),
+        maxElevation: elevations.reduce((a, b) => Math.max(a, b)),
+        walkingSeconds: walkingSeconds(length, ascent, descent),
+        credits,
     };
+}
+
+/**
+ * The same line walked the other way: its climbs are the descents of the first.
+ *
+ * Turned round after the altitudes are known, and not before: those an offline preparation kept are
+ * filed under the line as its data draws it.
+ *
+ * @param profile The profile of the line, as drawn.
+ * @returns Its profile from its end to its start.
+ */
+export function turnedRound(profile: ElevationProfile): ElevationProfile {
+    const { positions, distances, elevations, length, credits } = profile;
+    const sampled = {
+        positions: [...positions].reverse(),
+        distances: distances.map((d) => length - d).reverse(),
+        elevations: elevations.slice().reverse(),
+        length,
+    };
+    return profileOf(sampled, credits, getPluginConfig());
 }

@@ -1,6 +1,7 @@
 {
     "id": "sentiers",
     "label": "Sentiers de randonnée",
+    "searchable": { "fields": ["toponyme"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",
@@ -30,6 +31,36 @@
                     "presentation": {
                         "emphasis": "title"
                     }
+                }
+            },
+            {
+                "field": "properties.longueur_km",
+                "label": "Longueur",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "options": {
+                    "suffix": " km"
+                }
+            },
+            {
+                "field": "properties.montee_m",
+                "label": "Montée",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "options": {
+                    "suffix": " m"
                 }
             },
             {
@@ -64,12 +95,27 @@
             },
             {
                 "field": "properties.toponyme",
-                "label": "Start",
+                "label": "Follow the trail",
                 "primitive": "string",
                 "widget": "action",
                 "options": {
                     "actionId": "routing.circuit",
                     "labelKey": "routing.action.circuit",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["toponyme"]
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            },
+            {
+                "field": "properties.toponyme",
+                "label": "GPX",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.gpx",
+                    "labelKey": "routing.action.gpx",
                     "requiresPlugin": "routing",
                     "payloadFields": ["toponyme"]
                 },
@@ -88,6 +134,18 @@
                 "label": "Sentier",
                 "sortable": true,
                 "width": "100%"
+            },
+            {
+                "field": "properties.longueur_km",
+                "label": "Longueur (km)",
+                "type": "number",
+                "sortable": true
+            },
+            {
+                "field": "properties.montee_m",
+                "label": "Montée (m)",
+                "type": "number",
+                "sortable": true
             }
         ],
         "defaultSort": {

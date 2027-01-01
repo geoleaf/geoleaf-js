@@ -1,6 +1,7 @@
 {
     "id": "gares",
     "label": "Gares de voyageurs",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

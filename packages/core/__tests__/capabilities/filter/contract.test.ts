@@ -22,12 +22,14 @@ const { setRadius, toggleToolbar, resetProximity } = vi.hoisted(() => ({
     resetProximity: vi.fn(),
 }));
 
+const sayActive = vi.fn();
 vi.mock("../../../src/kernel/config/config-primitives.js", () => ({
     Config: { get: (...a: unknown[]) => configGet(...a) },
 }));
 vi.mock("../../../src/capabilities/filter/apply.js", () => ({
     applyActiveFilterToSources: (...a: unknown[]) => applyToSources(...a),
     applyFilterFromPanel: (...a: unknown[]) => applyFromPanel(...a),
+    sayActiveFilters: (n: number) => sayActive(n),
 }));
 vi.mock("../../../src/capabilities/filter/panel/proximity/proximity.js", () => ({
     FilterPanelProximity: {
@@ -107,6 +109,8 @@ describe("GeoLeaf.Filter — serialisation contract", () => {
             ).value
         ).toBe("xyz");
         expect(applyToSources).toHaveBeenCalledTimes(1);
+        // A shared link opens with the panel closed: its button alone says the map is filtered.
+        expect(sayActive).toHaveBeenLastCalledWith(1);
         // An application asked through the API is a pass on the FILTER, never on the data.
         expect(notified).toEqual({ reason: "filter" });
     });

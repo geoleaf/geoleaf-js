@@ -4,14 +4,16 @@ title: editor — le plugin d'édition UNIQUE : géométries, capture de POI, pe
 plugin_id: editor
 package: "@geoleaf-plugins/editor"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6f845dc56
-date: 31 décembre 2026
+verifie_contre: 52edca6e9
+date: 1er janvier 2027
 ---
 
 # editor — le plugin d'édition UNIQUE
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/editor` ·
 **Code :** `packages/plugins/editor/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (52edca6e9).** Version 2.0.3 : `host-runtime` embarqué, un export dit son départ. Aucun code propre.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 2.0.2 : `eventNamespace` est dépréciée. Relu : §Configuration, sur cette clé. Le reste du code ne change pas.
 

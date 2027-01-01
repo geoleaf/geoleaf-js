@@ -270,7 +270,8 @@ describe("table-branches-deep", () => {
             downloadGeoJSON({ type: "FeatureCollection", features: [] }, "my-layer");
 
             expect(clickSpy).toHaveBeenCalledOnce();
-            expect(revokeObjectURL).toHaveBeenCalledWith("blob:fake-url");
+            // Not at once: some engines cancel a download whose address is gone.
+            expect(revokeObjectURL).not.toHaveBeenCalled();
             clickSpy.mockRestore();
         });
 

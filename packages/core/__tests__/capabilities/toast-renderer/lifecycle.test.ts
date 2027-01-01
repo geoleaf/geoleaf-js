@@ -88,7 +88,10 @@ describe("toast-renderer capability — lifecycle", () => {
         expect(String(notifySpy.mock.calls[0]?.[0])).toContain(words);
     });
 
-    it("does not announce it beside the message that names the layers that did not load", () => {
+    it.each([
+        ["beside the message that names the layers that did not load", { failuresSaid: true }],
+        ["when the caller asked for no message", { quiet: true }],
+    ])("does not announce it %s", (_, more) => {
         const loading = document.createElement("div");
         vi.spyOn(_UINotifications, "info").mockReturnValue(loading);
         const dismissSpy = vi.spyOn(_UINotifications, "dismiss");
@@ -97,7 +100,7 @@ describe("toast-renderer capability — lifecycle", () => {
         document.dispatchEvent(new CustomEvent("geoleaf:theme:applying"));
         document.dispatchEvent(
             new CustomEvent("geoleaf:theme:applied", {
-                detail: { themeName: "t", layerCount: 1, failuresSaid: true },
+                detail: { themeName: "t", layerCount: 1, ...more },
             })
         );
         expect(notifySpy).not.toHaveBeenCalled();

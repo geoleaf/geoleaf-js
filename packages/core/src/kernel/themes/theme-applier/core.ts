@@ -55,6 +55,8 @@ interface ApplyThemeOptions {
      * alongside the theme.
      */
     keepView?: boolean;
+    /** Asks the message that follows `geoleaf:theme:applied` not to be shown. */
+    quiet?: boolean;
 }
 
 /** Pending per-layer config queued while a layer is not yet registered. */
@@ -327,6 +329,7 @@ const _ThemeApplier = {
      * @param {Object} [options] - Application options
      * @param {boolean} [options.keepView] - Leaves the camera where it is, even when the theme
      *   declares a view
+     * @param {boolean} [options.quiet] - Shows no message once the theme is applied
      * @returns {Promise<void>}
      */
     applyTheme(
@@ -407,6 +410,7 @@ const _ThemeApplier = {
                         countLayerFailures(asked) -
                         countLateLoads(asked),
                     failuresSaid: didSayFailures,
+                    quiet: options.quiet === true,
                     totalLayersInTheme: layerConfigs.length,
                     timestamp: new Date().toISOString(),
                 });

@@ -16,6 +16,7 @@
  * place: that is what lets one `buildPublicApi()` result stay valid across repeated
  * init()/destroy() cycles, which the facade's contract promises.
  */
+import { Log } from "@geoleaf/host-runtime";
 import type { WsPluginConfig } from "./config.js";
 import type { MessageHandler, TransportState, WsMetrics } from "./transports/i-ws-transport.js";
 import { validateConfig, applyDefaults } from "./config.js";
@@ -48,6 +49,12 @@ export async function wsInit(config: WsPluginConfig): Promise<void> {
 
     validateConfig(config);
     const resolved = applyDefaults(config);
+    if (resolved.auth && resolved.transport === "native-ws") {
+        Log.warn(
+            '[websocket] "native-ws" does not use `auth`: a browser sets no header on a WebSocket. ' +
+                'Authenticate with a cookie, or use "socket.io", "mqtt" or a custom transport.'
+        );
+    }
     _initialized = true;
 
     _connectionManager = new ConnectionManager();

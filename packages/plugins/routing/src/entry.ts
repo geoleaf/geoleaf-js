@@ -15,7 +15,8 @@ import { buildPublicApi } from "./public-api.js";
 // `provider: "valhalla"` mean something without the host calling anything.
 import "./providers/builtins.js";
 import { goTo, destroyPanel, ensurePanel, openPanel, stopPicking } from "./itinerary.js";
-import { wireCircuitEntry, wireEntryPoint } from "./entry-point.js";
+import { gpxActionId, wireCircuitEntry, wireEntryPoint, wireGpxEntry } from "./entry-point.js";
+import { exportCircuit, readyOnCard } from "./track-export.js";
 import { startCircuit } from "./circuit-guidance.js";
 import { PANE_ID } from "./ui/itinerary-panel.js";
 // Reaching the namespace: `getGeoLeaf()` replaces the
@@ -197,10 +198,13 @@ onToolbarAction("routing", () => {
 // ⚠️ The POI opens as the DESTINATION, not as a stop: the operator starts from a POI they are
 // looking at and wants to go there. Adding a stop to an itinerary that does not exist yet has no
 // meaning; being taken to a destination does. A line opens at its start, and has a second button,
-// which follows it.
+// which follows it, and a
+// third, which saves it.
 if (typeof document !== "undefined") {
     wireEntryPoint((destination) => {
         void goTo(destination);
     });
     wireCircuitEntry((target) => void startCircuit(target));
+    wireGpxEntry((target) => exportCircuit(target));
+    readyOnCard(gpxActionId());
 }

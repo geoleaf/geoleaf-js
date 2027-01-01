@@ -15,6 +15,86 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [4.3.0] - 2027-01-01
+
+### Added
+
+- **A route and a circuit leave as a GPX file** (`routing` 3.2.0). The itinerary panel has an "Export as GPX" button, and an
+  `action` widget with `"actionId": "routing.gpx"` puts one on the card of a line. The file holds the track, the named
+  stops, the credits, and the altitudes when they are known. `GeoLeaf.Routing.gpxActionId()` gives the id.
+- **A guided tour of the map** (`guided-tour` 1.0.0, a new plugin). A drop stands against each button and a bubble says
+  what it is for, chapter by chapter, on what the open map has; what the tour changes is put back. The application of the
+  repository loads it: ⚠️ after the update, every visitor is asked once whether to take it. `modules.guided-tour.enabled:
+false` in a profile takes it away, and a profile that has a menu file lists `guided-tour.summary` in its settings. `modules.guided-tour.steps`
+  replaces, adds or removes the steps about a function, in the words of the profile.
+- **`GeoLeaf.UI.listFunctions()`, `GeoLeaf.UI.revealFunction(id)` and `GeoLeaf.UI.getOpenPanels()`**: what the interface
+  draws, how to bring one button on screen wherever it is stored and put everything back, and which panels are open. A
+  menu may use the new `help` icon.
+- **`GeoLeaf.ThemeSelector.setTheme(id, { quiet: true })`** applies a theme without the « theme applied » message.
+- **Live layers over Socket.IO and MQTT** (`websocket` 1.2.0). `GeoLeaf.Ws.init()` takes `"transport": "socket.io"` or `"mqtt"`; the
+  layers do not change. Each library is downloaded when it is named, and only then. `auth` is now used: a refused token is renewed
+  once through `refreshCallback`, and no secret goes into an error or an event. A topic with a wildcard gives its handler the topic
+  received, and `geoleaf:ws:channel-refused` names a channel the server refuses.
+- **Following a circuit tells how much is left to climb** (`navigation` 2.1.0, `elevation-profile` 2.1.0, `routing`
+  3.2.0). The banner shows the distance left, the climb left and the altitude, and announces a climb of 20 m or more from
+  200 m away. The guidance starts without waiting for it, and keeps its former banner when no altitude can be read.
+- **The elevation profile lists its climbs** (`elevation-profile` 2.1.0): `climbs`, and `climbed`, the climb up to each point.
+- **`set_circuits` writes that button** (`@geoleaf/mcp` 0.8.0), with the `export` action.
+- **The "Filters" button says how many filters are on**, read by a screen reader too; so does the tab, or the « More »
+  button, that hides it. A filtered map no longer passes for a map that lost its features.
+- **An open card follows its feature.** When the layer is written again — live measurements, an edit — the popup and the
+  panel show the new values in place: the focus, the scroll and an open photo stay.
+- **« Export » works without a ticked row** (`table` 2.2.0): it writes every displayed row, filters and search included, and
+  its menu says how many. `GeoLeaf.Table.exportRows()`, `geoleaf:table:exportRows`.
+- **`modules.guided-tour.steps` takes `"action": "open"`** (`guided-tour` 1.0.0): a first step that says what the map is about.
+- **The search box finds the objects of the other themes** (`geocoding` 2.1.0). Searched from the energy theme, « gare de Rennes »
+  lists the station with its theme; choosing it opens that theme on it. The build names the objects in one file per profile,
+  requested at the first search. `GeoLeaf.Layers.searchAll()` and `reveal()`; `searchable.otherMaps: false` leaves a layer out.
+- **The studio suggests the actions a card's button can name** (`studio` 2.0.4).
+
+- **`GeoLeaf.ElevationProfile.compute(line, { reverse: true })`** reads the line from its end to its start.
+
+### Changed
+
+- ⚠️ **A CSV or Excel file bears the titles of the table, and the reader's time with its offset** (`table` 2.2.0). A program
+  that reads the columns by their name sets `modules.table.exportHeaders: "fields"`. GeoJSON, KML and GPX do not change.
+- **A file that leaves is said** (`routing`, `table`, `print`, `measure`, `editor`): « Download started », with its name. The
+  screen used to stay the same. On an iPhone the share sheet answers, and nothing is added. The table saves through the same
+  path as the others, hence through the share sheet there.
+- **A printed sheet says that a live layer stopped** (`print` 2.1.0), above the credits: the layer, and the day and time of its last
+  data. `GeoLeaf.RealtimeLayer.getStatus(id).isOut` tells it (`realtime-layer` 2.1.0).
+- **The offline window names the basemap to show before leaving** (`offline-ui` 2.0.1), or says that this map can keep none.
+- **The notice of a feed that no longer answers says when the last data came** (`realtime-layer` 2.1.0).
+- **The status bar says « Network available » or « No network »** in place of « Online » and « Offline », which passed for the
+  state of a live feed.
+- **The offline window speaks plainly** (`offline-ui` 2.0.1): no more setting names, nor « storage not guaranteed ».
+- **The button that follows a trail is named « Follow the trail »** (`routing` 3.2.0), no longer « Start ».
+- **A place chosen in the search box arrives in the middle of the map** when the pane of the results closes: it arrived
+  beside it, by half of the pane.
+- **A circuit started at its far end is followed from there** (`navigation` 2.1.0). Trails drawn from their summit down
+  counted no climb left, and never arrived.
+- **The notice that a live feed no longer answers stays on screen** until the feed answers again or the reader closes it
+  (`realtime-layer` 2.1.0). It went away by itself, and nothing then told frozen values from fresh ones.
+- **The legend opens its entry when there is only one.** What the reader folds or opens is kept.
+- **`native-ws` says that it does not use `auth`** (`websocket` 1.2.0), in the console. It used to ignore it in silence.
+
+### Fixed
+
+- A capture of a layer without a server is said « kept on this device » at once, in the status bar too. The bar read « 1 pending »,
+  then « nothing pending », with nothing sent in between.
+- `GeoLeaf.Legend.hideLegend()` closes the legend's panel, which stayed open and empty; opening it again shows the legend.
+- Guidance starts when the map already shows the position of a device that lies still (`navigation` 2.1.0). It used to
+  refuse the last known position and wait for a move.
+- A live layer over `websocket` says within three seconds that its server went silent (`realtime-layer` 2.1.0): it waited for the
+  first reconnection to fail, which a browser may take half a minute to decide.
+- An entity said silent by `staleAction: "dim"` is no longer so once the feed speaks of it again (`realtime-layer` 2.1.0): it
+  kept its mark for good.
+- A live layer whose channel is refused by the server says that its stream does not answer (`realtime-layer` 2.1.0).
+- On a phone, the addresses found for a stop are brought into view (`routing` 3.2.0): they opened under the edge of the panel.
+- Without a network, a plugin that has one language file per part keeps them all, in the language displayed.
+
+---
+
 ## [4.2.0] - 2026-12-31
 
 ### Added

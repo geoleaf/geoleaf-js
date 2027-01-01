@@ -4,14 +4,26 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: e9183bc24
+date: 1er janvier 2027
 ---
 
 # profile-kit — la boîte à outils de profils, partagée par leurs éditeurs
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/profile-kit` ·
 **Code :** `packages/libs/profile-kit/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e9183bc24).** Un profil déployé relu perd `searchIndexFile` comme `bundleFile`, et `search-index.json` est un fichier dérivé, jamais une source ; descripteur régénéré. Le reste est inchangé.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (8ac30354f).** Descripteur régénéré : clé `modules.table.exportHeaders`, action `open` d'une étape de visite. Relu : la fiche n'énumère pas les clés.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (145971769).** Descripteur régénéré : `modules.guided-tour.steps` n'annonce pas de défaut. Aucun code ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (0cfee5603).** Descripteur régénéré : `modules.guided-tour.steps`. Aucun code ne change.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (77c208441).** Descripteur et fonctions du menu régénérés : réglage et fonction de `guided-tour`. Le code de la lib ne change pas.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (08dfcbb0b).** `fieldSuggestions()` propose aussi les actions des greffons au bouton d'une fiche. Aucun contrat ne change. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Descripteur régénéré : clés dépréciées, `widget: "color"`, `clientId` de `routing` et d'`isochrone`. Le code de la lib ne change pas.
 

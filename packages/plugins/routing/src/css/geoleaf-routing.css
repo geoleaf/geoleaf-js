@@ -55,6 +55,7 @@
     :is(
         .gl-routing-panel__compute,
         .gl-routing-panel__guide,
+        .gl-routing-panel__export,
         .gl-routing-panel__my-position,
         .gl-routing-panel__clear,
         .gl-routing-add__submit,
@@ -95,6 +96,7 @@
         :is(
             .gl-routing-panel__compute,
             .gl-routing-panel__guide,
+            .gl-routing-panel__export,
             .gl-routing-panel__my-position,
             .gl-routing-panel__clear,
             .gl-routing-add__submit,

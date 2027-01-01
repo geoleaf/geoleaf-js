@@ -11,7 +11,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { downloadBlob } from "../download.js";
+import { downloadBlob, savesThroughShareSheet } from "../download.js";
 
 // ---------------------------------------------------------------------------
 // download
@@ -45,6 +45,23 @@ describe("downloadBlob", () => {
 
         expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
         expect(clickSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("🛑 says that the download started, with the name of the file, `$&` included", async () => {
+        const info = vi.fn();
+        vi.stubGlobal("GeoLeaf", {
+            _UINotifications: { info },
+            I18n: { getLabel: () => "Téléchargement lancé : {0}" },
+        });
+        await downloadBlob(new Blob(["x"]), "a$&.gpx");
+        expect(info).toHaveBeenCalledExactlyOnceWith("Téléchargement lancé : a$&.gpx");
+    });
+
+    it("under a core without the label, the name alone is said", async () => {
+        const info = vi.fn();
+        vi.stubGlobal("GeoLeaf", { _UINotifications: { info } });
+        await downloadBlob(new Blob(["x"]), "a.gpx");
+        expect(info).toHaveBeenCalledExactlyOnceWith("a.gpx");
     });
 
     it("sets href and download attribute on the anchor", async () => {
@@ -87,6 +104,15 @@ describe("downloadBlob", () => {
         );
         // Should NOT fall through to <a download>
         expect(clickSpy).not.toHaveBeenCalled();
+    });
+
+    it("says beforehand whether a file will go through the share sheet", () => {
+        const at = (userAgent: string): boolean => {
+            vi.stubGlobal("navigator", { userAgent, maxTouchPoints: 0 });
+            return savesThroughShareSheet();
+        };
+        expect(at("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)")).toBe(true);
+        expect(at("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0")).toBe(false);
     });
 
     it("uses <a download> directly on desktop even when navigator.share is available", async () => {

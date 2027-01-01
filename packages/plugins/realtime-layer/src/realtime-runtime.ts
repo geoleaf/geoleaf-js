@@ -98,9 +98,16 @@ export interface RealtimeStatus {
     lastUpdateAt: number | null;
     /** Features currently past their stale timeout. */
     staleCount: number;
+    /**
+     * The live source was reported as no longer answering, and has not answered since. Never for a
+     * device without network, which is no outage of the server.
+     */
+    isOut: boolean;
 }
 
 interface ActiveEntry {
+    /** Its source was reported as no longer answering, and has not answered since. */
+    isOut: boolean;
     source: IRealtimeSource;
     decoder: IDecoder;
     config: RealtimeConfig;
@@ -211,13 +218,14 @@ export function stopAll(): void {
 export function getStatus(layerId: string): RealtimeStatus {
     const entry = _active.get(layerId);
     if (!entry) {
-        return { active: false, source: "none", lastUpdateAt: null, staleCount: 0 };
+        return { active: false, source: "none", lastUpdateAt: null, staleCount: 0, isOut: false };
     }
     return {
         active: true,
         source: entry.config.source,
         lastUpdateAt: entry.lastUpdateAt,
         staleCount: getStaleCount(resolveTargetLayerId(entry.config, layerId)),
+        isOut: entry.isOut,
     };
 }
 
@@ -451,6 +459,7 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
         decoder,
         config,
         lastUpdateAt: null,
+        isOut: false,
     };
     _active.set(layerId, entry);
 
@@ -460,7 +469,15 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
     // a silent no-op whenever a mapping redirects to another layer.
     const targetLayerId = resolveTargetLayerId(config, layerId);
 
-    source.onOutage?.(() => withAnnouncer((say) => say.sayOutage(layerId)));
+    source.onOutage?.(() => {
+        entry.isOut = true;
+        withAnnouncer((say) => say.sayOutage(layerId, entry.lastUpdateAt));
+    });
+    const endOutage = (): void => {
+        if (entry.isOut) withAnnouncer((say) => say.endOutage(layerId));
+        entry.isOut = false;
+    };
+    source.onRecovery?.(endOutage);
 
     source.onData((rawData, isFallback) => {
         if (isFallback && _answered.has(layerId)) return;
@@ -476,6 +493,7 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
         if (!isFallback) {
             _answered.add(layerId);
             entry.lastUpdateAt = Date.now();
+            endOutage();
         }
         applyUpdates(layerId, updates, config, targetLayerId);
     });

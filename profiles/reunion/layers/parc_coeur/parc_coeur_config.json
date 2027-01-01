@@ -1,6 +1,7 @@
 {
     "id": "parc_coeur",
     "label": "Parc national — cœur",
+    "searchable": { "fields": ["toponyme"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

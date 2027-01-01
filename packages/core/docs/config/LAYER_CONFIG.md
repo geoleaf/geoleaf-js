@@ -56,7 +56,7 @@ Only `id` is required. When `styles` is present, its `directory` and `default` a
 | `legends`                                   | object  | Legend files (`directory`, `default`)                                                                                            |
 | `showInLayerManager`                        | boolean | `false` keeps the layer out of the layer manager                                                                                 |
 | `themeable`                                 | boolean | `false` keeps the themes from changing its visibility or its style (default: `true`)                                             |
-| `searchable`                                | object  | What the text search reads in this layer                                                                                         |
+| `searchable`                                | object  | What the text search reads in this layer (`fields`), and whether other themes find it (`otherMaps`)                              |
 | `edition`, `editableGeometryTypes`, `write` | —       | Editing and sending, with the plugin `@geoleaf-plugins/editor`                                                                   |
 | `offline`                                   | object  | What the layer keeps on the device                                                                                               |
 | `time`, `join`                              | object  | Dates of the layer (plugin `@geoleaf-plugins/timeline`); join with a table                                                       |

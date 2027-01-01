@@ -19,7 +19,13 @@ type LinePosition = readonly [number, number, ...number[]];
 
 /** What building the route answers. */
 type CircuitRoute =
-    | { readonly ok: true; readonly route: RouteResult; readonly line: readonly Position[] }
+    | {
+          readonly ok: true;
+          readonly route: RouteResult;
+          readonly line: readonly Position[];
+          /** The line as the data holds it, altitudes included when it has some. */
+          readonly elevationLine: readonly LinePosition[];
+      }
     /** `in-pieces`: the line has a real hole, and nobody knows what is in it. */
     | { readonly ok: false; readonly reason: "in-pieces" };
 
@@ -36,7 +42,7 @@ type CircuitRoute =
 export function circuitRoute(parts: readonly (readonly LinePosition[])[]): CircuitRoute {
     const sewn = sewLine(parts);
     if (!sewn) return { ok: false, reason: "in-pieces" };
-    // Guidance follows a line on the ground: the altitudes of the data stay behind.
+    // Guidance follows a line on the ground; the altitudes travel beside it.
     const line = sewn.map(([lon, lat]): Position => [lon, lat]);
 
     let distance = 0;
@@ -46,6 +52,7 @@ export function circuitRoute(parts: readonly (readonly LinePosition[])[]): Circu
     return {
         ok: true,
         line,
+        elevationLine: sewn,
         route: {
             distance,
             duration: 0,

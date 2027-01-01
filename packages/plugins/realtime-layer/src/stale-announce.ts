@@ -9,6 +9,7 @@
  */
 import {
     announce,
+    getActiveLang,
     getGeoLeaf,
     getUINotifications,
     registerLang,
@@ -20,7 +21,7 @@ import { LANGS } from "./lang/index.js";
 const SAY_EVERY_MS = 60_000;
 
 /** An outage is said at most once in this window: a server that comes and goes is not a drumbeat. */
-const OUTAGE_EVERY_MS = 600_000;
+const OUTAGE_EVERY_MS = 60_000;
 
 /** Resolves once this chunk's words are there: await it before the first sentence. */
 export const wordsReady: Promise<void> = registerLang("realtime-layer", LANGS);
@@ -58,19 +59,63 @@ function _say(layerId: string, count: number, isRemoved: boolean): void {
 
 /** When each layer's outage was last said. */
 const _outageAt = new Map<string, number>();
+/** What undoes each outage under way: takes its notification down, or forgets the one to come. */
+const _outages = new Map<string, () => void>();
+
+/** When the last data came, in the reader's words; the day too when it was not today. */
+function _since(at: number): string {
+    const date = new Date(at);
+    const isToday = date.toDateString() === new Date().toDateString();
+    const time = date.toLocaleString(getActiveLang(), {
+        ...(!isToday && { dateStyle: "short" }),
+        timeStyle: "short",
+    });
+    return " " + tLabel("realtime-layer.outage.since", "{time}").replace("{time}", time);
+}
+
+function _showOutage(layerId: string, lastUpdateAt: number | null): void {
+    _outageAt.set(layerId, Date.now());
+    const text =
+        tLabel("realtime-layer.outage", "{layer}: no answer").replace(
+            "{layer}",
+            layerLabel(layerId)
+        ) + (lastUpdateAt === null ? "" : _since(lastUpdateAt));
+    const notifications = getUINotifications();
+    if (!notifications) {
+        announce(text, { key: `realtime:outage:${layerId}` });
+        return;
+    }
+    const toast = notifications.warning(text, { persistent: true, dismissible: true });
+    _outages.set(layerId, () => {
+        if (toast?.isConnected) notifications.dismiss(toast);
+    });
+}
 
 /**
  * Says that a layer's live source no longer answers, so that the data on the map is not taken for
- * live — at most once every ten minutes per layer.
+ * live. The notification stays until the source answers again or the reader closes it: nothing else
+ * on the map tells a feed that stopped from one that goes on. A source that stops again within a
+ * minute is said at the end of that minute, if it is still out.
+ *
+ * @param layerId - The layer.
+ * @param lastUpdateAt - When its last data came; `null` when none ever did, and nothing is said of it.
+ */
+export function sayOutage(layerId: string, lastUpdateAt: number | null = null): void {
+    if (_outages.has(layerId)) return;
+    const wait = (_outageAt.get(layerId) ?? -Infinity) + OUTAGE_EVERY_MS - Date.now();
+    const timer = wait > 0 ? setTimeout(() => _showOutage(layerId, lastUpdateAt), wait) : undefined;
+    _outages.set(layerId, () => clearTimeout(timer));
+    if (timer === undefined) _showOutage(layerId, lastUpdateAt);
+}
+
+/**
+ * Takes down the notification of an outage: the source answers again, or its layer was stopped.
  *
  * @param layerId - The layer.
  */
-export function sayOutage(layerId: string): void {
-    const now = Date.now();
-    if (now - (_outageAt.get(layerId) ?? -Infinity) < OUTAGE_EVERY_MS) return;
-    _outageAt.set(layerId, now);
-    const text = tLabel("realtime-layer.outage", "{layer}: no answer");
-    _show(text.replace("{layer}", layerLabel(layerId)), `realtime:outage:${layerId}`);
+export function endOutage(layerId: string): void {
+    _outages.get(layerId)?.();
+    _outages.delete(layerId);
 }
 
 /**

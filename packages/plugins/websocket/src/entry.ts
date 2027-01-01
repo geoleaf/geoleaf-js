@@ -29,6 +29,8 @@ export type { JwtAuth, CredentialsAuth } from "./transports/i-ws-transport.js";
 export type {
     IWsTransport,
     MessageHandler,
+    MqttOptions,
+    SocketIoOptions,
     TransportConfig,
     TransportState,
     TransportType,

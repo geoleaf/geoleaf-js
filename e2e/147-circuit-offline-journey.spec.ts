@@ -310,7 +310,7 @@ test.describe("147 — a circuit without a network", () => {
             timeout: 20_000,
         });
 
-        // « Commencer » needs nothing: guided, lost, then back on the path. The map had followed the walker.
+        // « Suivre le tracé » needs nothing: guided, lost, then back on the path. The map had followed the walker.
         await showCircuit(page, CIRCUIT);
         await clickCircuit(page, CIRCUIT);
         await page.locator(".gl-fi-popup-ml .gl-poi-popup__link").click();
@@ -318,7 +318,11 @@ test.describe("147 — a circuit without a network", () => {
         const banner = page.locator(".gl-nav-banner--circuit");
         await expect(page.locator(".gl-nav-controls")).toBeVisible({ timeout: 20_000 });
         await at(0);
-        await expect(banner).toContainText("Parcouru");
+        // The climb left comes from the elevation prepared with the layer, without asking for a tile.
+        await expect(banner.locator(".gl-nav-banner__climb").first()).toHaveText(/^↗\s[\d\s]+m$/, {
+            timeout: 20_000,
+        });
+        expect(attempts.urls.filter(isProfileElevation)).toEqual([]);
         await at(AHEAD);
         for (let i = 0; i < 4; i++) await at(AHEAD, 0.008);
         await expect(banner).toContainText("Hors du circuit");

@@ -6,7 +6,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import type { Vertex } from "./elevation-outcome.js";
+import type { ComputeOptions, Vertex } from "./elevation-outcome.js";
 import type { ProfileOutcome } from "./line-profile.js";
 import { computeOnDemand } from "./on-demand.js";
 
@@ -27,7 +27,8 @@ export function buildPublicApi() {
          * basemap, else the fallback. The computation is fetched at the first call.
          *
          * @param line The coordinates of a GeoJSON `LineString`.
-         * @param options `signal` gives up, requests included.
+         * @param options `signal` gives up, requests included; `reverse: true` reads the line from
+         *   its end to its start, its climbs being then the descents of the other way.
          * @returns The profile, or the reason there is none. Never rejects.
          * @example
          * ```ts
@@ -36,11 +37,8 @@ export function buildPublicApi() {
          * else console.warn(outcome.reason);
          * ```
          */
-        compute(
-            line: readonly Vertex[],
-            options: { readonly signal?: AbortSignal } = {}
-        ): Promise<ProfileOutcome> {
-            return computeOnDemand(line, options.signal);
+        compute(line: readonly Vertex[], options: ComputeOptions = {}): Promise<ProfileOutcome> {
+            return computeOnDemand(line, options);
         },
     };
 }

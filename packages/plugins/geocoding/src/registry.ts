@@ -11,8 +11,8 @@
  * Lifecycle:
  * 1. `GeocodingRegistry.init()` is called by `entry.ts` at plugin load time.
  * 2. It subscribes to `geoleaf:map:ready` to mount the DOM control when the map is available.
- * 3. When a user selects a result, a feature found by the `layers` provider is focused
- *    (`GeoLeaf.Layers.focus`), anything else flown to or fitted by the map adapter, and a
+ * 3. When a user selects a result, a feature found by the `layers` provider is shown on its map
+ *    (`GeoLeaf.Layers.reveal`), anything else flown to or fitted by the map adapter, and a
  *    `geoleaf:geocoding:result` CustomEvent is dispatched on `document`.
  *
  * Config is read lazily from `modules.geocoding.*` via {@link getPluginConfig}
@@ -45,7 +45,10 @@ interface GeocodingGlobalHost {
     GeoLeaf?: {
         Core?: { getMap?(): GeocodingMapAdapter | null };
         getAllMaps?(): GeocodingMapAdapter[];
-        Layers?: { focus?(layerId: string, id: string | number): boolean };
+        Layers?: {
+            focus?(layerId: string, id: string | number): boolean;
+            reveal?(match: GeocodingResult): Promise<boolean>;
+        };
     };
 }
 
@@ -92,33 +95,34 @@ function _dispatchResult(result: GeocodingResult): void {
     );
 }
 
+/** Shows a feature found by the `layers` provider; `false` for an address. @internal */
+function _showFeature(result: GeocodingResult): boolean {
+    const { layerId, featureId } = result;
+    const layers = _g.GeoLeaf?.Layers;
+    if (!layerId || !layers) return false;
+    if (!layers.reveal) return !!featureId && layers.focus?.(layerId, featureId) === true;
+    // Never rejects, and frames the place itself: asked is enough.
+    void layers.reveal(result);
+    return true;
+}
+
 /**
  * Handles a user-selected result: navigates the map and dispatches the event.
- * A feature found by the `layers` provider is FOCUSED — framed and selected, through
- * `GeoLeaf.Layers.focus`. Anything else uses `fitBounds` when the result has a bounding box,
+ * A feature found by the `layers` provider is REVEALED — framed, its theme opened when it is on
+ * another one, and selected, through `GeoLeaf.Layers.reveal`, or `focus` on an older core. Anything else uses `fitBounds` when the result has a bounding box,
  * `flyTo` otherwise; so does a feature the core could not focus (no id, or an older core).
  * @internal
  */
 function _onSelect(result: GeocodingResult, flyToZoom: number): void {
-    if (result.layerId && result.featureId) {
-        if (_g.GeoLeaf?.Layers?.focus?.(result.layerId, result.featureId) === true) {
-            _dispatchResult(result);
-            return;
-        }
+    if (_showFeature(result)) {
+        _dispatchResult(result);
+        return;
     }
     // GeoLeaf.getMap(id) requires an explicit id — use Core.getMap() instead.
     const adapter = _g.GeoLeaf?.Core?.getMap?.() ?? _g.GeoLeaf?.getAllMaps?.()[0] ?? null;
     if (adapter) {
         if (result.bounds) {
-            adapter.fitBounds(
-                {
-                    north: result.bounds.north,
-                    south: result.bounds.south,
-                    east: result.bounds.east,
-                    west: result.bounds.west,
-                },
-                { padding: { x: 40, y: 40 }, animate: true }
-            );
+            adapter.fitBounds(result.bounds, { padding: { x: 40, y: 40 }, animate: true });
         } else {
             adapter.flyTo({ lat: result.lat, lng: result.lng }, flyToZoom);
         }
@@ -212,7 +216,7 @@ export const GeocodingRegistry = {
     },
 
     /**
-     * Programmatically selects a result — focuses a feature found by `layers`, flies to or
+     * Programmatically selects a result — shows a feature found by `layers`, flies to or
      * fits anything else — and dispatches `geoleaf:geocoding:result`.
      *
      * @param result - A `GeocodingResult` obtained from `.search()`.

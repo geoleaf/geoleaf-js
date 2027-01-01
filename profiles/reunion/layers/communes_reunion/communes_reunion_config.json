@@ -1,6 +1,7 @@
 {
     "id": "communes_reunion",
     "label": "Communes de La Réunion",
+    "searchable": { "fields": ["nom_officiel"] },
     "zIndex": 60,
     "geometry": "polygon",
     "interactiveShape": true,

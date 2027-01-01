@@ -165,6 +165,8 @@ export interface TableConfig {
     csvSeparator?: "," | ";";
     /** Include geometry column in CSV export. */
     csvIncludeGeometry?: boolean;
+    /** Column titles of a CSV or Excel file: those of the table, or the names of the source. */
+    exportHeaders?: "labels" | "fields";
     [key: string]: unknown;
 }
 

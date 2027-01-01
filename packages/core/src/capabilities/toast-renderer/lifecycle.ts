@@ -31,6 +31,7 @@ interface ThemeAppliedDetail {
     themeName?: string;
     layerCount?: number;
     failuresSaid?: boolean;
+    quiet?: boolean;
     [key: string]: unknown;
 }
 
@@ -115,7 +116,7 @@ function onThemeApplied(event: Event): void {
     // toast above is closed whatever it says — silencing a notice must not leave one on screen.
     // A message has just named the layers that did not load: « applied » next to it would say
     // the opposite.
-    if (themeDetail?.failuresSaid) return;
+    if (themeDetail?.failuresSaid || themeDetail?.quiet) return;
     if (themeDetail && getToastRendererConfig().showThemeApplied !== false) {
         showNotification(
             getCountLabel(

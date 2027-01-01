@@ -10,6 +10,8 @@
  * Loaded on demand via dynamic import() when the user selects Excel format.
  * Uses the in-house minimal OOXML writer (no third-party xlsx dependency).
  */
+import type { ExportOptions } from "../export.js";
+import { exportColumns } from "../export-columns.js";
 import { buildXlsx } from "./xlsx-writer.js";
 
 interface GeoJSONFeature {
@@ -20,9 +22,13 @@ interface GeoJSONFeature {
 
 /**
  * Builds an Excel workbook buffer from an array of GeoJSON features.
- * Properties become columns; geometry is excluded.
+ * Properties become columns; geometry is excluded. Titles and moments are written as in a CSV file.
+ *
+ * @param features - The features to export.
+ * @param options - Column titles.
+ * @returns The bytes of the workbook.
  */
-export function buildExcelBuffer(features: GeoJSONFeature[]): Uint8Array {
+export function buildExcelBuffer(features: GeoJSONFeature[], options?: ExportOptions): Uint8Array {
     const allKeys = new Set<string>();
     for (const f of features) {
         if (f.properties) {
@@ -31,14 +37,18 @@ export function buildExcelBuffer(features: GeoJSONFeature[]): Uint8Array {
     }
     const keys = Array.from(allKeys);
 
-    const rows: Record<string, unknown>[] = features.map((f) => {
-        const row: Record<string, unknown> = {};
-        for (const k of keys) {
-            const v = f.properties?.[k];
-            row[k] = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : v;
-        }
-        return row;
-    });
+    const { titles, cell } = exportColumns(keys, options);
 
-    return buildXlsx(keys, rows, "GeoLeaf Export");
+    // `fromEntries` defines each cell: a column named `__proto__` stays a column.
+    const rows: Record<string, unknown>[] = features.map((f) =>
+        Object.fromEntries(
+            keys.map((k, i) => {
+                const v = cell(k, f.properties?.[k]);
+                const isNested = typeof v === "object" && v !== null;
+                return [titles[i] ?? k, isNested ? JSON.stringify(v) : (v ?? "")];
+            })
+        )
+    );
+
+    return buildXlsx(titles, rows, "GeoLeaf Export");
 }

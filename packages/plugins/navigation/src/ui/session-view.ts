@@ -14,6 +14,9 @@ import type {
 } from "../guidance-contract.js";
 import { createManeuverBanner, type ManeuverBanner } from "./maneuver-banner.js";
 import { createCircuitBanner } from "./circuit-banner.js";
+import { createClimbReader } from "../engine/climb-ahead.js";
+import type { CircuitElevation } from "../elevation.js";
+import { showElevationCredit } from "./elevation-credit.js";
 import { maneuverLabel, formatApproachDistance } from "./maneuver-labels.js";
 import { createFollowCamera, type CameraOptions } from "./camera.js";
 import { showSessionNotice, removeSessionNotice } from "./session-notice.js";
@@ -63,6 +66,11 @@ export interface SessionView {
     readonly voiceEnabled: boolean;
     /** Turns announcements on or off for this session. Silences what is already speaking. */
     setVoiceEnabled(on: boolean): void;
+    /**
+     * Gives the altitudes of the circuit, once they are known: the banner shows the climb from then
+     * on, and the credit they require stays on the map until the session ends.
+     */
+    setElevation(elevation: CircuitElevation): void;
 }
 
 /** The slice of the runtime this needs. Named so a test can drive it without an engine. */
@@ -136,6 +144,63 @@ function controlLabels(): Parameters<typeof createSessionControls>[0] {
     };
 }
 
+/** The banner of a circuit, with the climb once its altitudes are known. */
+interface CircuitView {
+    draw(view: GuidanceView): void;
+    setElevation(elevation: CircuitElevation): void;
+    destroy(): void;
+}
+
+type ClimbReader = ReturnType<typeof createClimbReader>;
+
+/**
+ * The part of the view only a circuit uses.
+ *
+ * @param anchor Where the banners are, or `null` without a map.
+ * @returns What draws it.
+ */
+function createCircuitView(anchor: HTMLElement | null): CircuitView {
+    const banner = createCircuitBanner();
+    let readClimb: ClimbReader | null = null;
+    let removeCredit = (): void => {};
+    let last: GuidanceView | null = null;
+
+    /** The climb, as long as one stands on the circuit. */
+    function climbOn(circuit: GuidanceView["circuit"] | null): ReturnType<ClimbReader> | null {
+        if (!circuit || circuit.wayBack || !readClimb) return null;
+        return readClimb(circuit.travelled, circuit.remaining);
+    }
+
+    function draw(view: GuidanceView): void {
+        last = view;
+        // Placed by the first sample that needs it: a computed route never has a second banner.
+        if (view.circuit && !banner.element.isConnected) anchor?.append(banner.element);
+        // Once arrived, the status line says it: a distance left of zero would add nothing.
+        const circuit = view.state === "arrived" ? null : (view.circuit ?? null);
+        banner.update(
+            circuit,
+            // Where the camera is about to face; without a heading it does not turn.
+            view.heading ?? mapBearing(),
+            climbOn(circuit)
+        );
+    }
+
+    return {
+        draw,
+        setElevation({ profile, credits }): void {
+            readClimb = createClimbReader(profile);
+            removeCredit();
+            removeCredit = showElevationCredit(credits, anchor?.parentElement ?? null);
+            // A walker at a standstill sends no fix: the banner would wait for the next step.
+            if (last) draw(last);
+        },
+        destroy(): void {
+            removeCredit();
+            banner.destroy();
+        },
+    };
+}
+
 /**
  * Draws a running session: banner on the map, camera under the driver.
  *
@@ -167,8 +232,8 @@ export function attachSessionView(
 
     /** Where the focus was: the chrome leaves with it, and gets it back at the end. */
     const opener = document.activeElement;
-    const circuitBanner = createCircuitBanner();
     const anchor = mountAnchor(banner);
+    const circuit = createCircuitView(anchor);
     const container = anchor?.parentElement ?? null;
     const followCamera = createFollowCamera(camera);
     const arrow: PositionArrow = createPositionArrow();
@@ -222,16 +287,7 @@ export function attachSessionView(
     const unsubscribe = source.onView((view: GuidanceView) => {
         const step = namedStep(view);
         banner.update({ step, distanceMetres: view.distanceToManeuver });
-        // Placed by the first sample that needs it: a computed route never has a second banner.
-        if (view.circuit && !circuitBanner.element.isConnected) {
-            anchor?.append(circuitBanner.element);
-        }
-        // Once arrived, the status line says it: a distance left of zero would add nothing.
-        circuitBanner.update(
-            view.state === "arrived" ? null : (view.circuit ?? null),
-            // Where the camera is about to face; without a heading it does not turn.
-            view.heading ?? mapBearing()
-        );
+        circuit.draw(view);
         controls.update(view.state, view.rerouteFailure);
         followCamera.follow(view.position, view.heading, view.elapsedSeconds);
         // ⚠️ The arrow is fed the same position the camera centres on — the PROJECTED one, except
@@ -260,6 +316,10 @@ export function attachSessionView(
             controls.showVoice(on);
         },
 
+        setElevation(elevation): void {
+            if (!detached) circuit.setElevation(elevation);
+        },
+
         detach(): void {
             if (detached) return;
             detached = true;
@@ -275,7 +335,7 @@ export function attachSessionView(
             unsubscribe();
             unsubscribeFailure();
             banner.destroy();
-            circuitBanner.destroy();
+            circuit.destroy();
             controls.destroy();
             arrow.destroy();
             // ⚠️ Before anything else that could take time: a session ending while a sentence is

@@ -34,6 +34,7 @@ Some configuration keys only take effect once the matching plugin is loaded. Wit
 | `modules.isochrone`              | `@geoleaf-plugins/isochrone`                                       | Reachable-zone panel                                            |
 | `modules.table`                  | `@geoleaf-plugins/table`                                           | Data table                                                      |
 | `modules.timeline`               | `@geoleaf-plugins/timeline`                                        | Dated layers and basemaps, played date by date                  |
+| `modules.guided-tour`            | `@geoleaf-plugins/guided-tour`                                     | Guided tour of the map                                          |
 | `modules.elevation-profile`      | `@geoleaf-plugins/elevation-profile`                               | Elevation profile of a line                                     |
 | `modules.spatial-join`           | `@geoleaf-plugins/spatial-join`                                    | Counts, sums and averages of points inside polygons             |
 | `modules.studio`                 | `@geoleaf-plugins/studio`                                          | Profile editor inside the application                           |
@@ -456,7 +457,7 @@ load with a `TypeError` that names it. The other `addLayer` options (`opacity`, 
 
 ## Plugin WebSocket — `@geoleaf-plugins/websocket`
 
-WebSocket transport plugin: a real-time connection with automatic reconnection, offline
+Real-time transport plugin, over a plain WebSocket, Socket.IO or MQTT: one connection with automatic reconnection, offline
 buffering and built-in metrics, behind `GeoLeaf.Ws`. It reads no profile key — it is configured
 by `GeoLeaf.Ws.init()`. Its API and options are described in
 [its README](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/websocket).
@@ -646,6 +647,7 @@ The table is now the MIT plugin `@geoleaf-plugins/table`. Its configuration live
 | `exportFormats`      | `('geojson'\|'csv'\|'kml'\|'gpx'\|'excel')[]` | `["geojson", "csv", "kml", "gpx", "excel"]` | Formats offered in the export dropdowns, in this order.                                                                                |
 | `csvSeparator`       | `',' \| ';'`                                  | `","`                                       | Separator used for CSV export. Useful for Excel compatibility in locales that use `;`.                                                 |
 | `csvIncludeGeometry` | `boolean`                                     | `false`                                     | Includes a `__geometry` column (WKT/GeoJSON) in the CSV export.                                                                        |
+| `exportHeaders`      | `'labels' \| 'fields'`                        | `"labels"`                                  | Column titles of a CSV or Excel file: those of the table, or the names of the source.                                                  |
 
 ### Example — restrict the formats and force the `;` separator
 
@@ -691,11 +693,12 @@ GeoLeaf.Table?.exportLayer("excel");
 
 ### Emitted events
 
-The table emits its events under one prefix, all named `geoleaf:table:…` — two of them on export:
+The table emits its events under one prefix, all named `geoleaf:table:…` — three of them on export:
 
 | Event                           | Payload                                  | Trigger                   |
 | ------------------------------- | ---------------------------------------- | ------------------------- |
 | `geoleaf:table:exportSelection` | `{ layerId, format, selectedIds, rows }` | `Table.exportSelection()` |
+| `geoleaf:table:exportRows`      | `{ layerId, format, count }`             | `Table.exportRows()`      |
 | `geoleaf:table:exportLayer`     | `{ layerId, format, count }`             | `Table.exportLayer()`     |
 
 The others, and their payloads, are listed in [the Table guide](table/GeoLeaf_Table_README.md).
@@ -773,6 +776,7 @@ See [its README](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugin
 Each one is set under its own key, and its README lists every setting:
 [`timeline`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/timeline),
 [`elevation-profile`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/elevation-profile),
+[`guided-tour`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/guided-tour),
 [`spatial-join`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/spatial-join) and
 [`studio`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/studio).
 

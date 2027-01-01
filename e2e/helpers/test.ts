@@ -158,6 +158,28 @@ export async function pinBenchProfile(context: BrowserContext, id: string): Prom
     await context.addInitScript(pinBenchProfileInPage, id);
 }
 
+/** Runs in the page, before any of its scripts: the question of the guided tour is answered. */
+function answerGuidedTourInPage(): void {
+    try {
+        localStorage.setItem("gl-guided-tour", '{"hasAnswered":true,"seen":[]}');
+    } catch {
+        // No storage for this document: it asks nothing either.
+    }
+}
+
+/**
+ * Answers the question of the guided tour in advance, in a context the suite's fixture does not
+ * reach — one a spec opened itself on a demonstration. Call it before the first navigation.
+ *
+ * @param context
+ * @example
+ * const context = await browser.newContext({ baseURL: origin });
+ * await answerGuidedTour(context);
+ */
+export async function answerGuidedTour(context: BrowserContext): Promise<void> {
+    await context.addInitScript(answerGuidedTourInPage);
+}
+
 /** The options and automatic fixtures the suite adds to every test. */
 export interface SuiteTestFixtures {
     /**
@@ -171,7 +193,14 @@ export interface SuiteTestFixtures {
      * real boot. Defaults to `false`.
      */
     relief: boolean;
+    /**
+     * `true` leaves the question of the guided tour to be asked at the first visit — for a spec
+     * whose subject it is. Defaults to `false`: the bench profile has no tour, and on a
+     * demonstration the window would stand over whatever the spec clicks.
+     */
+    guidedTour: boolean;
     _relief: void;
+    _guidedTour: void;
     _benchProfile: void;
     _swEscapes: void;
 }
@@ -227,6 +256,7 @@ function watchServiceWorkerEscapes(page: Page, context: BrowserContext): string[
 
 export const test = base.extend<SuiteTestFixtures, SuiteWorkerFixtures>({
     relief: [false, { option: true }],
+    guidedTour: [false, { option: true }],
     benchProfile: [undefined, { option: true }],
     // 🛑 A CONTEXT THAT LEAVES TENS OF MEGABYTES BEHIND STALLS THE NEXT ONE IN THE SAME
     // BROWSER. A spec that runs the offline download writes about 28 MB into its context
@@ -251,6 +281,13 @@ export const test = base.extend<SuiteTestFixtures, SuiteWorkerFixtures>({
     _relief: [
         async ({ context, relief }, use) => {
             if (!relief) await turnReliefOff(context);
+            await use();
+        },
+        { auto: true },
+    ],
+    _guidedTour: [
+        async ({ context, guidedTour }, use) => {
+            if (!guidedTour) await answerGuidedTour(context);
             await use();
         },
         { auto: true },

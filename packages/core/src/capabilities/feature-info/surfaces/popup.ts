@@ -20,6 +20,7 @@ import type {
     GeoLeafFeatureClickDetail,
     SidePanelLayout,
 } from "../types.js";
+import { ownDetail, patchContent, rereadFeature } from "./live-content.js";
 import { restoreFocus, setReturnFocus } from "./return-focus.js";
 import { getFeatureInfoConfig } from "../config.js";
 
@@ -150,6 +151,8 @@ function _fitToMap(popup: MaplibrePopupLike, map: NativeMapLike): void {
 // the popup DOM has been built, forwarding the same override layout if any.
 let _currentDetail: GeoLeafFeatureClickDetail | null = null;
 let _currentLayout: SidePanelLayout | undefined;
+/** The content as it was drawn, for {@link refreshPopup} to tell what changed. */
+let _drawn: Node | null = null;
 
 function _detachKeyHandler(): void {
     if (_keyHandler) {
@@ -168,6 +171,7 @@ function _resetState(): void {
     _detachKeyHandler();
     _currentDetail = null;
     _currentLayout = undefined;
+    _drawn = null;
     _popup = null;
 }
 
@@ -260,6 +264,79 @@ function mapFocusTarget(map: Record<string, unknown>): HTMLElement | null {
     return canvas instanceof HTMLElement ? canvas : null;
 }
 
+/** What a popup shows, and whether the side panel would say more; `null` for an undeclared layer. */
+function _resolvePopup(
+    detail: GeoLeafFeatureClickDetail,
+    layout: SidePanelLayout | undefined
+): { fields: readonly RenderField[]; hasSidepanel: boolean } | null {
+    // "See more" is offered only when the side panel would show at least one field.
+    // `hasFields` alone is not enough: an empty list is a declaration ("this surface
+    // is empty"), and linking to it would open an empty drawer.
+    if (layout) {
+        const fields = toRenderFields(layout.fields);
+        // The side panel reuses the same override list (see `sidepanel.ts`).
+        return { fields, hasSidepanel: _panelWouldShow(fields, detail) };
+    }
+    // ⚠️ The former fallback — "no binding, so render every property" — is gone with
+    // the `"all"` mode it duplicated. A layer that declares no reading paints nothing.
+    const fields = resolveSurfaceFields(detail.layerId, "popup");
+    if (!hasFields(fields)) return null;
+    const side = resolveSurfaceFields(detail.layerId, "sidepanel");
+    if (!hasFields(side)) return { fields, hasSidepanel: false };
+    return {
+        fields,
+        hasSidepanel:
+            fields.length === 0
+                ? _panelWouldShow(side, detail)
+                : _panelSaysMore(fields, side, detail),
+    };
+}
+
+/** Draws the content of the popup. */
+function _buildNode(
+    fields: readonly RenderField[],
+    detail: GeoLeafFeatureClickDetail,
+    hasSidepanel: boolean
+): HTMLElement {
+    return buildPopupContent(
+        fields,
+        detail.properties,
+        {
+            layerId: detail.layerId,
+            featureId: detail.featureId,
+            lngLat: detail.lngLat,
+            // Closes THIS surface, not both — `FeatureInfo.close()` would also close the side
+            // panel and emit a `geoleaf:poi:panel:close` nobody performed. Passed as a value
+            // rather than imported by the renderer, which would close a cycle.
+            onClose: closePopup,
+        },
+        { hasSidepanel }
+    );
+}
+
+/**
+ * Brings the open popup to what its entity now says, when its layer was written again, and to where
+ * a point now is.
+ *
+ * @param layerId - The layer that was written.
+ */
+export function refreshPopup(layerId: string): void {
+    const detail = _currentDetail;
+    if (!_popup || !_node || !_drawn || !detail || !rereadFeature(detail, layerId)) return;
+    const shown = _resolvePopup(detail, _currentLayout);
+    if (!shown) return;
+    const next = _buildNode(shown.fields, detail, shown.hasSidepanel);
+    const drawn = next.cloneNode(true);
+    // The root stays: the map holds it.
+    if (_node.childNodes.length === next.childNodes.length) {
+        patchContent(_node, _drawn, next);
+    } else if (!_drawn.isEqualNode(next)) {
+        _node.replaceChildren(...next.childNodes);
+    }
+    _drawn = drawn;
+    _popup.setLngLat(detail.lngLat);
+}
+
 /**
  * Handles a `geoleaf:feature:click` event and opens / replaces the popup.
  * `layout` — when given — fully overrides the auto-resolved layer binding
@@ -280,7 +357,7 @@ function mapFocusTarget(map: Record<string, unknown>): HTMLElement | null {
  * instead: closing the popup or the side panel then gives the focus back to the map.
  */
 export function handleClick(
-    detail: GeoLeafFeatureClickDetail,
+    clicked: GeoLeafFeatureClickDetail,
     layout?: SidePanelLayout,
     options?: FeatureSurfaceOpenOptions
 ): void {
@@ -295,53 +372,24 @@ export function handleClick(
         if (canvas) options = { ...options, returnFocusTo: canvas };
     }
 
-    // ⚠️ The former fallback — "no binding, so render every property" — is gone with
-    // the `"all"` mode it duplicated. A layer that declares no reading paints nothing.
-    let fields: readonly RenderField[];
-    let hasSidepanel: boolean;
-
-    // "See more" is offered only when the side panel would show at least one field.
-    // `hasFields` alone is not enough: an empty list is a declaration ("this surface
-    // is empty"), and linking to it would open an empty drawer.
-    if (layout) {
-        fields = toRenderFields(layout.fields);
-        // The side panel reuses the same override list (see `sidepanel.ts`).
-        hasSidepanel = _panelWouldShow(fields, detail);
-    } else {
-        const resolved = resolveSurfaceFields(detail.layerId, "popup");
-        if (!hasFields(resolved)) return;
-        fields = resolved;
-        const side = resolveSurfaceFields(detail.layerId, "sidepanel");
-        hasSidepanel = hasFields(side) && _panelWouldShow(side, detail);
-        // No field for the popup: it is not painted (FE-13). A popup holding nothing but "see
-        // more" was the panel's only door — the click opens the panel itself instead.
-        if (fields.length === 0) {
-            closePopup();
-            if (hasSidepanel) openSidePanel(detail, undefined, options);
-            return;
-        }
-        hasSidepanel = hasFields(side) && _panelSaysMore(fields, side, detail);
+    const detail = ownDetail(clicked);
+    const shown = _resolvePopup(detail, layout);
+    if (!shown) return;
+    const { fields, hasSidepanel } = shown;
+    // No field for the popup: it is not painted (FE-13). A popup holding nothing but "see
+    // more" was the panel's only door — the click opens the panel itself instead.
+    if (!layout && fields.length === 0) {
+        closePopup();
+        if (hasSidepanel) openSidePanel(detail, undefined, options);
+        return;
     }
 
-    const node = buildPopupContent(
-        fields,
-        detail.properties,
-        {
-            layerId: detail.layerId,
-            featureId: detail.featureId,
-            lngLat: detail.lngLat,
-            // Closes THIS surface, not both — `FeatureInfo.close()` would also close the side
-            // panel and emit a `geoleaf:poi:panel:close` nobody performed. Passed as a value
-            // rather than imported by the renderer, which would close a cycle.
-            onClose: closePopup,
-        },
-        {
-            hasSidepanel,
-        }
-    );
+    const node = _buildNode(fields, detail, hasSidepanel);
 
-    // "Voir plus" (`.gl-poi-popup__link`) opens the side-panel.
-    node.querySelector<HTMLElement>(".gl-poi-popup__link")?.addEventListener("click", () => {
+    // "Voir plus" (`.gl-poi-popup__link`) opens the side-panel. Heard on the root: the link may be
+    // drawn again while the popup is open.
+    node.addEventListener("click", (e) => {
+        if (!(e.target instanceof Element) || !e.target.closest(".gl-poi-popup__link")) return;
         if (_currentDetail) openSidePanel(_currentDetail, _currentLayout);
         closePopup();
     });
@@ -351,6 +399,7 @@ export function handleClick(
     closePopup();
     if (options?.returnFocusTo) setReturnFocus(options.returnFocusTo);
     _node = node;
+    _drawn = node.cloneNode(true);
     _currentDetail = detail;
     _currentLayout = layout;
     _popup = new mgl.Popup({

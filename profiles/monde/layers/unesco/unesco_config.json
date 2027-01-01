@@ -1,6 +1,7 @@
 {
     "id": "unesco",
     "label": "Patrimoine mondial de l'UNESCO",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

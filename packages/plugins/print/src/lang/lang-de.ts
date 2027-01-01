@@ -28,6 +28,9 @@ const langPrintDe: PrintLangDict = {
     // Printed on the sheet, not shown in the window.
     "print.legend.incomplete":
         "Unvollständige Legende, Einträge ohne Platz auf dieser Seite: {count}. Wählen Sie ein größeres Format oder blenden Sie Ebenen aus.",
+    "print.outage":
+        "{layer}: Live-Datenstrom unterbrochen, die gedruckten Daten können veraltet sein.",
+    "print.outageSince": "Letzte Daten empfangen: {time}.",
     "print.error.render": "Fehler beim Rendern der Karte.",
     "print.error.pdfWriter":
         "Das PDF konnte nicht erstellt werden: Das Modul, das es schreibt, ist nicht auf diesem Gerät. Versuchen Sie es mit Netzverbindung erneut oder exportieren Sie als JPG.",

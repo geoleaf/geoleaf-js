@@ -63,6 +63,10 @@ const langStorageDe: StorageLangDict = {
     "storage.zone.estimate": "Schätzung: {0}",
     "storage.zone.noOfflineBasemap":
         "Keine Offline-Basiskarte in diesem Profil: für diese Zone werden keine Kacheln vorbereitet",
+    "storage.zone.keepable":
+        "Diese Hintergründe können gespeichert werden: {0}. Zeigen Sie einen davon an, bevor Sie losgehen.",
+    "storage.zone.keepable_one":
+        "Nur der Hintergrund „{0}“ kann gespeichert werden: Zeigen Sie ihn an, bevor Sie losgehen.",
     "storage.zone.tiles": "Kacheln",
     "storage.zone.zoomRange": "Zoom {0}-{1}",
     // Layer selection table (S7)
@@ -73,8 +77,9 @@ const langStorageDe: StorageLangDict = {
     "storage.layers.col.size": "Größe",
     "storage.layers.col.cache": "Cache",
     "storage.layers.loadError": "Fehler beim Laden der Ebenen",
-    "storage.layers.profileCacheOff": "Profil-Cache deaktiviert (enableProfileCache: false)",
-    "storage.layers.tileCacheOff": "Kachel-Cache deaktiviert (enableTileCache: false)",
+    "storage.layers.profileCacheOff": "Diese Karte speichert ihre Daten nicht auf dem Gerät",
+    "storage.layers.tileCacheOff":
+        "Diese Karte speichert ihre Hintergründe nicht auf dem Gerät: Ohne Netz werden nur die Daten angezeigt",
     "storage.layers.originRefused.undeclared":
         "Ursprung nicht für die Offline-Vorbereitung deklariert: {0}",
     "storage.layers.originRefused.notPrefetchable":
@@ -87,10 +92,11 @@ const langStorageDe: StorageLangDict = {
     "storage.quota.unknown": "Unbekannt",
     "storage.layers.tilesCached": "Kacheln im Cache",
     "storage.layers.tilesNotCached": "Kacheln nicht heruntergeladen",
-    "storage.layers.tileCacheDisabled": "Kachel-Cache deaktiviert",
+    "storage.layers.tileCacheDisabled":
+        "Kein Hintergrund dieser Karte kann gespeichert werden: Ohne Netz werden nur die Daten angezeigt",
     "storage.layers.notAvailableOffline": "Offline nicht verfügbar",
     "storage.layers.onlineOnly": "Nur online",
-    "storage.layers.noCacheConfig": "Keine Cache-Konfiguration",
+    "storage.layers.noCacheConfig": "Nicht für den Offline-Betrieb vorgesehen",
     "storage.layers.raster": "Raster",
     "storage.geometry.collection": "Sammlung",
     // Download-size warning banner (S7)
@@ -181,7 +187,7 @@ const langStorageDe: StorageLangDict = {
     "storage.download.stopped": "Download gestoppt",
     "storage.export.title": "Lokale Erfassungen exportieren",
     "storage.export.hint": "Exportiert die lokal hinzugefügten POIs in eine JSON-Datei.",
-    "storage.export.pending": "POIs warten auf Synchronisierung",
+    "storage.export.pending": "Erfassungen auf diesem Gerät gespeichert",
     "storage.export.empty": "Keine lokalen Erfassungen zum Exportieren",
     "storage.export.unread":
         "Die ausstehenden Erfassungen konnten nicht gelesen werden: Ihre Anzahl ist nicht bekannt.",
@@ -195,7 +201,7 @@ const langStorageDe: StorageLangDict = {
     "storage.preflight.verdict.notReady": "Nicht bereit: Daten fehlen auf dem Gerät",
     "storage.preflight.persistence.persistent": "Dauerhafter Speicher vom Browser gewährt",
     "storage.preflight.persistence.bestEffort":
-        "Speicher nicht garantiert: der Browser kann die Daten löschen",
+        "Der Browser behält diese Daten, kann sie aber bei Platzmangel oder nach langer Abwesenheit löschen",
     "storage.preflight.persistence.refused":
         "Der Browser verweigert den Speicher: auf diesem Gerät kann nichts aufbewahrt werden",
     "storage.preflight.persistence.unsupported": "Speicherpersistenz unbekannt",

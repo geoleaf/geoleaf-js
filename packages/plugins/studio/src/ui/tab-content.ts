@@ -62,7 +62,7 @@ import {
 } from "./output-tab.js";
 
 /** Keys of `profile.json` the studio writes itself: the file list and the bundle name. */
-const STUDIO_KEYS = /^(?:Files\.|bundleFile$)/;
+const STUDIO_KEYS = /^(?:Files\.|bundleFile$|searchIndexFile$)/;
 
 /** Keys of a layer configuration the Data tab writes: one source family per layer. */
 const SOURCE_KEYS = /^(?:data\.|inlineData\.|plugin$)/;

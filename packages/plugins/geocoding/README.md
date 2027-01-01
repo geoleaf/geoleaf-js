@@ -66,15 +66,15 @@ That is all the UI needs — the field appears and works on its own. You can als
 
 ## Providers
 
-| `provider`             | Service                                              | Coverage    | API key             | Geographic filters                      |
-| ---------------------- | ---------------------------------------------------- | ----------- | ------------------- | --------------------------------------- |
-| `"addok"` _(default)_  | Addok / BAN (Base Adresse Nationale)                 | France      | No                  | `bbox` → proximity bias (centroid)      |
-| `"nominatim"`          | OpenStreetMap Nominatim                              | Worldwide   | No                  | `bbox` (strict viewbox), `countrycodes` |
-| `"photon"`             | Photon (Komoot)                                      | Worldwide   | No                  | `bbox` (strict)                         |
-| `"https://…"` (string) | Custom HTTPS endpoint                                | Your own    | Your own            | depends on the endpoint                 |
-| `"layers"` _(1.1.0)_   | The features the map holds (`GeoLeaf.Layers.search`) | Your layers | No — **no network** | the layers declaring `searchable`       |
+| `provider`             | Service                                                  | Coverage    | API key                  | Geographic filters                      |
+| ---------------------- | -------------------------------------------------------- | ----------- | ------------------------ | --------------------------------------- |
+| `"addok"` _(default)_  | Addok / BAN (Base Adresse Nationale)                     | France      | No                       | `bbox` → proximity bias (centroid)      |
+| `"nominatim"`          | OpenStreetMap Nominatim                                  | Worldwide   | No                       | `bbox` (strict viewbox), `countrycodes` |
+| `"photon"`             | Photon (Komoot)                                          | Worldwide   | No                       | `bbox` (strict)                         |
+| `"https://…"` (string) | Custom HTTPS endpoint                                    | Your own    | Your own                 | depends on the endpoint                 |
+| `"layers"` _(1.1.0)_   | The features of every theme (`GeoLeaf.Layers.searchAll`) | Your layers | No — answers off-network | the layers declaring `searchable`       |
 
-- **`"layers"`** searches the layers whose configuration declares `searchable: { fields: [...] }`, on each feature's id and those fields — with no network, so it answers off-network for a layer read from the device store. Selecting one of its results frames the feature and selects it (`GeoLeaf.Layers.focus`). Requires `@geoleaf/core` 3.10.0; an older core answers nothing.
+- **`"layers"`** searches the layers whose configuration declares `searchable: { fields: [...] }`, on each feature's id and those fields — in every theme of the profile (2.1.0, with `@geoleaf/core` 4.3.0 and a profile built with its search index), and off-network in the layers the map holds. A result of another theme says which one; selecting it opens that theme, frames the feature and selects it (`GeoLeaf.Layers.reveal`). A core from 3.10.0 searches the map shown only; an older one answers nothing.
 - **A list** — `"provider": ["layers", "nominatim"]` — is asked in order, its results kept in that order within `resultLimit`. While the browser is offline, the providers that need the network are not asked at all.
 - ⚠️ **An unknown `provider`**, or a custom URL that does not start with `https://`, **is refused** — alone or inside a list, nothing is asked for it — and a warning names it with the known ones. Until 1.2.x a single one fell back to Addok, which sent the search to that service (1.3.0).
 - **Nominatim** is the only provider that honours `countrycodes`; it enforces a max of **1 request/second** (the plugin sends an identifying `User-Agent`).
@@ -134,6 +134,7 @@ interface GeocodingResult {
     layerId?: string; // set by "layers": the feature's layer
     layerLabel?: string; // …and its display label
     featureId?: string | null; // …and its id (null: framed, not selected)
+    themeId?: string; // …and the theme to open, when it is on another one (2.1.0)
 }
 
 function search(query: string, limit?: number): Promise<GeocodingResult[]>;
@@ -141,7 +142,7 @@ function search(query: string, limit?: number): Promise<GeocodingResult[]>;
 
 ### `selectResult(result)`
 
-Recenters the map on a result and emits `geoleaf:geocoding:result`. A feature found by `"layers"` is framed and selected through `GeoLeaf.Layers.focus`; any other result uses `fitBounds` when it has a `bounds`, `flyTo` (at `flyToZoom`) otherwise.
+Recenters the map on a result and emits `geoleaf:geocoding:result`. A feature found by `"layers"` is shown on its theme and selected through `GeoLeaf.Layers.reveal`; any other result uses `fitBounds` when it has a `bounds`, `flyTo` (at `flyToZoom`) otherwise.
 
 ```typescript
 function selectResult(result: GeocodingResult): void;
@@ -214,7 +215,7 @@ Before the extraction (`@geoleaf/core` ≤ v3), geocoding was part of the core: 
 
 - **Nominatim** is the only provider honouring `countrycodes`; **Addok** maps `bbox` to a proximity bias, not a strict filter.
 - A **custom endpoint must be HTTPS** (anything else is refused with a warning, and nothing is asked) and must return a GeoJSON `FeatureCollection` answering `?q=` and `&limit=`.
-- **`"layers"` finds only what the map holds**: a layer never loaded (`active: false`) and a vector-tile layer are not searched. A search that finds nothing says so ("No results").
+- **`"layers"` finds the other themes through the index written at build time**: without it, off-network, or for a layer read from an address, only the themes already opened are searched. A vector-tile layer never is. A search that finds nothing says so ("No results").
 - The field drives the map returned by `GeoLeaf.Core.getMap()` — one map at a time (no per-`mapId` scoping yet).
 
 ---

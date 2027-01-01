@@ -43,6 +43,7 @@ export const PROFILE_ROOT_KEYS: ReadonlySet<string> = new Set([
     "map",
     "Files",
     "bundleFile",
+    "searchIndexFile",
     "modules",
     "performance",
     // profile.json, former places of the layers
@@ -127,6 +128,15 @@ function _confinedModules(modules: unknown): unknown {
     return kept;
 }
 
+/** Takes out of a profile the built files that are not under its own directory. */
+function _confineBuiltFiles(profile: Record<string, unknown>): void {
+    for (const key of ["bundleFile", "searchIndexFile"]) {
+        if (profile[key] === undefined || isConfinedProfilePath(profile[key])) continue;
+        _refuse(key, false);
+        Reflect.deleteProperty(profile, key);
+    }
+}
+
 /**
  * A profile whose declared files all stay under its own directory.
  *
@@ -137,14 +147,11 @@ function _confinedModules(modules: unknown): unknown {
  * @param profile - The profile as received. Not modified.
  * @returns The same profile when every path is confined, else a copy without the refused ones.
  */
-export function confineProfileFiles<T extends { Files?: unknown; bundleFile?: unknown }>(
-    profile: T
-): T {
+export function confineProfileFiles<
+    T extends { Files?: unknown; bundleFile?: unknown; searchIndexFile?: unknown },
+>(profile: T): T {
     const out: Record<string, unknown> = { ...profile };
-    if (out.bundleFile !== undefined && !isConfinedProfilePath(out.bundleFile)) {
-        _refuse("bundleFile", false);
-        delete out.bundleFile;
-    }
+    _confineBuiltFiles(out);
     const files = profile.Files;
     if (files && typeof files === "object" && !Array.isArray(files)) {
         const kept: Record<string, unknown> = {};

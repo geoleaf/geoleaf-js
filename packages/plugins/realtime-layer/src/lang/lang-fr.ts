@@ -19,6 +19,7 @@ const langTemplateFr = {
         "{layer} : {count} entité retirée, sans mise à jour récente",
     "realtime-layer.outage":
         "{layer} : le flux en direct ne répond pas. Les données affichées peuvent dater.",
+    "realtime-layer.outage.since": "Dernières données reçues : {time}.",
 };
 
 /** The table of a language: the keys of the French one, and no other. */

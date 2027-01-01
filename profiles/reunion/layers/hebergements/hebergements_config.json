@@ -1,6 +1,7 @@
 {
     "id": "hebergements",
     "label": "Gîtes, refuges et campings",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

@@ -84,6 +84,60 @@ describe("createCircuitBanner", () => {
     });
 });
 
+describe("le bandeau quand l'altitude est connue", () => {
+    const CLIMB = { altitude: 1234.4, left: 1461.3, next: null };
+    const cells = (root: ParentNode) =>
+        [...root.querySelectorAll<HTMLElement>(".gl-nav-banner__climb, .gl-nav-banner__ahead")]
+            .filter((el) => !el.hidden)
+            .map((el) => [el.textContent?.replace(/\s/g, " "), el.getAttribute("aria-label")]);
+
+    it("montre ce qui reste à monter et l'altitude, à la place du parcouru", () => {
+        const { element, update } = createCircuitBanner();
+        update(ON, 0, CLIMB);
+        expect(cells(element)).toEqual([
+            ["↗ 1 461 m", expect.stringMatching(/^Reste à monter : 1.461 mètres$/)],
+            ["▲ 1 234 m", expect.stringMatching(/^Altitude : 1.234 mètres$/)],
+        ]);
+        expect(text(element, "road")).toBe("");
+        expect(announceMock).not.toHaveBeenCalled();
+    });
+
+    it("🛑 annonce une montée UNE fois, et dit ce qui en reste une fois dedans", () => {
+        const { element, update } = createCircuitBanner();
+        const next = { id: 3, distance: 150, ascent: 163, length: 900 };
+        for (const distance of [150, 130, 110]) {
+            update(ON, 0, { ...CLIMB, next: { ...next, distance } });
+        }
+        expect(cells(element).at(-1)?.[0]).toBe("Montée dans 100 m : ↗ 163 m");
+        update(ON, 0, { ...CLIMB, next: { ...next, distance: 0, ascent: 95, length: 610 } });
+        expect(cells(element).at(-1)?.[0]).toBe("Encore ↗ 95 m sur 600 m");
+        expect(announceMock.mock.calls).toEqual([
+            ["Montée dans 150 mètres, 163 mètres de dénivelé", { key: "navigation:climb" }],
+        ]);
+    });
+
+    it("hors du circuit, aucune altitude ; au retour, elle revient sans répéter l'annonce", () => {
+        const { element, update } = createCircuitBanner();
+        const climb = { ...CLIMB, next: { id: 0, distance: 0, ascent: 40, length: 300 } };
+        update(ON, 0, climb);
+        update(off(90), 0, climb);
+        expect(cells(element)).toEqual([]);
+        expect(text(element, "road")).toMatch(/est/i);
+        announceMock.mockReset();
+        update(ON, 0, climb);
+        expect(cells(element)).toHaveLength(3);
+        expect(announceMock.mock.calls.map((c) => c[1])).toEqual([{ key: "navigation:circuit" }]);
+    });
+
+    it("sans profil, c'est le bandeau d'avant : aucun emplacement vide", () => {
+        const { element, update } = createCircuitBanner();
+        update(ON, 0, null);
+        expect(cells(element)).toEqual([]);
+        expect(element.classList.contains("gl-nav-banner--climb")).toBe(false);
+        expect(text(element, "road")).toContain("850 m");
+    });
+});
+
 describe("le bandeau de circuit dans une session", () => {
     let listener: GuidanceViewListener;
     let container: HTMLElement;

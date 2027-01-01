@@ -4,14 +4,20 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: 52edca6e9
+date: 1er janvier 2027
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/host-runtime` ·
 **Code :** `packages/libs/host-runtime/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (52edca6e9).** `downloadBlob` dit le départ du fichier par une notification, sauf quand la feuille de partage d'iOS s'est ouverte. Relu : ligne « Téléchargement ».
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e9183bc24).** Type de `Layers.searchAll` ajouté au contrat partagé, aucun code. Relu : rien à changer.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (08dfcbb0b).** Version 1.5.0 : l'écriture GPX et l'échappement XML arrivent du tableau, `savesThroughShareSheet()` est exporté. Relu : §Surface publique. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Un commentaire de `download.ts`. Aucun contrat ne change.
 
@@ -98,7 +104,8 @@ Exportée par `src/index.ts`. Trois familles, plus les primitives HTTP.
 | **Seam cycle de vie**     | `registerPluginModule(...)` · type `PluginModule`                                                                                                                                                                                                                                                                                              |
 | **Seam barre d'outils**   | `onToolbarAction(actions, handler)` · type `ToolbarActionDetail` — l'écoute de l'action d'une fonction de menu d'un greffon, désabonnement rendu (1.3.0)                                                                                                                                                                                       |
 | **Seam DOM**              | `createEl(...)` · `applyStyleText(...)`                                                                                                                                                                                                                                                                                                        |
-| **Téléchargement**        | `downloadBlob(...)`                                                                                                                                                                                                                                                                                                                            |
+| **Téléchargement**        | `downloadBlob(...)` — dit le départ du fichier, hors feuille de partage · `savesThroughShareSheet()` — vrai là où le fichier passe par la feuille de partage (iPhone, iPad), que le système n'ouvre qu'à la suite immédiate d'un geste (1.5.0)                                                                                                 |
+| **Écriture GPX**          | `writeGpx(entities, title, credits?)` · `writtenPosition(...)` · `writtenPositions(...)` · `geometryParts(...)` · `escapeXml(...)` + types `GpxEntity`, `WrittenGeometry`, `WrittenPosition` — une seule écriture pour `table` et `routing` (1.5.0) ; une coordonnée n'est écrite que si elle est un nombre fini                               |
 | **Adresses du profil**    | `readProfilesBasePath()` · `resolveProfileDataPath(...)` · `isAbsoluteHttpUrl(...)` — la copie des greffons de la règle du core (`utils/general/profiles-base-path.ts`, non publié par le core) : base lue sans slash final, URL absolue laissée telle quelle ; tenue égale à l'original par `profile-urls.parity.test.ts`                     |
 | **Interface partagée**    | `adoptStylesheet(...)` · `coveredInsets(...)` · `paddingClearOf(...)` + type `Insets`                                                                                                                                                                                                                                                          |
 | **Surfaces modales**      | `createModalShell(...)` · `chooseDialog(...)` · `confirmDialog(...)` · `createFocusTrap(...)` · `adoptModalShellSheet()` · `adoptConfirmDialogSheet()` + types `FocusTrap`, `ModalShell`, `ModalShellOptions`, `ModalParts`, `ChooseDialogOptions`, `DialogChoice`, `ConfirmDialogOptions`                                                     |

@@ -74,7 +74,7 @@ GeoLeaf.RealtimeLayer.stopAll();
 | `start(layerId)`                     | Starts a layer's stream. Called automatically when the layer loads, if `enabled: true` |
 | `stop(layerId)`                      | Stops a layer's stream                                                                 |
 | `stopAll()`                          | Stops every active stream                                                              |
-| `getStatus(layerId)`                 | Returns `{ active, source, lastUpdateAt, staleCount }`                                 |
+| `getStatus(layerId)`                 | Returns `{ active, source, lastUpdateAt, staleCount, isOut }`                          |
 | `registerDecoder(name, decoder)`     | Registers a decoder — **before `GeoLeaf.boot()`**                                      |
 | `registerStaleAction(name, handler)` | Registers a stale-feature action — **before `GeoLeaf.boot()`**                         |
 | `version`                            | Plugin version                                                                         |
@@ -122,10 +122,11 @@ snapshot, even after the feed was stopped and started again. A snapshot is not a
 `getStatus().lastUpdateAt` does not move for it. The snapshot is typically a static file served from
 the same origin as the profile.
 
-A feed that stops answering is said in a notification, once per outage and at most once every ten
-minutes per layer; a device without network is not blamed on the feed. A polling feed says it at its
+A feed that stops answering is said in a notification that stays until the feed answers again or the
+reader closes it, at most once a minute per layer; a device without network is not blamed on the feed. A polling feed says it at its
 first refused request. An `sse` or `websocket` feed reconnects by itself, and says it once an attempt
-to reconnect has failed too, or once the attempts are over; coming back says nothing.
+to reconnect has failed too, or once the attempts are over; a `websocket` one also when its first
+attempt stays three seconds without an answer. Coming back says nothing.
 
 ### Entities that leave the feed's window
 
@@ -133,6 +134,25 @@ A feed that answers « the last seven days » drops an entity by no longer sendi
 `merge` keep it: they only add and update. **`updateMode: "replace"`** takes the whole answer as the
 layer, an empty one included, so what left the window leaves the map. The other way is
 `staleTimeoutMs`, which takes off an entity the feed has not sent for that long.
+
+### Show what went silent, instead of taking it off
+
+`staleAction: "dim"` changes nothing on the map by itself: it writes `_stale: true` in the properties
+of the entity, and takes it off at the next message about it. Say what it looks like with a rule in
+the style of the layer, **before the others**, since the first rule that matches wins:
+
+```json
+{
+    "styleRules": [
+        {
+            "when": { "field": "_stale", "operator": "==", "value": true },
+            "label": "No news",
+            "style": { "fillColor": "#9ca3af", "fillOpacity": 0.5 },
+            "legend": { "label": "No news", "order": 9 }
+        }
+    ]
+}
+```
 
 ### `mapping.targetLayerId` — the layer that actually receives
 

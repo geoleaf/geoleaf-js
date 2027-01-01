@@ -233,6 +233,19 @@ La Géoplateforme répond avec `Access-Control-Allow-Origin: *` (vérifié le 22
 Lu en direct par la carte ; aucun fichier dans le profil. La période 1980-1995 ne couvre que quelques
 régions : sondées le 27/12/2026, Nantes et Rennes y sont, Paris, Lyon, Marseille ou Toulouse non.
 
+## 18. IGN — sentiers de randonnée de la Chaîne des Puys (BD TOPO®)
+
+| Champ           | Valeur                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| **Source**      | WFS de la Géoplateforme (`data.geopf.fr/wfs`) : `BDTOPO_V3:itineraire_autre`, lu le 01/01/2027 |
+| **Licence**     | Licence Ouverte 2.0                                                                            |
+| **Fichiers**    | `layers/sentiers/data/sentiers-auvergne.geojson`                                               |
+| **Attribution** | IGN — BD TOPO                                                                                  |
+
+Gardés : les itinéraires pédestres nommés, d'un seul tenant, de 3 à 25 km, autour de la Chaîne des Puys (62).
+Tracés simplifiés à 8 m ; `longueur_km` calculée sur le tracé d'origine, en plan ; les tracés qui descendaient
+de plus de 30 m retournés pour partir du bas ; `montee_m` calculée sur les tuiles Terrain Tiles (AWS Open Data), arrondie à 10 m.
+
 ## Services appelés à la demande
 
 Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du visiteur.

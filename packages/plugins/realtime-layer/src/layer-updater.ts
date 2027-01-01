@@ -188,6 +188,8 @@ function _applyOne(existing: GeoJSONFeature[], update: DecodedUpdate, rules: App
         if (_isOlder(target, update, rules.timeField)) return;
         // Update existing feature
         if (!mergeOnly && update.geometry) target.geometry = update.geometry;
+        // Heard again: the mark the "dim" action left on it is taken off.
+        delete target.properties?.["_stale"];
         target.properties = { ...target.properties, ...update.properties };
     } else if (!mergeOnly) {
         existing.push(_asNewFeature(update, idField));

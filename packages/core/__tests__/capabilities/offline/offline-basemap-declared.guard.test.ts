@@ -48,6 +48,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
+import { createRequire } from "node:module";
 
 import {
     parseDataOrigins,
@@ -56,6 +57,11 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const PROFILES = join(ROOT, "profiles");
+
+/** The build's own rule, loaded rather than described: what a deliverable may download ahead. */
+const { vetoTileDownload } = createRequire(import.meta.url)(
+    join(ROOT, "scripts/build-deploy.cjs")
+) as { vetoTileDownload: (node: unknown) => number };
 
 /**
  * A page URL for the origin rule. A shipped profile never knows the origin it is served from,
@@ -198,5 +204,34 @@ describe("8.1 / A7′ — le hors-ligne a un fond qu'il peut réellement servir"
                 "`ResourceEnumerator` refuse désormais une origine tierce non déclarée — le chemin " +
                 "de préparation d'un fond serait inatteignable depuis un profil réel"
         ).not.toHaveLength(0);
+    });
+});
+
+describe("la construction ne garde le téléchargement de tuiles que pour une origine admise", () => {
+    const IGN = { origin: "https://data.geopf.fr", prefetch: true };
+    const OTHER = { origin: "https://tiles.example.com", prefetch: true };
+    const offline = (dataOrigins?: unknown[]) => ({
+        cache: { enableTileCache: true },
+        ...(dataOrigins ? { dataOrigins } : {}),
+    });
+
+    it.each([
+        ["l'origine admise seule", offline([IGN]), 0],
+        ["une origine tierce", offline([OTHER]), 1],
+        ["une origine tierce À CÔTÉ de l'admise", offline([IGN, OTHER]), 1],
+        ["aucune origine déclarée", offline(), 1],
+        ["un drapeau hors de son bloc", { dataOrigins: [IGN], enableTileCache: true }, 1],
+    ])("%s", (_name, block, cut) => {
+        expect(vetoTileDownload(structuredClone(block))).toBe(cut);
+        // The aggregate the loader reads carries the same block two levels down.
+        expect(vetoTileDownload({ modules: { offline: structuredClone(block) } })).toBe(cut);
+    });
+
+    it("chaque profil livré garde son fond hors ligne après la construction", () => {
+        for (const id of deployedProfileIds()) {
+            const file = join(PROFILES, id, "config", "plugins", "offline.json");
+            if (!existsSync(file)) continue;
+            expect(vetoTileDownload(JSON.parse(readFileSync(file, "utf8"))), id).toBe(0);
+        }
     });
 });

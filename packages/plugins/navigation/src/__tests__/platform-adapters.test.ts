@@ -53,6 +53,28 @@ describe("startGeoWatch", () => {
         expect(onFix).toHaveBeenCalledTimes(1);
     });
 
+    it("démarre sur une position récente quand l'appareil ne bouge pas", () => {
+        // 🛑 What a browser does when the map already shows the position of a still device: nothing
+        // new is measured, and only a watcher that accepts a recent fix is answered.
+        const recent = { age: 12_000, fix: pos(55, -21, 1000) };
+        vi.stubGlobal("navigator", {
+            geolocation: {
+                watchPosition: (
+                    ok: (p: GeolocationPosition) => void,
+                    _ko: unknown,
+                    options: PositionOptions
+                ) => {
+                    if ((options.maximumAge ?? 0) >= recent.age) ok(recent.fix);
+                    return 1;
+                },
+                clearWatch: vi.fn(),
+            },
+        });
+        const onFix = vi.fn();
+        startGeoWatch({ onFix, onFailure: vi.fn() });
+        expect(onFix).toHaveBeenCalledTimes(1);
+    });
+
     it("rejette un SAUT invraisemblable, et garde le relevé plausible qui suit", () => {
         let cb: ((p: GeolocationPosition) => void) | null = null;
         vi.stubGlobal("navigator", {

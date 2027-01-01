@@ -25,6 +25,9 @@ const LAZY = [
     // A package written in two languages only.
     plugin("studio", "fr"),
     plugin("studio", "en"),
+    // A plugin loaded at boot, whose parts and their texts are fetched on demand.
+    ...CODES.map((code) => plugin("search.advanced", code)),
+    "dist/geoleaf-search.advanced-Q1.js",
 ];
 
 const SOURCE = patchServiceWorker(
@@ -162,18 +165,22 @@ describe("service worker — the language displayed", () => {
             [
                 core("es"),
                 plugin("search", "es"),
+                plugin("search.advanced", "es"),
                 plugin("print", "es"),
                 // No Spanish there: the page falls back to French, so does the worker.
                 plugin("studio", "fr"),
             ].sort()
         );
-        expect(postMessage).toHaveBeenCalledWith({ cached: 6, failed: [] });
+        expect(postMessage).toHaveBeenCalledWith({ cached: 8, failed: [] });
+        // The texts of a part follow the language displayed since.
+        await message({ type: "KEEP_LANGUAGE", lang: "it" });
+        expect(languages()).toContain(plugin("search.advanced", "it"));
     });
 
     it("a page of a former version says no language: all are kept, as before", async () => {
         start(false);
         await message({ type: "PRECACHE_LAZY_PLUGINS" });
-        expect(languages()).toHaveLength(20);
+        expect(languages()).toHaveLength(26);
     });
 });
 

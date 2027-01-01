@@ -1,6 +1,7 @@
 {
     "id": "hydrometrie",
     "label": "Hauteurs d'eau des fleuves (en direct)",
+    "searchable": { "fields": ["nom"] },
     "geometry": "point",
     "styles": {
         "directory": "styles",

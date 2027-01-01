@@ -1,6 +1,7 @@
 {
     "id": "chambres_hotes",
     "label": "Chambres d'hôtes",
+    "searchable": { "fields": ["commune"], "otherMaps": false },
     "styles": {
         "directory": "styles",
         "default": "default.json",

@@ -147,9 +147,9 @@ describe("legend/legend-renderer (step 4.3)", () => {
         const toggle = captured.toggle;
         if (!toggle) throw new Error("renderAccordion passed no onToggle to the accordion");
         toggle("ly2", true);
-        expect(isLegendEntryOpen("ly2")).toBe(true);
+        expect(isLegendEntryOpen("ly2", false)).toBe(true);
         toggle("ly2", false);
-        expect(isLegendEntryOpen("ly2")).toBe(false);
+        expect(isLegendEntryOpen("ly2", true)).toBe(false);
     });
 
     // renderSection uses domCreate (document.createElement wrapper), so it always produces DOM output.

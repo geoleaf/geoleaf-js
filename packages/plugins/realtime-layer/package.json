@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/realtime-layer",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf Realtime Layer Plugin — Generic real-time layer updates via polling, WebSocket and SSE",

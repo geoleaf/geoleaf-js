@@ -69,11 +69,12 @@ panel, `action` is a single gesture, `field` is a control drawn in place.
 
 ## Settings
 
-| Identifier                 | Name                | Kind  | Icon       | Package                      | Shown                                         |
-| -------------------------- | ------------------- | ----- | ---------- | ---------------------------- | --------------------------------------------- |
-| `profile-switcher.choice`  | Profile             | field | `user`     | `@geoleaf/core`              | `modules.profile-switcher.enabled` is `true`  |
-| `language-switcher.choice` | Language            | field | `language` | `@geoleaf/core`              | `modules.language-switcher.enabled` is `true` |
-| `theme-palette.choice`     | Accent colour       | field | `palette`  | `@geoleaf/core`              | `modules.theme-palette.enabled` is `true`     |
-| `theme-toggle.switch`      | Light or dark theme | field | `moon`     | `@geoleaf/core`              | `modules.theme-toggle.enabled` is `true`      |
-| `connector.account`        | Sign in             | field | `user`     | `@geoleaf-plugins/connector` | Asked for by the host or the profile          |
-| `pwa.install`              | Install             | field | `install`  | `@geoleaf/core`              | `modules.pwa.installPrompt.enabled` is `true` |
+| Identifier                 | Name                | Kind   | Icon       | Package                        | Shown                                           |
+| -------------------------- | ------------------- | ------ | ---------- | ------------------------------ | ----------------------------------------------- |
+| `profile-switcher.choice`  | Profile             | field  | `user`     | `@geoleaf/core`                | `modules.profile-switcher.enabled` is `true`    |
+| `language-switcher.choice` | Language            | field  | `language` | `@geoleaf/core`                | `modules.language-switcher.enabled` is `true`   |
+| `theme-palette.choice`     | Accent colour       | field  | `palette`  | `@geoleaf/core`                | `modules.theme-palette.enabled` is `true`       |
+| `theme-toggle.switch`      | Light or dark theme | field  | `moon`     | `@geoleaf/core`                | `modules.theme-toggle.enabled` is `true`        |
+| `connector.account`        | Sign in             | field  | `user`     | `@geoleaf-plugins/connector`   | Asked for by the host or the profile            |
+| `pwa.install`              | Install             | field  | `install`  | `@geoleaf/core`                | `modules.pwa.installPrompt.enabled` is `true`   |
+| `guided-tour.summary`      | Guided tour         | action | `help`     | `@geoleaf-plugins/guided-tour` | Unless `modules.guided-tour.enabled` is `false` |

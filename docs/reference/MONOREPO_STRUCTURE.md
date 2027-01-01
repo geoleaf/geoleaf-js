@@ -44,6 +44,7 @@ Les plugins :
 | `file-import`       | Import de fichiers GPX, KML, KMZ, CSV et TopoJSON                                  |
 | `flatgeobuf`        | Couches FlatGeobuf, lues par emprise                                               |
 | `geocoding`         | Recherche d’adresse                                                                |
+| `guided-tour`       | Prise en main de la carte, chapitre par chapitre                                   |
 | `isochrone`         | Zones atteignables depuis un point en un temps donné                               |
 | `measure`           | Mesures et annotations                                                             |
 | `navigation`        | Guidage sur un itinéraire                                                          |

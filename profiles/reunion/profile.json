@@ -35,6 +35,7 @@
             "feature-info": "config/plugins/feature-info.json",
             "table": "config/plugins/table.json",
             "geocoding": "config/plugins/geocoding.json",
+            "guided-tour": "config/plugins/guided-tour.json",
             "print": "config/plugins/print.json",
             "taxonomy": "config/plugins/taxonomy.json",
             "filter": "config/plugins/filter.json",

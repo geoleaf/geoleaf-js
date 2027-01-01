@@ -25,6 +25,11 @@ import { clickCircuit, isElevationTile, showCircuit } from "./helpers/circuit.js
 import type { CoreMapApi, LayersApi, PluginsApi, Win } from "./helpers/page-api.js";
 import { defaultBasemap, referenceCircuit, type LngLat } from "./helpers/reference-profile.js";
 
+/** The altitude of a line. */
+interface ProfileApi {
+    ElevationProfile: { compute(line: LngLat[]): Promise<unknown> };
+}
+
 test.use({
     baseURL: baseURL("coverage"),
     serviceWorkers: "block",
@@ -129,7 +134,7 @@ function vertex(line: LngLat[], index: number): LngLat {
     return found;
 }
 
-/** Opens the side panel from the card, and presses « Commencer ». */
+/** Opens the side panel from the card, and presses « Suivre le tracé ». */
 async function startFromSidePanel(page: Page): Promise<void> {
     // The card proposes to go there; walking the circuit is a decision of the detailed view.
     await expect(page.locator('.gl-fi-popup-ml [data-gl-action-id="routing.circuit"]')).toHaveCount(
@@ -138,7 +143,7 @@ async function startFromSidePanel(page: Page): Promise<void> {
     await page.locator(".gl-fi-popup-ml .gl-poi-popup__link").click();
     const start = page.locator('[data-gl-action-id="routing.circuit"]');
     await expect(start).toBeVisible({ timeout: 10_000 });
-    await expect(start).toHaveText("Commencer");
+    await expect(start).toHaveText("Suivre le tracé");
     // Side by side, and apart: the panel used to lay them end to end.
     const go = await page
         .locator('.gl-poi-sidepanel [data-gl-action-id="routing.destination"]')
@@ -217,16 +222,23 @@ test("les boutons parlent la langue de l'interface", async ({ page }) => {
     await page.locator(".gl-fi-popup-ml .gl-poi-popup__link").click();
     await expect(
         page.locator('.gl-poi-sidepanel [data-gl-action-id="routing.circuit"]')
-    ).toHaveText("Starten");
+    ).toHaveText("Der Strecke folgen");
 });
 
-test("🛑 « Commencer » guide sans AUCUNE requête, et ramène au circuit", async ({
+test("🛑 « Suivre le tracé » guide sans AUCUNE requête, et ramène au circuit", async ({
     page,
     context,
 }) => {
     const line = await openCircuitCard(page);
     // Online, as `37` explains: the plugin must be there before coverage is lost.
     await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("navigation"));
+    // So must the computation of the altitude: twice the same point fetches it, and no tile.
+    await page.evaluate(() =>
+        (window as Win<ProfileApi>).GeoLeaf.ElevationProfile.compute([
+            [0, 0],
+            [0, 0],
+        ])
+    );
     // And the core's compass, which loads the first time the map tilts: the guidance camera would be
     // what tilts it, offline, and the request would be read as the guidance's.
     await page.evaluate(() =>

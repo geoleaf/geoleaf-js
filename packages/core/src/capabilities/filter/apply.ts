@@ -21,6 +21,8 @@
  */
 
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
+import { setPaneCount } from "../../kernel/ui/index.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
 import { GeoJSONCore } from "../../kernel/geojson/index.js";
 import { readWholeFilter } from "./pending-state.js";
 import { isLayerShown } from "./shown-fields.js";
@@ -39,6 +41,20 @@ interface GeoJSONFilterLike {
         predicate: (feature: FeatureLike, layerId: string) => boolean,
         options?: { geometryType?: string }
     ): (FilterMatchStats & { shownTotal?: number; shownVisible?: number }) | undefined;
+}
+
+/** The interface's id of the pane that holds the panel. */
+export const FILTER_PANE_ID = "filters";
+
+/**
+ * Says on the button of the panel how many filters are on: closed, nothing else tells a map that is
+ * filtered from a map that lost its features.
+ *
+ * @param count - The fields that filter.
+ */
+export function sayActiveFilters(count: number): void {
+    const key = count === 1 ? "ui.filter_panel.active_one" : "ui.filter_panel.active";
+    setPaneCount(FILTER_PANE_ID, { count, text: getLabel(key, String(count)) });
 }
 
 /**
@@ -60,11 +76,13 @@ export function applyFilterFromPanel(
     config: FilterConfig,
     reason: GeoLeafFiltersAppliedDetail["reason"] = "filter"
 ): void {
-    const active = expandActiveFilter(readWholeFilter(panelEl, config));
+    const asked = readWholeFilter(panelEl, config);
+    const active = expandActiveFilter(asked);
     const stats = applyActiveFilterToSources(active);
     // No active filter (a reset, an empty panel): nothing to report, as on opening.
     writePanelMatchStatus(panelEl, active.length > 0 ? stats : null);
     writePanelClear(panelEl, active.length > 0);
+    sayActiveFilters(asked.length);
     dispatchGeoLeafEvent("geoleaf:filters:applied", { reason });
 }
 

@@ -1,6 +1,7 @@
 {
     "id": "seismes",
     "label": "Séismes de magnitude 4,5 et plus (7 jours, en direct)",
+    "searchable": { "fields": ["place"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

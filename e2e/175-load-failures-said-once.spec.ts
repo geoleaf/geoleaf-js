@@ -206,9 +206,15 @@ test.describe("layers that do not come", () => {
             NEXT.id
         );
         await expect.poll(async () => (await applied(NEXT)).length, { timeout: 20_000 }).toBe(1);
-        // Neither the ones that failed, nor those that declare no data and are born empty.
+        // Neither the ones that failed, nor those that declare nothing to read and are born empty:
+        // the layer the routes are drawn on carries a credit, and no source.
+        const CREDIT = new Set(["licence", "attribution"]);
         const shown = visibleLayerIds(NEXT).filter(
-            (id) => !LOCAL.has(id) && layers().find((l) => l.id === id)?.data !== undefined
+            (id) =>
+                !LOCAL.has(id) &&
+                Object.keys(layers().find((l) => l.id === id)?.data ?? {}).some(
+                    (key) => !CREDIT.has(key)
+                )
         ).length;
         expect((await applied(NEXT))[0], "the layers it does show").toContain(
             shown > 0 ? `(${shown} ` : "(aucune couche visible)"

@@ -4,14 +4,24 @@ title: navigation — le guidage temps réel, et les quatre adaptateurs qui le r
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 937c6ea1d
-date: 31 décembre 2026
+verifie_contre: c5971d230
+date: 1er janvier 2027
 ---
 
 # navigation — le guidage temps réel, et les quatre adaptateurs qui le rendent portable
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (c5971d230).** lecture du profil découpée, comportement inchangé
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (834bd70af).** Le premier relevé peut avoir trente secondes. Relu : §Suivre un circuit. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e251eb57e).** Un circuit commencé à son autre bout se suit dans ce sens. Relu : §Suivre un circuit. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (77c208441).** Conversions de types remplacées par des vérifications, même comportement. Aucun contrat ne change.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (7a692992c).** 2.1.0 : montée restante, prochaine montée, altitude et crédit ; section relue contre `climb-ahead.ts`, `elevation.ts` et `session-view.ts`.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 2.0.2 : une bretelle d'accès ou de sortie dit son côté. Relu : les phrases de manœuvre. Non relu : le reste.
 
@@ -195,6 +205,7 @@ Livré le 21/08/2026. Les modules du tableau sont purs, sans état global ni acc
 | `state-machine.ts` | Les cinq états et leurs transitions, dont `waypoint-reached`                                 |
 | `maneuver.ts`      | `nextManeuver` — la manœuvre suivante et sa distance, lue à la frontière des étapes          |
 | `circuit.ts`       | `CircuitTracker` — où l'on est sur une ligne de la carte, et quand sa fin est une arrivée    |
+| `climb-ahead.ts`   | `createClimbReader` — altitude, montée restante et prochaine montée, d'après un profil       |
 
 🛑 **La fenêtre de projection est bornée par la VITESSE, pas par un rayon.** Un itinéraire qui
 repasse près de lui-même a deux points proches dans l'espace et éloignés le long du tracé : sans
@@ -262,7 +273,7 @@ dépôt inerte. L'appelant, lui, tient déjà les deux.
 Un circuit est une ligne d'une couche de données. `routing` la remet à `start()` avec
 `kind: "circuit"` ; sans `kind`, tout se passe comme avant.
 
-**Aucun recalcul, aucune requête.** Hors du circuit, le chemin du retour est le circuit : le runtime
+**Aucun recalcul d'itinéraire.** Hors du circuit, le chemin du retour est le circuit : le runtime
 n'appelle jamais `recompute`. `NavState` n'a pas de valeur neuve — l'état reste `rerouting` —,
 parce qu'une valeur de plus casserait les `switch` exhaustifs des intégrateurs.
 
@@ -286,12 +297,52 @@ dits une fois chacun par la région polie (clé `navigation:circuit`), jamais à
 **Hors du circuit, la carte suit le marcheur**, pas sa projection : à 500 m du tracé, il ne se serait
 pas vu. Sans cap de la plateforme, la caméra ne tourne plus, la projection ne disant rien de sa marche.
 
-⚠️ **Limites.** Le sens du circuit est celui de la donnée : qui le parcourt à l'envers voit le restant
-augmenter, sans arrivée. Faire demi-tour loin du bout d'un aller-retour n'est pas l'avoir fini : le
+**Le départ choisit le sens.** Bien des sentiers sont tracés depuis leur sommet. Au premier relevé, à moins
+de 200 m de la fin de la ligne et plus loin de son début, le circuit se suit dans l'autre sens, et l'altitude
+est redemandée dans ce sens : distance et montée restantes comptent jusqu'à l'autre bout
+(`setsOffFromTheEnd`, `onTurnedRound`). Une boucle a ses deux bouts au même endroit : son sens reste celui de
+la donnée.
+
+**Le premier relevé peut avoir trente secondes** (`platform/geo.ts`). Quand la carte montre déjà la position d'un
+appareil immobile, le navigateur n'a rien de neuf à dire : refuser tout relevé récent laissait le guidage en attente.
+
+⚠️ **Limites.** Parti du milieu, ou d'une boucle prise à l'envers, le sens est celui de la donnée : le restant
+augmente, sans arrivée. Faire demi-tour loin du bout d'un aller-retour n'est pas l'avoir fini : le
 restant remonte.
 
 Gardes : `src/__tests__/circuit-runtime.test.ts`, `ui-circuit-banner.test.ts`,
 `e2e/143-circuit-guidance.spec.ts`.
+
+### L'altitude et ce qu'il reste à monter (2.1.0)
+
+L'appelant remet la ligne d'origine, altitudes comprises, par `elevationLine` : le tracé du guidage,
+lui, n'en porte pas. `src/elevation.ts` demande le profil à `GeoLeaf.ElevationProfile.compute()`,
+**après** le départ : le guidage ne l'attend jamais. La demande est abandonnée à l'arrêt. Sans le
+greffon, sans réseau ou sans source, aucun message : le bandeau reste celui du restant et du parcouru.
+
+Une fois le profil connu, le bandeau montre trois chiffres : restant, montée restante (↗), altitude
+(▲). Une seconde ligne n'existe que pour une montée d'au moins 20 m de dénivelé : annoncée à partir de
+200 m, puis suivie jusqu'à son sommet. Elle se dit une fois par la région polie (clé `navigation:climb`).
+
+- **Le départ affiche le dénivelé du panneau de profil** : mêmes points, même boucle
+  (`elevation-profile`, `climbsOf`), jamais un second calcul.
+- **La montée restante ne remonte pas** : la plus petite valeur est gardée. Un recul de plus de 100 m
+  le long du circuit la rend à nouveau juste, faute de quoi un faux relevé lointain l'effacerait pour
+  toute la sortie.
+- **Hors du circuit, aucune altitude** : elle serait celle du tracé, pas celle du marcheur.
+- **Le crédit** de la source (`ui/elevation-credit.ts`) est dans le coin bas droit tant que dure le
+  guidage, et part avec lui.
+
+⚠️ **Sous 640 px, le bandeau se range à gauche** : centré, ses trois chiffres passaient sur la boussole.
+
+⚠️ **L'altitude est celle du modèle de terrain sous le tracé**, pas celle du téléphone : entre deux
+points du profil, l'écart mesuré atteint 14 m sur un versant raide.
+
+⚠️ **Sur un très long circuit, le profil est moins fin** : son nombre de points est plafonné. Écart mesuré sur la
+montée totale : 0,5 % à 28 km, 6,5 % à 74 km. Le panneau lit le même profil, donc le même chiffre.
+
+Gardes : `src/__tests__/climb-ahead.test.ts`, `ui-circuit-banner.test.ts`, `session-wiring.test.ts`,
+`e2e/238-circuit-climb.spec.ts`, `e2e/147-circuit-offline-journey.spec.ts`.
 
 ---
 
@@ -849,7 +900,7 @@ La première phrase est celle qu'on attend : la route et ses conditions réelles
 l'itinéraire proposé. Elle se dit brièvement. Sur un circuit, elle parle du terrain et du balisage : le code de la
 route n'y dit rien d'utile.
 
-Jusqu'au premier relevé, la ligne d'état dit que la position est attendue : sans elle, « Commencer » ne
+Jusqu'au premier relevé, la ligne d'état dit que la position est attendue : sans elle, « Suivre le tracé » ne
 changeait rien à l'écran et passait pour un échec.
 
 **La seconde est celle pour laquelle ce bandeau existe.** La géolocalisation en arrière-plan est

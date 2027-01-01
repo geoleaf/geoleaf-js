@@ -23,6 +23,7 @@ import {
 import { layOutPage, type ComposeOptions } from "./layout-composer.js";
 import type { PreparedLegend } from "./overlays/legend-inline.js";
 import { readMapCredit } from "./basemap-credit.js";
+import { readOutageNotices } from "./outage-notice.js";
 import type { EmpriseBbox, PageOrientation, PageZones } from "./types.js";
 
 // ---------------------------------------------------------------------------
@@ -81,6 +82,7 @@ export function buildComposeArgs(inputs: ComposeInputs): ComposeArgs | null {
     const dims = resolvePageDimensions(inputs.format, inputs.orientation);
     if (!dims) return null;
 
+    const notices = readOutageNotices();
     const asked = {
         includeTitle: !!inputs.title.trim(),
         includeLegend: inputs.legend !== null,
@@ -89,7 +91,8 @@ export function buildComposeArgs(inputs: ComposeInputs): ComposeArgs | null {
         includeScale: false,
         includeNorthArrow: false,
         // A credited basemap reserves the footer by itself: the credit is printed there.
-        includeFooter: !!inputs.description.trim() || !!readMapCredit(),
+        includeFooter: !!inputs.description.trim() || !!readMapCredit() || notices.length > 0,
+        footerNotices: notices.length,
     };
 
     const page = layOutPage(inputs.format, inputs.orientation, asked, inputs.legend);
@@ -114,6 +117,7 @@ export function buildComposeArgs(inputs: ComposeInputs): ComposeArgs | null {
             title: inputs.title,
             ...(inputs.subtitle && { subtitle: inputs.subtitle }),
             description: inputs.description,
+            notices,
             scaleDenominator: inputs.lockedScale,
             dpi,
             mapDpi: captureDpi(inputs.capture, inputs.format, inputs.orientation),

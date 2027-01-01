@@ -1,0 +1,10 @@
+{
+    "steps": [
+        {
+            "function": "shell.title",
+            "action": "open",
+            "title": "La planète en direct",
+            "text": "Séismes et feux du moment, climat, énergie, patrimoine mondial, population et villes : cette carte montre l'état du monde. Touchez son titre pour changer de sujet."
+        }
+    ]
+}

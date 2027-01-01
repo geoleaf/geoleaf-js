@@ -62,6 +62,10 @@ const langStorageIt: StorageLangDict = {
     "storage.zone.estimate": "Stima: {0}",
     "storage.zone.noOfflineBasemap":
         "Nessuna mappa di base offline in questo profilo: nessuna tessera verrà preparata per questa zona",
+    "storage.zone.keepable":
+        "Questi sfondi possono essere conservati: {0}. Visualizzarne uno prima di partire.",
+    "storage.zone.keepable_one":
+        "Solo lo sfondo «{0}» può essere conservato: visualizzarlo prima di partire.",
     "storage.zone.tiles": "tessere",
     "storage.zone.zoomRange": "Zoom {0}-{1}",
     // Layer selection table (S7)
@@ -72,8 +76,9 @@ const langStorageIt: StorageLangDict = {
     "storage.layers.col.size": "Dimensione",
     "storage.layers.col.cache": "Cache",
     "storage.layers.loadError": "Errore durante il caricamento dei livelli",
-    "storage.layers.profileCacheOff": "Cache del profilo disattivata (enableProfileCache: false)",
-    "storage.layers.tileCacheOff": "Cache dei tasselli disattivata (enableTileCache: false)",
+    "storage.layers.profileCacheOff": "Questa mappa non conserva i dati sul dispositivo",
+    "storage.layers.tileCacheOff":
+        "Questa mappa non conserva gli sfondi sul dispositivo: senza rete si vedono solo i dati",
     "storage.layers.originRefused.undeclared":
         "Origine non dichiarata per la preparazione offline: {0}",
     "storage.layers.originRefused.notPrefetchable":
@@ -86,10 +91,11 @@ const langStorageIt: StorageLangDict = {
     "storage.quota.unknown": "Sconosciuto",
     "storage.layers.tilesCached": "Tasselli in cache",
     "storage.layers.tilesNotCached": "Tasselli non scaricati",
-    "storage.layers.tileCacheDisabled": "Cache dei tasselli disattivata",
+    "storage.layers.tileCacheDisabled":
+        "Nessuno sfondo di questa mappa può essere conservato: senza rete si vedono solo i dati",
     "storage.layers.notAvailableOffline": "Non disponibile offline",
     "storage.layers.onlineOnly": "Solo online",
-    "storage.layers.noCacheConfig": "Nessuna configurazione di cache",
+    "storage.layers.noCacheConfig": "Non previsto offline",
     "storage.layers.raster": "Raster",
     "storage.geometry.collection": "Collezione",
     // Download-size warning banner (S7)
@@ -179,7 +185,7 @@ const langStorageIt: StorageLangDict = {
     "storage.download.stopped": "Download interrotto",
     "storage.export.title": "Esporta le acquisizioni locali",
     "storage.export.hint": "Esporta in un file JSON i POI aggiunti localmente.",
-    "storage.export.pending": "POI in attesa di sincronizzazione",
+    "storage.export.pending": "Registrazioni conservate su questo dispositivo",
     "storage.export.empty": "Nessuna registrazione locale da esportare",
     "storage.export.unread":
         "Impossibile leggere le registrazioni in attesa: il loro numero non è noto.",
@@ -193,7 +199,7 @@ const langStorageIt: StorageLangDict = {
     "storage.preflight.verdict.notReady": "Non pronto: mancano dati sul dispositivo",
     "storage.preflight.persistence.persistent": "Archiviazione persistente concessa dal browser",
     "storage.preflight.persistence.bestEffort":
-        "Archiviazione non garantita: il browser può cancellare i dati",
+        "Il browser conserva questi dati, ma può cancellarli se manca spazio o dopo una lunga assenza",
     "storage.preflight.persistence.refused":
         "Il browser rifiuta l'archiviazione: nulla può essere conservato su questo dispositivo",
     "storage.preflight.persistence.unsupported": "Persistenza dell'archiviazione sconosciuta",

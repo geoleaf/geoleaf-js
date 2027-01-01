@@ -1,6 +1,7 @@
 {
     "id": "aerodromes",
     "label": "Aérodromes en service",
+    "searchable": { "fields": ["toponyme"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

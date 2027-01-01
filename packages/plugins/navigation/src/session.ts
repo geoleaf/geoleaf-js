@@ -9,6 +9,7 @@
 import type { RouteResult, RouteOutcome, Waypoint } from "@geoleaf-plugins/routing";
 import { Log } from "@geoleaf/host-runtime";
 import { getPluginConfig } from "./config.js";
+import { readElevation, type ElevatedPosition } from "./elevation.js";
 import { createGuidanceRuntime } from "./engine/runtime.js";
 import type { Position } from "./engine/snap.js";
 import type { GuidanceListener, PositionFailureListener } from "./guidance-contract.js";
@@ -41,6 +42,14 @@ export interface GuidanceDeps {
      * @since 1.2.0
      */
     readonly kind?: "route" | "circuit";
+    /**
+     * The circuit as its data holds it, altitudes included when it has some. With it, and with
+     * `@geoleaf-plugins/elevation-profile` on the page, the banner shows the climb left, the
+     * altitude and the climb coming up. The guidance never waits for them.
+     *
+     * @since 2.1.0
+     */
+    readonly elevationLine?: readonly ElevatedPosition[];
     /**
      * Recomputes from `from` through `remaining`.
      *
@@ -79,6 +88,23 @@ let view: SessionView | null = null;
  * lit whether or not there is a banner on it.
  */
 let wakeLock: ScreenWakeLock | null = null;
+
+/** Gives up the altitudes the running session asked for. */
+let elevationRequest: AbortController | null = null;
+
+/** Asks for the altitudes of the circuit the starting session follows, when it follows one. */
+async function requestElevation(
+    { kind, elevationLine: line }: GuidanceDeps,
+    isReversed: boolean
+): Promise<void> {
+    elevationRequest?.abort();
+    if (kind !== "circuit" || !line) return;
+    const request = new AbortController();
+    elevationRequest = request;
+    const elevation = await readElevation(line, request.signal, isReversed);
+    // Stopped or replaced meanwhile: these are not the altitudes of what is being followed.
+    if (elevation && !request.signal.aborted) view?.setElevation(elevation);
+}
 
 /**
  * Whether guidance is running.
@@ -122,6 +148,7 @@ export function startSession(
     // for a journey that ended.
     void wakeLock?.release();
     wakeLock = null;
+    let isReversed = false;
     runtime = createGuidanceRuntime({
         kind: deps.kind ?? "route",
         config: {
@@ -134,6 +161,10 @@ export function startSession(
         },
         recompute: deps.recompute,
         decodeGeometry: deps.decodeGeometry,
+        onTurnedRound: () => {
+            isReversed = true;
+            void requestElevation(deps, isReversed);
+        },
     });
     // ⚠️ Listeners subscribed BEFORE the first start are carried over. Without this, an
     // interface that wires `onProgress` at mount time — the normal order — would receive
@@ -168,11 +199,16 @@ export function startSession(
     }
 
     runtime.start(route, line);
+
+    // After the start, never before: the first banner does not wait for tiles.
+    void requestElevation(deps, isReversed);
 }
 
 /** Stops guidance and releases the platform, and takes the interface down with it. Idempotent. */
 export function stopSession(): void {
     runtime?.stop();
+    elevationRequest?.abort();
+    elevationRequest = null;
     // ⚠️ Detached even when there is no runtime. The two are set on different paths — a view
     // survives a runtime that was never created — and leaving a banner on the map after the
     // guidance behind it has ended is worse than leaving no banner at all: it keeps showing the

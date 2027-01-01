@@ -214,6 +214,13 @@ export interface FeatureMatch {
      * feature can be framed from `bounds` or `lat`/`lng`, but not selected.
      */
     featureId: string | null;
+    /**
+     * The theme to open to see it, when it is not on the map shown — set by
+     * {@link LayerDataApi.searchAll} alone. {@link LayerDataApi.reveal} opens it.
+     */
+    themeId?: string;
+    /** Where that is, in words: the layer's label, then the theme's. Set with `themeId`. */
+    detail?: string;
 }
 
 /** What {@link LayerDataApi.focus} accepts beside the feature. */
@@ -256,7 +263,8 @@ export interface LayerDataApi {
      * Searches the layers that declare `searchable`, on the feature's id and the declared
      * fields. Accents, case and word order are ignored, with the filter's own rule. Best
      * first: an exact id, then an exact value, then an id or value starting with the query,
-     * then every word found somewhere.
+     * then every word found somewhere — and last, the same once the words of the layer's label
+     * are set aside: « gare de Rennes » finds « Rennes » in « Gares de voyageurs ».
      *
      * ⚠️ It reads what the map holds, and only that. A layer read from the device store is
      * held, so this works off-network for what was prepared. A layer never loaded —
@@ -271,6 +279,41 @@ export interface LayerDataApi {
      * if (hit) console.log(hit.label, hit.layerId, hit.featureId);
      */
     search(query: string, opts?: LayerSearchOptions): FeatureMatch[];
+    /**
+     * Finds features by reference in every map of the profile, those never opened included.
+     *
+     * To what {@link LayerDataApi.search} finds, it adds the objects named in the index a built
+     * profile declares (`searchIndexFile` in its `profile.json`), requested at the first call and
+     * kept. A result that is not on the map shown carries `themeId`, and `detail` to say so; such
+     * results take half of `limit` at most. Without an index, without a network, or past two
+     * seconds of waiting, it answers with the layers the map holds.
+     *
+     * ⚠️ The index is written at build time: what was added to a layer since is found only once the
+     * map holds that layer.
+     *
+     * @param query - What the user typed. A blank query finds nothing.
+     * @param opts - `limit` and `layerIds`.
+     * @returns The matches, best first, at most `limit`. Never rejects.
+     * @example
+     * const [hit] = (await GeoLeaf?.Layers?.searchAll("gare de Rennes")) ?? [];
+     * if (hit) await GeoLeaf?.Layers?.reveal(hit);
+     */
+    searchAll(query: string, opts?: LayerSearchOptions): Promise<FeatureMatch[]>;
+    /**
+     * Shows what a search found: frames it, opens its theme when it is on another one, then
+     * selects it.
+     *
+     * The place is framed first and the theme opened without its own view, so the camera moves
+     * once. A result chosen while another still waits for its theme replaces it.
+     *
+     * @param match - A result of {@link LayerDataApi.search} or {@link LayerDataApi.searchAll}.
+     * @returns `true` once shown; `false` when there is no map, when the theme could not be
+     *   opened, or when another choice was made meanwhile. Never rejects.
+     * @example
+     * const [hit] = (await GeoLeaf?.Layers?.searchAll("gare de Rennes")) ?? [];
+     * if (hit) await GeoLeaf?.Layers?.reveal(hit);
+     */
+    reveal(match: FeatureMatch): Promise<boolean>;
     /**
      * Brings one feature into view and selects it — the gesture a search result or a list
      * row ends with.

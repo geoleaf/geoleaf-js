@@ -85,7 +85,7 @@ Si vous voulez néanmoins restreindre à vos seules origines :
 
     Gardez `data:` (sprites inline) et `blob:` (photo tenue sur l'appareil, affichée avant son envoi). Le plugin `cog` n'en a pas besoin : il remet ses rasters au moteur par un protocole enregistré, sans requête.
 
-2. **Où trouver vos origines** : les champs `url`/`tiles`/`sprite`/`glyphs` de vos basemaps, `url`/`endpoint` de vos couches, `offline.source.url`, plus les hôtes des photos POI de vos données.
+2. **Où trouver vos origines** : les champs `url`/`tiles`/`sprite`/`glyphs` de vos basemaps, `url`/`endpoint` de vos couches, `offline.source.url`, plus les hôtes des photos POI de vos données. Une connexion en direct compte aussi : l'`url` passée à `GeoLeaf.Ws.init()`, en `wss://` — et en `https://` de plus avec `socket.io` si vous autorisez les requêtes longues.
 
 3. ⚠️ **Profile-switcher** : si vous livrez plusieurs profils, l'en-tête doit couvrir l'**union** de leurs origines — la CSP est parsée une fois et ne se relâche pas après un changement de profil à l'exécution.
 
@@ -183,7 +183,7 @@ Si vous stockez ou éditez des profils via un back-office, traitez-les comme des
 Depuis le core 3.32.0, la bibliothèque borne elle-même l'autorité d'un profil. Ce que vous devez en savoir :
 
 - **Clés racine.** Un profil ne pose dans la configuration que les clés d'un profil. L'adresse d'où se chargent les profils (`data`), `debug`, `logging` et `profiles` appartiennent à votre configuration de démarrage : écrites dans un profil, elles sont ignorées et la console les nomme.
-- **Fichiers.** Un chemin de `Files`, de `Files.modules` ou `bundleFile` qui sort du dossier du profil (`..`, chemin absolu, adresse, `%2e%2e`) n'est pas demandé. Les chemins de **donnée** (`data.url`, styles, sprite) ne sont pas bornés : un profil tiers peut faire charger une donnée depuis l'hôte de son choix — c'est votre `connect-src` qui le limite (§2, mode strict).
+- **Fichiers.** Un chemin de `Files`, de `Files.modules`, `bundleFile` ou `searchIndexFile` qui sort du dossier du profil (`..`, chemin absolu, adresse, `%2e%2e`) n'est pas demandé. Les chemins de **donnée** (`data.url`, styles, sprite) ne sont pas bornés : un profil tiers peut faire charger une donnée depuis l'hôte de son choix — c'est votre `connect-src` qui le limite (§2, mode strict).
 - **Sprite.** Le sprite SVG d'un profil n'entre dans la page que nettoyé : éléments et attributs de dessin gardés, le reste retiré.
 - **Adresse d'écriture.** Le `write.endpoint` d'une couche vient du profil. Une adresse portant une requête ou un fragment est refusée. Si votre page écrit, **déclarez dans votre code les origines où elle écrit** :
 
@@ -224,7 +224,7 @@ if (!report.forgotten) {
 ```
 
 - 🛑 **Il refuse tant que des saisies attendent.** Une saisie qu'aucun serveur n'a reçue n'existe nulle part ailleurs. `discardUnsent: true` est une décision à faire confirmer à l'utilisateur, pas un défaut.
-- **Ce qu'il efface** : la base hors ligne (entités, file, conflits, photos locales, données préparées), les caches de tuiles, de profil et d'exécution, les choix d'affichage, l'enregistrement du journal, et la part de chaque greffon inscrit — le connector ferme sa session, `position-share` arrête le partage et efface son identifiant, `measure` efface les mesures sauvegardées, `elevation-profile` efface les tuiles d'altitude gardées, `editor` efface la saisie interrompue qu'il garde pour la session.
+- **Ce qu'il efface** : la base hors ligne (entités, file, conflits, photos locales, données préparées), les caches de tuiles, de profil et d'exécution, les choix d'affichage, l'enregistrement du journal, et la part de chaque greffon inscrit — le connector ferme sa session, `position-share` arrête le partage et efface son identifiant, `measure` efface les mesures sauvegardées, `elevation-profile` efface les tuiles d'altitude gardées, `guided-tour` oublie la réponse à sa question et les chapitres suivis, `editor` efface la saisie interrompue qu'il garde pour la session.
 - **Ce qu'il n'efface pas** : la coquille de l'application et l'enregistrement du service worker (la page s'ouvre encore hors réseau) ; ce que votre page a stocké elle-même ; les données d'un greffon qui n'a pas inscrit d'étape. Un greffon à vous inscrit la sienne par `GeoLeaf.Storage.registerForgetStep(id, step)`.
 - **Le compte rendu** nomme ce qui a été fait (`erased`) et ce qui a échoué (`failed`) : une part en échec n'arrête pas les autres, et l'appel ne lève jamais. Lisez `failed` avant d'annoncer que l'appareil est propre.
 - **Rechargez la page ensuite** : les vues déjà dessinées montrent encore ce qu'elles avaient chargé.

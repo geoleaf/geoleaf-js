@@ -53,6 +53,9 @@ const LEGEND_HEIGHT_MM = 24;
 /** Footer band height (mm) when a footer (basemap credit, description) is present. */
 const FOOTER_HEIGHT_MM = 10;
 
+/** What one notice adds to the footer band (mm): a line of its text. */
+const NOTICE_HEIGHT_MM = 4;
+
 /**
  * Zone options for a pure map-zone layout — no title / legend / footer band.
  * This is the *maximum* map zone for a given format: every band can only shrink it.
@@ -101,7 +104,9 @@ function _computeZonesForFormat(
     const titleH = opts.includeTitle ? TITLE_HEIGHT_MM : 0;
     const legendH = opts.includeLegend ? (opts.legendHeightMm ?? LEGEND_HEIGHT_MM) : 0;
     // Footer band (attribution + optional description), drawn below the legend.
-    const footerH = opts.includeFooter ? FOOTER_HEIGHT_MM : 0;
+    const footerH = opts.includeFooter
+        ? FOOTER_HEIGHT_MM + (opts.footerNotices ?? 0) * NOTICE_HEIGHT_MM
+        : 0;
 
     const mapH = usableH - titleH - legendH - footerH;
 

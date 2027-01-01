@@ -65,6 +65,8 @@ export interface GuidanceOptions {
      * @returns The positions, in `[longitude, latitude]`.
      */
     decodeGeometry(geometry: string): readonly Position[];
+    /** Told that a circuit is being walked from the end of its line to its start. */
+    onTurnedRound?(): void;
     /** The document whose visibility drives the resume rule. Injected so a test can drive it. */
     readonly doc?: Document;
 }
@@ -204,6 +206,22 @@ export function adopt(
     session.nextLeg = 0;
     releaseAnchor(session);
     deps.detector.reset();
+}
+
+/**
+ * Turns a circuit round when the walker sets off from the end of its line: what is left, the way
+ * ahead and the arrival are then those of the way they walk.
+ *
+ * @param session The session.
+ * @param deps    The pipeline's collaborators.
+ * @param fix     Where the walker is.
+ */
+export function followTheirWay(session: GuidanceSession, deps: GuidanceDeps, fix: Position): void {
+    const { route, track, circuit } = session;
+    if (!route || !track || !circuit?.setsOffFromTheEnd(fix)) return;
+    const waypoints = [...route.waypoints].reverse();
+    adopt(session, deps, { ...route, waypoints }, [...track.line].reverse());
+    deps.options.onTurnedRound?.();
 }
 
 /**

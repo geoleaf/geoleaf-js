@@ -1,6 +1,7 @@
 {
     "id": "fleuves",
     "label": "Grands fleuves",
+    "searchable": { "fields": ["nom"] },
     "zIndex": 60,
     "geometry": "line",
     "interactiveShape": true,

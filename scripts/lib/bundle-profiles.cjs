@@ -9,12 +9,16 @@
  *
  * The bundle reduces the ~19 HTTP requests at startup to 3 (geoleaf.config.json + profile.json
  * + bundle).
+ *
+ * It also writes `search-index.json` (`search-index.cjs`), which names the objects of every map, and
+ * declares it in `profile.json` as `"searchIndexFile"`.
  */
 
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
+const { writeSearchIndex } = require("./search-index.cjs");
 
 /**
  * Reads a JSON file and returns its parsed content, or null on error.
@@ -76,9 +80,10 @@ function _confinedPath(profileDir, rel, profileId) {
  *
  * @param {string} profileDir  - Absolute path to the profile directory (e.g. deploy/.../profiles/monde)
  * @param {string} profileId   - Profile identifier (e.g. "monde")
- * @param {typeof import("@geoleaf/profile-bundle")} bundleLib - The assembly, an ES module the
- *   caller loads once by dynamic import — this function stays synchronous.
- * @returns {{ bundleSize: number, layerCount: number }}
+ * @param {typeof import("@geoleaf/profile-bundle") & { readFgb?: (bytes: Uint8Array) => any }} bundleLib -
+ *   The assembly, and the FlatGeobuf reader of the search index: ES modules the caller loads once by
+ *   dynamic import — this function stays synchronous. Without the reader, no index is written.
+ * @returns {{ bundleSize: number, layerCount: number, search?: ReturnType<typeof writeSearchIndex> }}
  */
 function bundleProfile(profileDir, profileId, bundleLib) {
     const profilePath = path.join(profileDir, "profile.json");
@@ -100,13 +105,24 @@ function bundleProfile(profileDir, profileId, bundleLib) {
     const bundleJson = JSON.stringify(bundle, null, 2);
     fs.writeFileSync(bundlePath, bundleJson, "utf-8");
 
-    // Patch profile.json: add bundleFile reference
+    const search = bundleLib.readFgb
+        ? writeSearchIndex(
+              profileDir,
+              bundle,
+              (rel) => _confinedPath(profileDir, rel, profileId),
+              bundleLib.readFgb
+          )
+        : undefined;
+
+    // Patch profile.json: what was written beside it
     profile.bundleFile = BUNDLE_FILENAME;
+    if (search?.file) profile.searchIndexFile = search.file;
+    else delete profile.searchIndexFile;
     fs.writeFileSync(profilePath, JSON.stringify(profile, null, 2), "utf-8");
 
     const bundleSize = Buffer.byteLength(bundleJson, "utf-8");
     const layerCount = Object.keys(bundle.layerConfigs ?? {}).length;
-    return { bundleSize, layerCount };
+    return { bundleSize, layerCount, ...(search && { search }) };
 }
 
 module.exports = { bundleProfile };

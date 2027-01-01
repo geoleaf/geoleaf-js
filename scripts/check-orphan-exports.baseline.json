@@ -168,6 +168,7 @@
         "packages/plugins/file-import/src/entry.ts::FileImportApi",
         "packages/plugins/flatgeobuf/src/entry.ts::FlatGeobufApi",
         "packages/plugins/geocoding/src/entry.ts::GeocodingApi",
+        "packages/plugins/guided-tour/src/entry.ts::GuidedTourApi",
         "packages/plugins/geocoding/src/provider.ts::AddokProvider",
         "packages/plugins/geocoding/src/provider.ts::CustomProvider",
         "packages/plugins/geocoding/src/provider.ts::NominatimProvider",

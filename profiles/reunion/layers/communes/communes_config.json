@@ -1,6 +1,7 @@
 {
     "id": "communes",
     "label": "Communes et population",
+    "searchable": { "fields": ["nom"] },
     "zIndex": 18,
     "styles": {
         "directory": "styles",

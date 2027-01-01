@@ -15,7 +15,8 @@
  * the static layers the service worker serves, which the device store never holds. Two cases
  * are out of reach, by construction rather than by omission: a layer never loaded
  * (`active: false`, not yet switched on) holds nothing in memory, and a vector-tile layer
- * keeps no feature at all.
+ * keeps no feature at all. The first is what `map-search.ts` adds, for a profile built with an
+ * index of its objects.
  *
  * Only layers declaring `searchable: { fields }` are searched, on those fields and on the
  * feature's id. The matching rule is the filter's (`utils/general/normalize-text.ts`): the
@@ -153,18 +154,61 @@ function indexFor(entry: GeoJSONLayerEntry, fields: string[]): IndexRow[] {
     return rows;
 }
 
+/** What a query is compared with: an id and values, normalized. */
+export interface SearchedText {
+    readonly idNorm: string | null;
+    readonly fieldNorms: readonly string[];
+}
+
+/** A query, read once. */
+export interface ReadQuery {
+    readonly terms: readonly string[];
+    /** The terms, one space apart. */
+    readonly text: string;
+}
+
+/** Number of ranks {@link rankText} can give. */
+export const RANKS = 5;
+
+/** Results returned when the caller names no usable `limit`, and the limit itself otherwise. */
+export function resultLimit(opts: LayerSearchOptions): number {
+    return Math.max(opts.limit ?? DEFAULT_LIMIT, 0);
+}
+
+/** Reads a query, or `null` when it is blank. */
+export function readQuery(query: string): ReadQuery | null {
+    const terms = searchTerms(query);
+    return terms.length === 0 ? null : { terms, text: terms.join(" ") };
+}
+
 /**
- * Ranks a row against a query: 0 exact id, 1 exact field value, 2 id or value starting with
- * the query, 3 every term somewhere in the id or one value — or `-1`, no match.
+ * Whether the words name the kind of object as well as the object: « gare de Rennes » is « Rennes »
+ * in the layer « Gares de voyageurs ». One word at least must be the object's own — the name of a
+ * layer alone finds nothing, or it would find all of it.
  */
-function rank(row: IndexRow, query: string, terms: readonly string[]): number {
-    if (row.idNorm === query) return 0;
-    if (row.fieldNorms.includes(query)) return 1;
-    if (row.idNorm?.startsWith(query) || row.fieldNorms.some((v) => v.startsWith(query))) {
-        return 2;
-    }
-    if (row.idNorm !== null && matchesNormalized(row.idNorm, terms)) return 3;
-    return row.fieldNorms.some((v) => matchesNormalized(v, terms)) ? 3 : -1;
+function isNamedWithItsKind(text: string, terms: readonly string[], kind: string): boolean {
+    const own = terms.filter((t) => !kind.includes(t));
+    return own.length > 0 && own.length < terms.length && matchesNormalized(text, own);
+}
+
+/**
+ * Ranks an object against a query: 0 exact id, 1 exact field value, 2 id or value starting with
+ * the query, 3 every term somewhere in the id or one value, 4 the same once the words found in the
+ * layer's label are set aside — or `-1`, no match.
+ *
+ * @param of - The object's id and values.
+ * @param query - The query, read.
+ * @param kind - The layer's label, normalized.
+ * @returns The rank, best first.
+ */
+export function rankText(of: SearchedText, { terms, text }: ReadQuery, kind: string): number {
+    const { idNorm, fieldNorms } = of;
+    if (idNorm === text) return 0;
+    if (fieldNorms.includes(text)) return 1;
+    const all = idNorm === null ? fieldNorms : [idNorm, ...fieldNorms];
+    if (all.some((v) => v.startsWith(text))) return 2;
+    if (all.some((v) => matchesNormalized(v, terms))) return 3;
+    return fieldNorms.some((v) => isNamedWithItsKind(v, terms, kind)) ? 4 : -1;
 }
 
 /** Turns a row into the result a caller receives. */
@@ -186,6 +230,42 @@ function toMatch(row: IndexRow, layerId: string, layerLabel: string): FeatureMat
     return match;
 }
 
+/** An object that matches, turned into a result only when it is kept. */
+export interface SearchHit {
+    readonly layerId: string;
+    readonly text: SearchedText;
+    /** The result, or `null` when the object has no position. */
+    match(): FeatureMatch | null;
+}
+
+/**
+ * The matches among the layers the map holds, by rank. The order within a rank is the store's
+ * (layer, then feature), which keeps the result stable without sorting what will be thrown away.
+ *
+ * @param query - The query, read.
+ * @param layerIds - Only these layers, when given.
+ * @returns One list per rank.
+ */
+export function searchStore(query: ReadQuery, layerIds?: readonly string[]): SearchHit[][] {
+    const only = layerIds ? new Set(layerIds) : null;
+    const buckets: SearchHit[][] = Array.from({ length: RANKS }, () => []);
+    for (const [layerId, entry] of GeoJSONShared.state.layers) {
+        if (only && !only.has(layerId)) continue;
+        const fields = searchableFields(entry);
+        if (!fields) continue;
+        const label = entry.label ?? layerId;
+        const kind = normalizeText(label);
+        for (const row of indexFor(entry, fields)) {
+            buckets[rankText(row, query, kind)]?.push({
+                layerId,
+                text: row,
+                match: () => toMatch(row, layerId, label),
+            });
+        }
+    }
+    return buckets;
+}
+
 /**
  * Searches the searchable layers the map holds — the body of `GeoLeaf.Layers.search`, whose
  * contract (`layer-data.contract.ts`) says what a caller may rely on.
@@ -195,39 +275,14 @@ function toMatch(row: IndexRow, layerId: string, layerLabel: string): FeatureMat
  * @returns Matches, best first.
  */
 export function searchLayers(query: string, opts: LayerSearchOptions = {}): FeatureMatch[] {
-    const terms = searchTerms(query);
-    if (terms.length === 0) return [];
-    const normalizedQuery = terms.join(" ");
-    const limit = opts.limit ?? DEFAULT_LIMIT;
-    if (limit <= 0) return [];
-    const only = opts.layerIds ? new Set(opts.layerIds) : null;
-
-    // Buckets by rank: the order within a bucket is the store's (layer, then feature), which
-    // keeps the result stable without sorting what will be thrown away.
-    const buckets: Array<Array<{ row: IndexRow; layerId: string; label: string }>> = [
-        [],
-        [],
-        [],
-        [],
-    ];
-    for (const [layerId, entry] of GeoJSONShared.state.layers) {
-        if (only && !only.has(layerId)) continue;
-        const fields = searchableFields(entry);
-        if (!fields) continue;
-        const label = entry.label ?? layerId;
-        for (const row of indexFor(entry, fields)) {
-            const r = rank(row, normalizedQuery, terms);
-            if (r >= 0) buckets[r]?.push({ row, layerId, label });
-        }
-    }
-
+    const read = readQuery(query);
+    const limit = resultLimit(opts);
+    if (!read || limit === 0) return [];
     const out: FeatureMatch[] = [];
-    for (const bucket of buckets) {
-        for (const hit of bucket) {
-            const match = toMatch(hit.row, hit.layerId, hit.label);
-            if (match) out.push(match);
-            if (out.length >= limit) return out;
-        }
+    for (const hit of searchStore(read, opts.layerIds).flat()) {
+        const match = hit.match();
+        if (match) out.push(match);
+        if (out.length >= limit) break;
     }
     return out;
 }

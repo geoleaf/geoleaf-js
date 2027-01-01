@@ -37,6 +37,7 @@ const EXPECTED_MEMBERS = [
     "highlightSelection",
     "exportSelection",
     "exportLayer",
+    "exportRows",
 ] as const;
 
 beforeEach(() => {

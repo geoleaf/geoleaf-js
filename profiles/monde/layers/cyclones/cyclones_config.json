@@ -1,6 +1,7 @@
 {
     "id": "cyclones",
     "label": "Cyclones des saisons 2024 à 2026",
+    "searchable": { "fields": ["NAME"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

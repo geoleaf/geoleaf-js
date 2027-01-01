@@ -1,12 +1,16 @@
 {
     "name": "@geoleaf-plugins/websocket",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "type": "module",
     "license": "MIT",
-    "description": "GeoLeaf WebSocket Plugin — Generic real-time transport infrastructure for GeoLeaf JS",
+    "description": "GeoLeaf WebSocket Plugin — Real-time transport for GeoLeaf JS: native WebSocket, Socket.IO and MQTT",
     "geoleaf": {
         "bundle": "geoleaf-websocket.plugin.js",
-        "lazyChunks": false,
+        "lazyChunks": true,
+        "onlineOnlyChunks": [
+            "socket-io",
+            "mqtt"
+        ],
         "includeFlag": null
     },
     "homepage": "https://geoleaf.dev",
@@ -36,7 +40,8 @@
         "dist/",
         "src/",
         "!src/__tests__/",
-        "LICENSE"
+        "LICENSE",
+        "THIRD_PARTY_LICENSES.txt"
     ],
     "scripts": {
         "clean": "rimraf dist",
@@ -50,13 +55,15 @@
         "@geoleaf/core": "^3.0.0 || ^4.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/host-runtime": "*",
         "@types/node": "^22.20.8",
         "@vitest/coverage-istanbul": "^4.1.11",
+        "mqtt": "5.18.1",
         "rimraf": "^6.1.5",
         "rollup": "^4.63.1",
+        "socket.io-client": "4.8.4",
         "typescript": "^5.9.3",
         "vitest": "^4.1.8"
     },

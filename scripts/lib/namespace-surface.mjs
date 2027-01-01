@@ -945,6 +945,8 @@ export const EXPECTED_FACADE_MEMBERS = {
     // reference in what the map holds, and framing then selecting it.
     // `hideFeatures` admitted 2026-09-27 (3.12.0): hiding the feature being edited
     // WITHOUT replacing the layer's filter, which the editor's direct write did.
+    // `searchAll` and `reveal` admitted 2027-01-01 (4.3.0): the same gesture across every theme
+    // of the profile. `search` stays synchronous and reads the map's own layers.
     Layers: [
         "addFeature",
         "clear",
@@ -968,7 +970,9 @@ export const EXPECTED_FACADE_MEMBERS = {
         "readDeclared",
         "removeFeature",
         "restyle",
+        "reveal",
         "search",
+        "searchAll",
         "setData",
         "setFeatureState",
         "setVisibility",
@@ -1156,17 +1160,20 @@ export const EXPECTED_FACADE_MEMBERS = {
         "getModuleStatus",
         "getOpenMapTool",
         "getOpenPanel",
+        "getOpenPanels",
         "init",
         "initAutoTheme",
         "initShell",
         "initThemeToggle",
         "isImmersive",
+        "listFunctions",
         "notify",
         "openMapTool",
         "openPane",
         "openPanel",
         "registerMapTool",
         "registerPanelPane",
+        "revealFunction",
         "setImmersive",
         "setMenu",
         "setPaneSize",

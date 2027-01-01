@@ -96,7 +96,7 @@ boots whole, and through the MCP server an AI assistant sets what a click shows,
 labels and the basemap of a map.
 
 Release v3.31.0 (2026-12-20) — a minor release of `@geoleaf/core`: hiking routes, circuits with
-"Go", "Profile" and "Start" buttons, and the first release of `@geoleaf-plugins/elevation-profile`.
+"Go", "Profile" and "Follow the trail" buttons, and the first release of `@geoleaf-plugins/elevation-profile`.
 
 Release v3.30.0 (2026-12-19) — a minor release of `@geoleaf/core`: the look of the clusters is set in
 the profile, a plugin for Claude makes a map from a request, and during guidance the route stays

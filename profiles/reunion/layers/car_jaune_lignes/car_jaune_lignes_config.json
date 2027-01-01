@@ -1,6 +1,7 @@
 {
     "id": "car_jaune_lignes",
     "label": "Car Jaune — tracés des lignes",
+    "searchable": { "fields": ["nom"] },
     "zIndex": 40,
     "styles": {
         "directory": "styles",

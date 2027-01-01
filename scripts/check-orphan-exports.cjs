@@ -490,6 +490,7 @@ const CLASS_C = [
     "packages/plugins/file-import/src/entry.ts::FileImportApi",
     "packages/plugins/flatgeobuf/src/entry.ts::FlatGeobufApi",
     "packages/plugins/geocoding/src/entry.ts::GeocodingApi",
+    "packages/plugins/guided-tour/src/entry.ts::GuidedTourApi",
     "packages/plugins/isochrone/src/entry.ts::IsochroneApi",
     "packages/plugins/measure/src/entry.ts::MeasureApi",
     "packages/plugins/navigation/src/entry.ts::NavigationApi",

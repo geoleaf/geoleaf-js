@@ -37,6 +37,7 @@ export class PollingSource implements IRealtimeSource {
 
     private _handler: ((data: unknown, isFallback?: boolean) => void) | null = null;
     private _onOutage: (() => void) | null = null;
+    private _onRecovery: (() => void) | null = null;
     /** The primary did not answer the last request. */
     private _isOut = false;
     private _timerId: ReturnType<typeof setInterval> | null = null;
@@ -85,6 +86,10 @@ export class PollingSource implements IRealtimeSource {
         this._onOutage = handler;
     }
 
+    onRecovery(handler: () => void): void {
+        this._onRecovery = handler;
+    }
+
     start(): void {
         if (this._timerId !== null) return;
         // Fetch immediately on start, then on each interval
@@ -117,6 +122,14 @@ export class PollingSource implements IRealtimeSource {
             this._controller.abort();
             this._controller = null;
         }
+        this._endOutage();
+    }
+
+    /** The primary answers, or nothing is asked of it any more. */
+    private _endOutage(): void {
+        if (!this._isOut) return;
+        this._isOut = false;
+        this._onRecovery?.();
     }
 
     private async _fetch(): Promise<void> {
@@ -124,7 +137,7 @@ export class PollingSource implements IRealtimeSource {
         const primaryOk = await this._fetchOne(this._url, false);
         if (primaryOk) {
             this._isFallbackSpent = true;
-            this._isOut = false;
+            this._endOutage();
             return;
         }
         // Stopped meanwhile: the request was cancelled, not refused.

@@ -1,6 +1,7 @@
 {
     "id": "secteurs_eclairage",
     "label": "Secteurs d'éclairage",
+    "searchable": { "fields": ["nom"] },
     "zIndex": 70,
     "geometry": "polygon",
     "interactiveShape": true,

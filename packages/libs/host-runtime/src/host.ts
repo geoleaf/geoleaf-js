@@ -271,6 +271,11 @@ export interface GeoLeafHost {
          * core: the caller narrows with the type the core publishes.
          */
         search?(query: string, opts?: { limit?: number; layerIds?: readonly string[] }): unknown[];
+        /** The same in every map of the profile; absent from a core older than 4.3.0. */
+        searchAll?(
+            query: string,
+            opts?: { limit?: number; layerIds?: readonly string[] }
+        ): Promise<unknown[]>;
         /** Frames one feature and selects it; `false` when the layer does not hold it. */
         focus?(layerId: string, id: string | number, opts?: { zoom?: number }): boolean;
         /** Upserts features into the layer's store, by id — store AND source. */

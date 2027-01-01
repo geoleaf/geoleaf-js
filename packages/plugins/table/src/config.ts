@@ -6,8 +6,8 @@
 import { coreConfigGet } from "@geoleaf/host-runtime";
 import type { TableConfig } from "./types.js";
 
-/** The three keys whose default used to be a `??` fallback where the value is consumed. */
-type ExportDefaultedKey = "exportFormats" | "csvSeparator" | "csvIncludeGeometry";
+/** The keys whose default used to be a `??` fallback where the value is consumed. */
+type ExportDefaultedKey = "exportFormats" | "csvSeparator" | "csvIncludeGeometry" | "exportHeaders";
 
 /**
  * Built-in defaults, merged under any `modules.table.*` profile overrides — the ONE place
@@ -27,6 +27,7 @@ export const DEFAULTS: TableConfig & Required<Pick<TableConfig, ExportDefaultedK
     exportFormats: ["geojson", "csv", "kml", "gpx", "excel"],
     csvSeparator: ",",
     csvIncludeGeometry: false,
+    exportHeaders: "labels",
 };
 
 /**
@@ -35,7 +36,7 @@ export const DEFAULTS: TableConfig & Required<Pick<TableConfig, ExportDefaultedK
  *
  * ⚠️ The two halves of the table do not treat `null` alike, and that is what the plugin has
  * always done: a `null` written for one of the first keys replaces the default (a plain
- * spread), while `exportFormats`, `csvSeparator` and `csvIncludeGeometry` keep theirs — they
+ * spread), while the keys of the export keep theirs — they
  * were `??` fallbacks before they entered the table.
  */
 export function getPluginConfig(): TableConfig {
@@ -46,5 +47,6 @@ export function getPluginConfig(): TableConfig {
         exportFormats: raw.exportFormats ?? DEFAULTS.exportFormats,
         csvSeparator: raw.csvSeparator ?? DEFAULTS.csvSeparator,
         csvIncludeGeometry: raw.csvIncludeGeometry ?? DEFAULTS.csvIncludeGeometry,
+        exportHeaders: raw.exportHeaders ?? DEFAULTS.exportHeaders,
     };
 }

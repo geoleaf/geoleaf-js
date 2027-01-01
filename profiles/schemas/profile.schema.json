@@ -47,6 +47,10 @@
             "type": "string",
             "description": "INJECTÉE PAR LE BUILD, jamais écrite à la main : nom du bundle de configuration agrégé, déposé à côté de ce fichier par l'étape de groupage. ⚠️ Elle n'existe que dans les profils DÉPLOYÉS ; un profil de `profiles/` qui la porte est le signe qu'un artefact a été recopié vers la source. Déclarée ici parce que le schéma est `additionalProperties: false` et que le profil déployé doit valider — sans quoi le build produit, à chaque exécution, un artefact que le schéma du dépôt interdit."
         },
+        "searchIndexFile": {
+            "type": "string",
+            "description": "INJECTÉE PAR LE BUILD, jamais écrite à la main : nom du fichier qui nomme les objets de chaque thème (`search-index.json`), déposé à côté de ce fichier et demandé à la première recherche. Elle n'existe que dans les profils DÉPLOYÉS, comme `bundleFile`."
+        },
         "version": {
             "type": "string",
             "description": "Profile version (SemVer).",
@@ -327,6 +331,75 @@
                     "type": "object",
                     "additionalProperties": true,
                     "description": "Read by @geoleaf-plugins/elevation-profile, whose README lists its keys. Elevation tiles it cannot use — an address that is not https, no attribution — are refused and reported, never replaced in silence; a misspelled key is silently ignored."
+                },
+                "guided-tour": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Read by @geoleaf-plugins/guided-tour, whose README lists its keys. `enabled: false` takes away the question of the first visit and the function of the settings. A misspelled key is silently ignored.",
+                    "properties": {
+                        "steps": {
+                            "type": "array",
+                            "description": "What the profile changes in the steps of the tour, applied in order. An entry names a function of the interface. Its texts are in the language of the profile; markup is dropped.",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["function"],
+                                "properties": {
+                                    "function": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "description": "The id of the function, as a menu file writes it; a function of the host application too."
+                                    },
+                                    "action": {
+                                        "type": "string",
+                                        "enum": ["replace", "add", "remove", "open"],
+                                        "default": "replace",
+                                        "description": "`replace` puts this step in place of those about the function, `add` puts it after them, `remove` takes them away, `open` puts it first in the short chapter: what the map is about."
+                                    },
+                                    "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80,
+                                        "description": "The title of the step. Needed unless `action` is `remove`."
+                                    },
+                                    "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 400,
+                                        "description": "What the step says. Needed unless `action` is `remove`."
+                                    },
+                                    "chapter": {
+                                        "type": "string",
+                                        "enum": [
+                                            "essentials",
+                                            "map",
+                                            "profiles",
+                                            "themes",
+                                            "find",
+                                            "cards",
+                                            "routes",
+                                            "relief",
+                                            "table",
+                                            "tools",
+                                            "time",
+                                            "share",
+                                            "settings"
+                                        ],
+                                        "default": "tools",
+                                        "description": "The chapter of the step when none speaks about the function yet."
+                                    }
+                                },
+                                "if": {
+                                    "properties": { "action": { "const": "remove" } },
+                                    "required": ["action"]
+                                },
+                                "else": {
+                                    "properties": { "title": true, "text": true },
+                                    "required": ["title", "text"]
+                                }
+                            }
+                        }
+                    }
                 },
                 "timeline": {
                     "type": "object",

@@ -41,6 +41,7 @@
             "offline": "config/plugins/offline.json",
             "routing": "config/plugins/routing.json",
             "navigation": "config/plugins/navigation.json",
+            "guided-tour": "config/plugins/guided-tour.json",
             "isochrone": "config/plugins/isochrone.json",
             "elevation-profile": "config/plugins/elevation-profile.json",
             "spatial-join": "config/plugins/spatial-join.json",

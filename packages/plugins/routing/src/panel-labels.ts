@@ -32,6 +32,7 @@ export function panelLabels(): PanelLabels {
         clear: t("panel.clear"),
         compute: t("panel.compute"),
         startGuidance: t("panel.startGuidance"),
+        exportGpx: t("panel.exportGpx"),
         empty: t("panel.empty"),
         missing: t("step.missing"),
         origin: t("step.origin"),

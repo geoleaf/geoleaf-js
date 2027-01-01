@@ -40,6 +40,8 @@ interface TableInstanceLike {
     highlightSelection?(active: boolean): void;
     exportSelection?(format?: string, options?: object): void;
     exportLayer?(format?: string, options?: object): void;
+    exportRows?(format?: string, options?: object): void;
+    rowsToExport?(): { count: number; isSelection: boolean };
     toggle?(): void;
     show?(): void;
     hide?(): void;
@@ -113,6 +115,19 @@ const TableContract = {
      */
     exportSelection(format?: string, options?: object) {
         _table?.exportSelection?.(format, options);
+    },
+
+    /**
+     * Exports the ticked rows, else every displayed one (default: 'geojson').
+     * @param {string} [format] - 'geojson' | 'csv' | 'kml' | 'gpx' | 'excel'
+     */
+    exportRows(format?: string) {
+        _table?.exportRows?.(format);
+    },
+
+    /** How many rows `exportRows` would write, and whether they are the ticked ones. */
+    rowsToExport(): { count: number; isSelection: boolean } {
+        return _table?.rowsToExport?.() ?? { count: 0, isSelection: false };
     },
 
     /**

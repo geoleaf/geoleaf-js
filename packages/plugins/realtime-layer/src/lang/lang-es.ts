@@ -21,6 +21,7 @@ const langTemplateEs: LangDict = {
         "{layer}: {count} entidad retirada, sin actualización reciente",
     "realtime-layer.outage":
         "{layer}: el flujo en directo no responde. Los datos mostrados pueden no estar al día.",
+    "realtime-layer.outage.since": "Últimos datos recibidos: {time}.",
 };
 
 export default langTemplateEs;

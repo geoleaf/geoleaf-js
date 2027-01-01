@@ -74,6 +74,13 @@ describe("circuitRoute", () => {
         expect(decodePolyline(built.route.geometry, 5)).toEqual(SOUTH);
     });
 
+    it("hands the altitudes of the data over beside the line, which has none", () => {
+        const high = SOUTH.map(([lon, lat], i): [number, number, number] => [lon, lat, 900 + i]);
+        const built = circuitRoute([high]);
+        expect(built.ok && built.line).toEqual(SOUTH);
+        expect(built.ok && built.elevationLine).toEqual(high);
+    });
+
     it("sews parts that meet, writing a shared vertex once", () => {
         const next: Pos[] = [
             [6.02, 45],
@@ -107,12 +114,14 @@ describe("startCircuit", () => {
             unknown,
             {
                 kind: string;
+                elevationLine: unknown;
                 recompute(): Promise<unknown>;
                 decodeGeometry(g: string): unknown;
             },
         ];
         expect(given).toEqual(SOUTH);
         expect(deps.kind).toBe("circuit");
+        expect(deps.elevationLine).toEqual(SOUTH);
         expect(await deps.recompute()).toEqual({ ok: false, reason: "refused" });
         expect(deps.decodeGeometry(route.geometry)).toEqual(SOUTH);
     });

@@ -1,6 +1,7 @@
 {
     "id": "sites",
     "label": "Sites à visiter",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

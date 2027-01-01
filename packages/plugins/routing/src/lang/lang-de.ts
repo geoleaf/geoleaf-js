@@ -32,6 +32,7 @@ const langTemplateDe: LangDict = {
     "routing.panel.clear": "Route löschen",
     "routing.panel.compute": "Berechnen",
     "routing.panel.startGuidance": "Navigation starten",
+    "routing.panel.exportGpx": "Als GPX exportieren",
     "routing.panel.empty": "Noch keine Wegpunkte. Fügen Sie einen Start und ein Ziel hinzu.",
     "routing.step.origin": "Start",
     "routing.step.destination": "Ziel",
@@ -62,7 +63,13 @@ const langTemplateDe: LangDict = {
         "Standort noch unbekannt. Versuchen Sie es erneut oder geben Sie einen Startpunkt ein.",
     "routing.error.originUnavailable": "Die Ortung ist hier nicht verfügbar.",
     "routing.action.destination": "Hingehen",
-    "routing.action.circuit": "Starten",
+    "routing.action.circuit": "Der Strecke folgen",
+    "routing.action.gpx": "GPX",
+    "routing.gpx.noAltitude": "Datei ohne vollständige Höhenangaben gespeichert.",
+    "routing.gpx.notFound":
+        "Diese Strecke ist auf der Karte nicht auffindbar und kann nicht exportiert werden.",
+    "routing.gpx.failed":
+        "Der Export konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.",
     "routing.circuit.start": "Start von {0}",
     "routing.circuit.notFound":
         "Diese Strecke ist auf der Karte nicht auffindbar: Die Navigation kann nicht starten.",

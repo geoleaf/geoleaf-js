@@ -111,8 +111,14 @@ jobs:
                   fail=0
                   if [ -f connector.local.js ]; then echo "✗ bootstrap de poste présent"; fail=1; fi
                   if grep -rq "qgis\.geoleaf\.dev" . 2>/dev/null; then echo "✗ backend de preuve référencé"; fail=1; fi
-                  if grep -rho '"enableTileCache": *true' profiles/ 2>/dev/null | grep -q .; then
-                      echo "✗ téléchargement de tuiles ACTIF — aspiration de tuiles tierces ouverte"; fail=1
+                  # La règle du build, rejouée sur ce qui part : elle ne doit plus rien trouver à couper.
+                  if node -e "
+                    const fs=require('fs');
+                    const {vetoTileDownload}=require(process.env.GITHUB_WORKSPACE+'/scripts/build-deploy.cjs');
+                    const open=fs.readdirSync('profiles',{recursive:true}).filter((f)=>f.endsWith('.json')&&vetoTileDownload(JSON.parse(fs.readFileSync('profiles/'+f,'utf8')))>0);
+                    if(open.length){console.log(open.join('\n'));process.exit(1);}
+                  "; then :; else
+                      echo "✗ téléchargement de tuiles ACTIF vers une origine non admise"; fail=1
                   fi
                   # Tous les bundles de profil du livrable, pas un profil nommé : aucune couche ne
                   # garde `write.enabled: true`. Zéro bundle lu est un échec, pas un vert.

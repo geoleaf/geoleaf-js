@@ -110,6 +110,11 @@
                         "minLength": 1
                     },
                     "description": "Property names searched besides the id, bare (`ref`) or dotted (`properties.ref`). The first non-empty one is what a result displays."
+                },
+                "otherMaps": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "`false` leaves the layer out of the index the build writes (`search-index.json`): its features are then found only on a map that shows it. For a layer whose features have no name of their own — a kind, a town — and would fill the answers of every other map."
                 }
             }
         },

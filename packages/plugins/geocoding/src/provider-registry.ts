@@ -11,8 +11,8 @@
  *
  * `modules.geocoding.provider` takes one name (or an `https://` URL), as it always did, or,
  * since 1.1.0, an ordered LIST of them. Names resolve through a registry: the built-in
- * address services, the built-in `layers` provider — the features the map holds, through
- * `GeoLeaf.Layers.search`, which needs no network — and whatever an integrator adds with
+ * address services, the built-in `layers` provider — the features of the profile's maps, through
+ * `GeoLeaf.Layers.searchAll`, which answers without a network too — and whatever an integrator adds with
  * {@link registerProvider}. Until 1.1.0 the names were a closed `switch`.
  *
  * A list asks its providers in order and keeps their results in that order, so
@@ -42,15 +42,16 @@ import { withDefaults } from "./config.js";
 export type GeocodingProviderFactory = (config: GeocodingConfig) => IGeocodingProvider;
 
 /**
- * The `layers` provider — the features the map holds, searched by `GeoLeaf.Layers.search`.
- * It never touches the network, so it answers off-network; on a core older than the member,
- * it answers nothing rather than throwing.
+ * The `layers` provider — the features of the profile's maps, searched by
+ * `GeoLeaf.Layers.searchAll`; on a core older than that member, those the map holds, by
+ * `GeoLeaf.Layers.search`. It answers off-network, with what the map holds.
  */
 class LayersProvider implements IGeocodingProvider {
     readonly network = false;
 
     async search(query: string, limit: number): Promise<GeocodingResult[]> {
-        const hits = getGeoLeaf()?.Layers?.search?.(query, { limit });
+        const layers = getGeoLeaf()?.Layers;
+        const hits = await (layers?.searchAll ?? layers?.search)?.(query, { limit });
         return Array.isArray(hits) ? (hits as GeocodingResult[]) : [];
     }
 }

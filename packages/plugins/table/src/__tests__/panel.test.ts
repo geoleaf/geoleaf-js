@@ -18,6 +18,8 @@ const { mockTableFns, mockLogFns } = vi.hoisted(() => ({
         highlightSelection: vi.fn(),
         exportSelection: vi.fn(),
         exportLayerAll: vi.fn(),
+        exportRows: vi.fn(),
+        rowsToExport: vi.fn(() => ({ count: 12, isSelection: false })),
         toggle: vi.fn(),
         show: vi.fn(),
     },
@@ -50,6 +52,8 @@ vi.mock("@geoleaf/host-runtime", async (importActual) => ({
             "ui.table.highlight": "Highlight",
             "ui.table.exportSelection": "Export",
             "ui.table.exportLayer": "Layer",
+            "ui.table.exportShown": "{n} rows shown",
+            "ui.table.exportTicked_one": "1 ticked row",
             "placeholder.search.input": "Search...",
         };
         return labels[key] ?? key;
@@ -351,7 +355,22 @@ describe("GeoLeaf._TablePanel", () => {
             expect(group.classList.contains("gl-is-open")).toBe(true);
         });
 
-        test("should call exportSelection with format on dropdown item click", () => {
+        test("🛑 works without a ticked row, and says what the file will hold", () => {
+            const exportBtn = document.querySelector<HTMLButtonElement>(
+                '[data-table-btn="export"]'
+            );
+            expect(exportBtn?.disabled).toBe(false);
+            exportBtn?.click();
+            const menu = exportBtn?.parentElement?.querySelector('[role="menu"]');
+            expect(menu?.firstElementChild?.textContent).toBe("12 rows shown");
+            expect(menu?.getAttribute("aria-label")).toBe("Export, 12 rows shown");
+            exportBtn?.click();
+            mockTableFns.rowsToExport.mockReturnValue({ count: 1, isSelection: true });
+            exportBtn?.click();
+            expect(menu?.firstElementChild?.textContent).toBe("1 ticked row");
+        });
+
+        test("should call exportRows with format on dropdown item click", () => {
             const exportBtn = document.querySelector(
                 '[data-table-btn="export"]'
             ) as HTMLButtonElement;
@@ -362,7 +381,7 @@ describe("GeoLeaf._TablePanel", () => {
                 ".gl-table-export-dropdown__item"
             ) as HTMLButtonElement;
             firstItem.click();
-            expect(mockTableFns.exportSelection).toHaveBeenCalledWith("geojson");
+            expect(mockTableFns.exportRows).toHaveBeenCalledWith("geojson");
         });
     });
 
@@ -400,7 +419,8 @@ describe("GeoLeaf._TablePanel", () => {
 
             expect(zoomBtn.disabled).toBe(true);
             expect(highlightBtn.disabled).toBe(true);
-            expect(exportBtn.disabled).toBe(true);
+            // Without a ticked row, it exports the displayed ones.
+            expect(exportBtn.disabled).toBe(false);
         });
 
         test("should disable buttons when no selection after enabling", () => {

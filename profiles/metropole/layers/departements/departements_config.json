@@ -1,6 +1,7 @@
 {
     "id": "departements",
     "label": "Départements",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

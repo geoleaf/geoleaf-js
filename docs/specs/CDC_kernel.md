@@ -3,13 +3,33 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: 52edca6e9
+date: 1er janvier 2027
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (52edca6e9).** 4.3.0 : un libellé commun de plus, `common.download_started`, dans les six langues. Aucun contrat du noyau ne bouge.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (423361299).** Typage seul : l'index, le profil et le gestionnaire de visibilité sont vérifiés au lieu d'être affirmés. Aucun comportement ne change. Relu : rien à réécrire.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e9183bc24).** Recherche dans tous les thèmes : `searchAll`, `reveal`, index écrit à la construction et demandé à la première recherche ; taille de la carte relue avant un déplacement. Relu : §Une couche où l'on cherche, §Les fichiers demandés. Le reste est inchangé.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (d276a5bc5).** Découpe interne de feature-info, comportement inchangé. Relu : rien à changer.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (8ac30354f).** Compte d'un volet sur son bouton, barre d'état qui dit ce qui est gardé sur l'appareil. Relu : §interface, débordement et barre d'état. Le reste est inchangé.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (834bd70af).** Journal des versions seul. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e251eb57e).** La légende ouvre son entrée quand elle est seule : code de la capacité, hors du noyau. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (5e5f5d25c).** Core 4.3.0 : les fichiers de langue d'un plugin découpé par module sont gardés hors ligne (§langue affichée) ; `geoleaf:ws:channel-refused` typé au contrat d'événements ; `quiet` déclaré chez le lecteur. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e1e380c05).** Core 4.3.0 : `geoleaf:theme:applied` porte `quiet` quand l'appelant a demandé qu'aucun message ne suive (§Moteur de thèmes). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (77c208441).** `UI.getOpenPanels()` rend tous les volets ouverts ; trois événements typés pour la visite guidée. Relu : §Interface. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Core 4.2.0 : `createSafeElement` écrit la valeur telle quelle et refuse les attributs `on…`, `srcdoc` et les adresses de script ; un enregistrement sans coordonnées est écarté ; une couche lue sans être affichée suit son `itemsPath` ; le coin bas droit de la carte se tient à 40 px au téléphone. Le reste du changement est du commentaire. Relu : ces points.
 
@@ -259,7 +279,8 @@ avance ; trois secondes sans arrivée, et il continue sans les retardataires, qu
 la légende et la liste à leur arrivée, dans la visibilité du thème alors actif. Gardé par l'E2E 192.
 
 `geoleaf:theme:applied` compte dans `layerCount` les couches montrées, sans celles en échec, et porte
-`failuresSaid: true` quand le message vient d'être donné : le toast de succès se tait alors.
+`failuresSaid: true` quand le message vient d'être donné : le toast de succès se tait alors. Il se tait aussi sous `quiet: true`, que l'appelant demande par
+`setTheme(id, { quiet: true })` ; une couche en échec est nommée quand même.
 
 **Un libellé qui compte s'accorde** (3.33.0, `getCountLabel` dans `utils/i18n/i18n.ts`). Pour un compte
 de zéro ou de un, il rend `<clé>_zero` ou `<clé>_one` quand la forme existe, et la clé elle-même sinon.
@@ -918,7 +939,9 @@ l'installation : le worker ne connaît pas la langue de la page. La page la lui 
 (`SWRegister.keepLanguage`, message `KEEP_LANGUAGE`) ; il garde celle du core et des plugins dont il
 a le code. À une mise à jour, il reprend celles que la version précédente gardait, avant que
 `activate` n'efface son cache ; après une version qui embarquait les six, il les garde toutes, une
-fois. L'installation échoue si l'une n'arrive pas : la version en place reste, elle s'ouvre.
+fois. L'installation échoue si l'une n'arrive pas : la version en place reste, elle s'ouvre. Un plugin
+qui découpe ses textes par module (`guided-tour`) a un fichier par module et par langue : ceux-là sont gardés
+à la préparation d'une zone, puis dans chaque langue affichée depuis (`languageFiles`).
 
 **Un mot commun s'écrit une fois.** « Fermer » ou « Annuler » vivent sous `common.*`. Les clés qui
 les emploient restent, et nomment leur mot dans `lang/shared-words.ts` : `labels` d'un profil
@@ -1608,7 +1631,9 @@ reçoit la classe `gl-shell` et devient une grille, dont la carte occupe la case
 - **Débordement** (`strip.ts`) : sur un téléphone, les fonctions de l'onglet ouvert tiennent toutes à l'écran, icône
   et petit texte, sur autant de rangs qu'il en faut. Ailleurs, ce qui ne tient pas passe dans « Plus », depuis la fin. Le premier bouton
   et l'onglet ouvert restent ; « Plus » se colore si une fonction ouverte s'y trouve.
-- **La barre d'état** (`status-bar.ts`) dit la connexion et ce qui attend d'être envoyé, puis porte
+- **Le compte d'un volet** (`setPaneCount`, `panel-panes.ts`, 4.3.0) se lit sur le bouton qui l'ouvre, et sur l'onglet ou
+  « Plus » qui le cache : pastille à l'écran, mots au lecteur d'écran. Le filtre s'en sert.
+- **La barre d'état** (`status-bar.ts`) dit le réseau de l'appareil, ce qui attend d'être envoyé et ce qui est gardé sur l'appareil, puis porte
   l'échelle, les coordonnées, la mention et les crédits.
 - **Réglages** (`settings-list.ts`) : `control` sur une fonction `field` dit ce qu'il y a à dessiner —
   `choice`, `switch`, `button`, ou `element` pour un champ que son propriétaire construit (`field-holders.ts`).
@@ -1617,6 +1642,10 @@ reçoit la classe `gl-shell` et devient une grille, dont la carte occupe la case
   entre-temps.
 - **Le menu peut être essayé** : `GeoLeaf.UI.setMenu(menu)` dessine un autre menu sans recharger, et sans
   argument rend celui du profil.
+- **Ce qui est dessiné se lit et se montre** (`reveal-function.ts`, 4.3.0) : `UI.listFunctions()` donne les fonctions et leur place
+  sans rien bouger ; `UI.revealFunction(id)` ouvre l'onglet, la liste ou le volet qui cache un bouton, le rend, et sait tout
+  refermer. La réponse est différée, parce qu'un volet peut télécharger son greffon. Une liste ouverte ainsi ne se ferme pas quand
+  le focus en sort (`holdChoicePopover`), sinon ce qui montre un réglage le ferait disparaître.
 
 #### La mise en page suit le cadre, pas la fenêtre
 
@@ -1658,7 +1687,7 @@ réglage d'une page hôte qui a ses propres commandes.
 - **Échap ferme la dernière surface ouverte** (`surface-stack.ts`), et le focus revient au bouton qui l'a
   ouverte.
 
-`GeoLeaf.UI.openPanel`, `closePanel` et `getOpenPanel` valent à toutes les tailles. Remplacer un contenu émet
+`GeoLeaf.UI.openPanel`, `closePanel`, `getOpenPanel` et `getOpenPanels` (tous les volets ouverts) valent à toutes les tailles. Remplacer un contenu émet
 `geoleaf:panel:closed` puis `geoleaf:panel:opened`.
 
 #### Les outils de la carte
@@ -1700,7 +1729,7 @@ ajoutée à un schéma et oubliée ici rougit au lieu d'être ignorée en silenc
 ⚠️ **Conséquence pour un profil existant.** Une clé racine hors liste, jusqu'ici recopiée, ne
 l'est plus : la carte s'affiche, la clé n'a aucun effet, et seule la console le dit.
 
-**Les fichiers demandés.** Une entrée de `Files`, de `Files.modules` ou `bundleFile` est jointe à
+**Les fichiers demandés.** Une entrée de `Files`, de `Files.modules`, `bundleFile` ou `searchIndexFile` est jointe à
 l'adresse de base du profil. `isConfinedProfilePath` n'accepte qu'un chemin relatif sans segment
 montant : une valeur vide, un chemin absolu, une adresse à schéma ou à hôte, une barre oblique
 inverse, un segment `..` — écrit en clair ou encodé `%2e%2e`, qu'un analyseur d'URL lit de la même
@@ -2009,6 +2038,16 @@ l'entité trouvée et pose son état `selected`, que les sous-couches peignent d
 ligne et contour, à la création comme après tout re-style (`maplibre-selection-paint.ts`). L'état
 s'adresse par `properties.id` : une entité qui n'en a pas est cadrée, pas sélectionnée, et une
 réécriture entière de la couche efface la sélection (`kernel/geojson/layer-focus.ts`).
+
+**Les autres thèmes se cherchent par un index écrit à la construction.** `GeoLeaf.Layers.searchAll`
+(`kernel/geojson/map-search.ts`) ajoute à `search` les objets nommés par `search-index.json`, que
+`scripts/lib/search-index.cjs` écrit à côté de `profile.json` et que `searchIndexFile` déclare. Le chargeur
+de profil n'en retient que l'adresse ; le fichier est demandé à la première recherche
+(`kernel/config/search-index-source.ts`), donc rien ne pèse au démarrage. Un résultat dont la couche n'est pas sur le
+thème affiché porte `themeId` ; `GeoLeaf.Layers.reveal` cadre d'abord le lieu, puis ouvre ce thème avec `keepView`, et
+sélectionne l'entité. Trois bornes : la moitié de la réponse au plus vient d'ailleurs, un mot saisi doit y commencer un mot du nom, et
+la recherche n'attend pas l'index plus de deux secondes. Sans index, sans réseau ou sans sélecteur de thèmes,
+`searchAll` rend ce que rend `search`.
 
 🛑 **La recherche lit le MAGASIN MÉMOIRE des couches, pas le stockage de l'appareil.** Il contient
 déjà ce qui compte hors réseau — une couche déclarée hors ligne y est relue du stockage avant tout
@@ -2471,7 +2510,7 @@ définition. **Écrire dans `currentStyle` reste hors contrat** : on n'a publié
 ni un accès en écriture à elle, seulement complété une clé déclarative qui existait à moitié.
 
 📌 **Cinquième application, le 25/09/2026 — une forme de RÉSULTAT, pas d'entité.**
-`Layers.search` rend des `FeatureMatch` (`label`, `lat`, `lng`, `bounds?`, `layerId`, `featureId`),
+`Layers.search` rend des `FeatureMatch` (`label`, `lat`, `lng`, `bounds?`, `layerId`, `featureId`, et `themeId?` par `searchAll`),
 jamais l'entité elle-même : rendre la `Feature` aurait gravé au contrat la forme de ce que le
 magasin garde, et offert à l'appelant une référence vivante sur lui. La projection est celle d'un
 résultat de géocodage, pour qu'un fournisseur de recherche la rende telle quelle ; qui veut

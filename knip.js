@@ -190,6 +190,12 @@ const BY_NAME = {
         project: ["src/**/*.ts"],
         ignoreDependencies: ["@geoleaf/core"],
     },
+    // Its texts are one file per sub-tutorial, loaded by an `import()` of the step that shows them.
+    "@geoleaf-plugins/guided-tour": {
+        entry: ["src/public-api.ts"],
+        project: ["src/**/*.ts"],
+        ignoreDependencies: ["@geoleaf/core"],
+    },
     "@geoleaf-plugins/studio": PLUGIN_WITH_API,
     "@geoleaf-plugins/timeline": PLUGIN_WITH_API,
 

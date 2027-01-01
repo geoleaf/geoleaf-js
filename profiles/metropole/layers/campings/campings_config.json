@@ -1,6 +1,7 @@
 {
     "id": "campings",
     "label": "Campings et aires de camping-car",
+    "searchable": { "fields": ["type", "commune"], "otherMaps": false },
     "styles": {
         "directory": "styles",
         "default": "default.json",

@@ -171,7 +171,11 @@ function engineFeatureCount(page: Page, id: string): Promise<number> {
 /** Shows a map of the profile, chosen under the title, and waits until the list says so. */
 async function applyTheme(page: Page, themeId: string): Promise<void> {
     await pickTheme(page, themeId);
-    await page.locator('[data-gl-function="shell.title"]').click();
+    // The header is drawn again once the map is shown, and closes a list opened before that.
+    const title = page.locator('[data-gl-function="shell.title"]');
+    const label = themes().find((t) => t.id === themeId)?.label ?? themeId;
+    await expect(title).toContainText(label, { timeout: BOOT_TIMEOUT });
+    await title.click();
     await expect(page.locator('[data-gl-theme][aria-current="true"]')).toHaveAttribute(
         "data-gl-theme",
         themeId

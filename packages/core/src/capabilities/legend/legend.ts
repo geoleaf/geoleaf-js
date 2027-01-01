@@ -58,6 +58,7 @@ import {
 import type { LegendControlLike, LegendData } from "./types.js";
 import { forgetOpenLegendEntries, isLegendEntryOpen } from "./legend-open-entries.js";
 import { geometryFamily, layerGeometry } from "../../kernel/config/index.js";
+import { closePane } from "../../kernel/ui/index.js";
 import { errorMessage, errorName } from "../../utils/errors/error-message.js";
 import { asObject } from "../../utils/general/type-guards.js";
 
@@ -90,6 +91,9 @@ interface LayerInfo {
     /** The labels the layer declares for its fields: what a legend section names its indicator with. */
     fieldLabels?: Record<string, string>;
 }
+
+/** The interface's id of the pane that holds the legend. */
+const LEGEND_PANE_ID = "legend";
 
 let _map: unknown = null;
 let _control: LegendControlLike | null = null;
@@ -349,7 +353,7 @@ function _updateLegendContent(
         legendsArray.push({
             layerId,
             label: data.label,
-            collapsed: !isLegendEntryOpen(layerId),
+            collapsed: true,
             order: data.order,
             visible: true,
             sections,
@@ -357,6 +361,8 @@ function _updateLegendContent(
     });
 
     legendsArray.sort((a, b) => a.order - b.order);
+    const isAlone = legendsArray.length === 1;
+    for (const entry of legendsArray) entry.collapsed = !isLegendEntryOpen(entry.layerId, isAlone);
     ctrl.updateMultiLayerContent!(legendsArray);
 
     const hasIcons = legendsArray.some((legend) =>
@@ -521,6 +527,12 @@ function _onLayerUpdated(event: Event): void {
     if ((info.legendData === null) !== isLayerEmpty(layerId)) _redrawLayer(layerId);
 }
 
+/** `geoleaf:panel:opened` — whoever opens the legend wants to see it, hidden or not. */
+function _onPanelOpened(event: Event): void {
+    const tabId = event instanceof CustomEvent ? asObject(event.detail)?.["tabId"] : null;
+    if (tabId === LEGEND_PANE_ID) _control?.show?.();
+}
+
 function _applyStyleToLegend(
     layerId: string,
     layerInfo: LayerInfo,
@@ -597,6 +609,7 @@ const LegendModule = {
         followLayerDecorations(_redrawLayer);
         if (typeof document !== "undefined") {
             document.addEventListener("geoleaf:layer:updated", _onLayerUpdated);
+            document.addEventListener("geoleaf:panel:opened", _onPanelOpened);
         }
 
         const Config = _getGeoLeaf().Config;
@@ -868,7 +881,8 @@ const LegendModule = {
     },
 
     /**
-     * Hides the legend control, keeping it mounted and its state intact.
+     * Hides the legend control, keeping it mounted and its state intact, and closes its panel: an
+     * open panel would stay there, empty. Opened again by its button, the legend is back.
      *
      * The reversible counterpart of {@link LegendModule.removeLegend}.
      *
@@ -880,6 +894,7 @@ const LegendModule = {
     hideLegend(): void {
         if (_control?.hide) {
             _control.hide();
+            closePane(LEGEND_PANE_ID);
         }
     },
 
@@ -985,6 +1000,7 @@ const LegendModule = {
         followLayerDecorations(null);
         if (typeof document !== "undefined") {
             document.removeEventListener("geoleaf:layer:updated", _onLayerUpdated);
+            document.removeEventListener("geoleaf:panel:opened", _onPanelOpened);
         }
         forgetOpenLegendEntries();
         _detachZoomListener();

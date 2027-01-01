@@ -1,6 +1,7 @@
 {
     "id": "bien_unesco",
     "label": "Pitons, cirques et remparts (UNESCO)",
+    "searchable": { "fields": ["toponyme"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

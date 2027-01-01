@@ -66,6 +66,8 @@ export interface PanelLabels extends StepListLabels {
     readonly compute: string;
     /** Opens turn-by-turn guidance on the computed route. */
     readonly startGuidance: string;
+    /** Saves the computed route as a file. */
+    readonly exportGpx: string;
     /** Formats the whole-route summary. */
     total(distanceMetres: number, durationSeconds: number): string;
     /**
@@ -110,6 +112,9 @@ export interface PanelHandlers {
         /** A mode was picked. `onChange` follows: the route drawn was for the previous one. */
         onSelect(mode: TravelProfile): void;
     };
+
+    /** Asked to save the computed route as a file. */
+    onExport(): void;
 
     /** Asked to compute the itinerary currently composed. */
     onCompute(waypoints: readonly Waypoint[]): void;
@@ -265,10 +270,10 @@ export function openItineraryPanel(
     let route: RouteResult | null = null;
     /** Created only when guidance is available — see `onStartGuidance`. */
     let guideBtn: HTMLButtonElement | null = null;
+    const exportBtn = makeButton("gl-routing-panel__export", labels.exportGpx, handlers.onExport);
     const steps = createSteps(labels, () => waypoints, set);
     let message: HTMLElement | null = null;
-    // The stylesheet shows it on a phone alone: there the sheet covers the foot of the map, where the
-    // credit is read everywhere else.
+    // Shown on a phone alone: there the sheet covers the foot of the map, and the credit with it.
     const credit = makeElement("p", "gl-routing-panel__credit");
     let computeBtn: HTMLButtonElement | null = null;
     let input: WaypointInput | null = null;
@@ -300,8 +305,7 @@ export function openItineraryPanel(
         );
         guideBtn = makeGuideButton(labels.startGuidance, handlers.onStartGuidance);
 
-        panel.append(computeBtn);
-        if (guideBtn) panel.append(guideBtn);
+        panel.append(computeBtn, ...(guideBtn ? [guideBtn] : []), exportBtn);
         appendMyPositionButton(panel, labels.useMyPosition, handlers.onUseMyPosition);
         panel.append(makeButton("gl-routing-panel__clear", labels.clear, () => set([])));
 
@@ -345,6 +349,7 @@ export function openItineraryPanel(
         // "Start guidance" button above an empty list invites hunting for
         // what is missing rather than computing.
         if (guideBtn) guideBtn.hidden = route === null;
+        exportBtn.hidden = route === null;
 
         if (route && message) message.textContent = routeSummary(labels, route);
         credit.textContent = route?.attribution ?? "";

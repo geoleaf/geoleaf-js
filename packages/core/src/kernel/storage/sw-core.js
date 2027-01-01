@@ -219,8 +219,8 @@ const LAZY_PLUGIN_ASSETS = [/* __GEOLEAF_LAZY_PLUGIN_ASSETS__ */];
 
 /**
  * A language file, as the builds name them: `dist/chunks/geoleaf-lang-de-<hash>.js` for the core,
- * `dist/geoleaf-print.lang-de-<hash>.js` for a plugin. Captures what stands before `lang-`, and
- * the code.
+ * `dist/geoleaf-print.lang-de-<hash>.js` for a plugin, `dist/geoleaf-guided-tour.view.lang-de-…`
+ * for a part of one. Captures what stands before `lang-`, and the code.
  *
  * They sit in {@link LAZY_PLUGIN_ASSETS}, all six per package, since each is an `import()`. A
  * device keeps the ones of the language it displays: see {@link languageFiles}.
@@ -1583,7 +1583,7 @@ async function precacheLazyPlugins(lang) {
         cache,
         LAZY_PLUGIN_ASSETS.filter((url) => !LANG_FILE.test(url))
     );
-    const words = await _keepFiles(cache, await languageFiles(cache, lang));
+    const words = await _keepFiles(cache, await languageFiles(cache, lang, true));
     return { cached: code.cached + words.cached, failed: [...code.failed, ...words.failed] };
 }
 
@@ -1592,11 +1592,16 @@ async function precacheLazyPlugins(lang) {
  * whose code it keeps — loaded at boot, opened once, or prepared for offline use. A package
  * without that language gives its French file, the one the page falls back to.
  *
+ * A part of a plugin (`geoleaf-guided-tour.view.`) has files of its own, fetched when it is opened:
+ * they are kept by a preparation, then in each language displayed since.
+ *
  * @param {Cache} cache
  * @param {string} lang
+ * @param {boolean} [isPrepared] Whether the device is being prepared for offline use.
  * @returns {Promise<string[]>}
  */
-async function languageFiles(cache, lang) {
+async function languageFiles(cache, lang, isPrepared = false) {
+    const held = (await cache.keys()).map(({ url }) => new URL(url).pathname);
     /** @type {Map<string, Map<string, string>>} */
     const byPackage = new Map();
     for (const url of LAZY_PLUGIN_ASSETS) {
@@ -1609,13 +1614,12 @@ async function languageFiles(cache, lang) {
     for (const [prefix, files] of byPackage) {
         const url = files.get(lang) ?? files.get(FALLBACK_LANG);
         if (url === undefined) continue;
-        // `geoleaf-print.` → `geoleaf-print.plugin.js`; the core's chunk has no such entry. The
-        // page asks for the entry under a `?v=` this list may not carry.
-        const isPlugin = prefix.endsWith(".");
-        if (isPlugin && !(await cache.match(`${prefix}plugin.js`, { ignoreSearch: true }))) {
-            continue;
-        }
-        wanted.push(url);
+        // `geoleaf-print.` → `geoleaf-print.plugin.js`; the core's chunk has no such entry.
+        const plugin = /^[^.]*\./.exec(prefix)?.[0];
+        const isPart = prefix !== plugin;
+        const mark = isPart ? `/${prefix}lang-` : `/${plugin}plugin.js`;
+        const isHeld = (isPart && isPrepared) || held.some((path) => path.includes(mark));
+        if (isHeld || !plugin) wanted.push(url);
     }
     return wanted;
 }

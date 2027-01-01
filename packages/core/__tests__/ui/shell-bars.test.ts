@@ -83,6 +83,43 @@ describe("a row short of room", () => {
     });
 });
 
+describe("the number of a button", () => {
+    const counted = (label: string, n: number): StripEntry => ({
+        id: `test.${label}`,
+        label,
+        isPressed: () => false,
+        run: vi.fn(),
+        count: () => (n > 0 ? { count: n, text: `${n} on` } : undefined),
+    });
+    const spoken = (el: Element | null) =>
+        [...(el?.querySelectorAll(":scope > .gl-shell__count > *") ?? [])].map((part) => [
+            part.textContent,
+            part.getAttribute("aria-hidden"),
+        ]);
+
+    it("is a figure for the eye and a sentence for a screen reader, and goes with zero", () => {
+        const { strip } = stripWithRoom(3, false, [counted("a", 2)]);
+        const button = strip.el.querySelector("button");
+        expect(spoken(button)).toEqual([
+            ["2", "true"],
+            ["2 on", null],
+        ]);
+        strip.setEntries([counted("a", 0)]);
+        expect(button?.querySelector(".gl-shell__count")).toBeNull();
+    });
+
+    it("🛑 is on « More » when its button is in the list, and only then", () => {
+        const entries = [entry("a"), counted("b", 1), counted("c", 2)];
+        const short = stripWithRoom(1, false, entries).more.querySelector("button");
+        expect(spoken(short)).toEqual([
+            ["3", "true"],
+            ["1 on, 2 on", null],
+        ]);
+        const wide = stripWithRoom(3, false, entries).more.querySelector("button");
+        expect(spoken(wide)).toEqual([]);
+    });
+});
+
 describe("a row drawn again", () => {
     it("keeps its buttons, the focus and what they run now: a pane gives the focus back to one", () => {
         const { strip } = stripWithRoom(3, false, [entry("a"), entry("b")]);
@@ -180,6 +217,10 @@ describe("the status bar", () => {
         );
         expect(await text(true, { online: false, owed: 3, quarantined: 1 })).toBe(
             `${getLabel("ui.sync.offline")} · ${getLabel("ui.sync.pending_many", "3")}, ${getLabel("ui.sync.quarantined_one")}`
+        );
+        // A capture of a layer without a server: « nothing pending » alone hid it.
+        expect(await text(true, { ...status, kept: 1 })).toBe(
+            `${getLabel("ui.sync.online")} · ${getLabel("ui.sync.kept_one")}`
         );
         expect(await text(true, { ...status, unread: true })).toContain(getLabel("ui.sync.unread"));
     });

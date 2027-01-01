@@ -25,8 +25,8 @@ import { cleanup } from "../cache/cache-control-events.js";
 
 /** The core's fr labels, with the core's `{0}` interpolation — not `tLabel`'s fallback. */
 const FR: Record<string, string> = {
-    "ui.sync.online": "En ligne",
-    "ui.sync.offline": "Hors ligne",
+    "ui.sync.online": "Réseau disponible",
+    "ui.sync.offline": "Sans réseau",
     "ui.sync.pending_one": "1 en attente",
     "ui.sync.pending_many": "{0} en attente",
     "ui.sync.all_sent": "Tout est envoyé",
@@ -169,10 +169,10 @@ describe("bloc de statut de synchronisation dans la modale du cache", () => {
         await mount();
         // In a live region, NVDA reads the parts end to end, spaces or not.
         expect(block().querySelector('[role="status"], [aria-live]')).toBeNull();
-        expect(spoken()).not.toContain("En ligne");
+        expect(spoken()).not.toContain("Réseau disponible");
         status = { ...status, owed: 2 };
         document.dispatchEvent(new CustomEvent("geoleaf:offline:outbox-queued"));
-        await vi.waitFor(() => expect(spoken()).toContain("En ligne, 2 en attente"));
+        await vi.waitFor(() => expect(spoken()).toContain("Réseau disponible, 2 en attente"));
     });
 
     test("🛑 les faits se lisent séparés : du texte, pas une boîte flex", () => {
@@ -219,7 +219,7 @@ describe("bloc de statut de synchronisation dans la modale du cache", () => {
         await mount();
 
         expect(block().dataset.network).toBe("offline");
-        expect(text("net")).toBe("Hors ligne");
+        expect(text("net")).toBe("Sans réseau");
         expect(action().disabled).toBe(true);
     });
 

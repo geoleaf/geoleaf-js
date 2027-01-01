@@ -4,14 +4,18 @@ title: elevation-profile — le profil altimétrique d'une ligne
 plugin_id: elevation-profile
 package: "@geoleaf-plugins/elevation-profile"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
-date: 28 décembre 2026
+verifie_contre: e251eb57e
+date: 1er janvier 2027
 ---
 
 # elevation-profile — le profil altimétrique d'une ligne
 
 **Type :** plugin, publié sur npm · **Paquet :** `@geoleaf-plugins/elevation-profile` ·
 **Code :** `packages/plugins/elevation-profile/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e251eb57e).** `reverse` lit la ligne depuis sa fin ; le type des options vit dans `elevation-outcome.ts`. Relu : §API publique. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (7a692992c).** 2.1.0 : `climbed` et `climbs`, relus contre `climb-stats.ts`.
 
 > ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le profil est un volet du bas que l'interface place, avec la fonction de menu `elevation-profile.panel` et un mode d'emploi quand aucune ligne n'est choisie (§Le panneau). Ce qui couvre la carte se mesure par `coveredInsets`. Relu et inchangé : le reste.
 
@@ -89,9 +93,9 @@ sont gardés hors ligne par les deux dérivations de `scripts/lib/` (`boot-asset
 
 ## API publique — `GeoLeaf.ElevationProfile`
 
-| Méthode                     | Rôle                                                                                      |
-| --------------------------- | ----------------------------------------------------------------------------------------- |
-| `compute(line, { signal })` | Le profil de la ligne, ou le motif de son absence. Ne rejette jamais ; `signal` abandonne |
+| Méthode                              | Rôle                                                                                                                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compute(line, { signal, reverse })` | Le profil de la ligne, ou le motif de son absence. Ne rejette jamais ; `signal` abandonne ; `reverse` lit la ligne de sa fin à son début, sous la même clé hors ligne |
 
 La surface publiée fait foi dans `docs/reference/API_SURFACE.txt`, générée. Un échec ne porte **aucune**
 altitude, pas même vide : un appelant ne peut pas dessiner un plat à partir d'une erreur.
@@ -156,7 +160,9 @@ fermeture. « Réessayer » le garde dans le volet.
 3. **Trous remplis** : par les altitudes gardées pour cette ligne, s'il y en a (§Hors ligne) ; sinon par les
    sources, dans l'ordre. Chacune ne reçoit que les points encore sans altitude.
 4. **Trou restant** : jusqu'à 200 m, une pente droite ; au-delà, `tile`. Jamais de `NaN` dans un profil.
-5. **Montée, pentes, temps de marche** (`climb-stats.ts`, `walking-time.ts`).
+5. **Montée, pentes, temps de marche** (`climb-stats.ts`, `walking-time.ts`). La même boucle rend le
+   total, le cumul en chaque point (`climbed`) et la liste des montées (`climbs`, 2.1.0) : `navigation`
+   en tire ce qu'il reste à monter, qui vaut au départ la montée du panneau.
 
 ### Quelle source répond
 

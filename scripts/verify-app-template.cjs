@@ -732,7 +732,8 @@ if (!fs.existsSync(NGINX_CONF)) {
     // evaluates on `isLoaded()` ALONE. Lazy, it would mask its own entry point and
     // nothing would ever trigger the load that would display it.
     // `elevation-profile`: the same, for the same reason.
-    const EAGER_EXCEPTIONS = new Set(["offline-ui", "routing", "elevation-profile"]);
+    // `guided-tour`: it asks its question at the first visit, when nobody has pressed anything yet.
+    const EAGER_EXCEPTIONS = new Set(["offline-ui", "routing", "elevation-profile", "guided-tour"]);
     if (init !== null) {
         const imported = new Set(
             [

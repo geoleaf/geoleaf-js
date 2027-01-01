@@ -20,6 +20,7 @@ import {
     adopt,
     continueToNextLeg,
     emptySession,
+    followTheirWay,
     noteHeldStop,
     releaseAnchor,
     releaseLeftStop,
@@ -265,6 +266,7 @@ function isOutOfReach(
  * @param fix     What the platform reported.
  */
 function processFix(session: GuidanceSession, deps: GuidanceDeps, fix: GeoFix): void {
+    followTheirWay(session, deps, fix.position);
     const { route, track, circuit } = session;
     if (!route || !track) return;
     const elapsed =

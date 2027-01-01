@@ -384,6 +384,9 @@ describe("createWaypointInput — la source, vue depuis le DOM", () => {
 
     it("avec `geocoding`, une adresse rend des choix, et le choix devient l'étape", async () => {
         withGeocoding();
+        const scrolled = vi.fn();
+        // jsdom has no layout, hence no such method.
+        Object.assign(Element.prototype, { scrollIntoView: scrolled });
         searchMock.mockResolvedValue([{ label: "Rue de la Paix, Paris", lat: 48.86, lng: 2.33 }]);
         const { field, add } = mount();
         field.value = "rue de la Paix";
@@ -391,6 +394,8 @@ describe("createWaypointInput — la source, vue depuis le DOM", () => {
         await vi.waitFor(() =>
             expect(host.querySelectorAll(".gl-routing-add__result")).toHaveLength(1)
         );
+        // 🛑 In the short panel of a phone, the list used to open under its edge.
+        expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
         host.querySelector<HTMLButtonElement>(".gl-routing-add__result")?.click();
         expect(added).toEqual([{ coordinates: [2.33, 48.86], name: "Rue de la Paix, Paris" }]);
     });

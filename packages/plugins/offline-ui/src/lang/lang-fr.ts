@@ -62,6 +62,10 @@ const langStorageFr = {
     "storage.zone.estimate": "Estimation\u00a0: {0}",
     "storage.zone.noOfflineBasemap":
         "Aucun fond de carte hors ligne dans ce profil : aucune tuile ne sera préparée pour cette zone",
+    "storage.zone.keepable":
+        "Ces fonds de carte peuvent être gardés : {0}. Affichez l'un d'eux avant de partir.",
+    "storage.zone.keepable_one":
+        "Seul le fond de carte « {0} » peut être gardé : affichez-le avant de partir.",
     "storage.zone.tiles": "tuiles",
     "storage.zone.zoomRange": "Zoom {0}-{1}",
     // Layer selection table (S7)
@@ -72,8 +76,9 @@ const langStorageFr = {
     "storage.layers.col.size": "Taille",
     "storage.layers.col.cache": "Cache",
     "storage.layers.loadError": "Erreur lors du chargement des couches",
-    "storage.layers.profileCacheOff": "Cache de profil désactivé (enableProfileCache: false)",
-    "storage.layers.tileCacheOff": "Cache de tuiles désactivé (enableTileCache: false)",
+    "storage.layers.profileCacheOff": "Cette carte ne garde pas ses données sur l'appareil",
+    "storage.layers.tileCacheOff":
+        "Cette carte ne garde pas ses fonds sur l'appareil : sans réseau, seules les données s'affichent",
     "storage.layers.originRefused.undeclared":
         "Origine non déclarée pour la préparation hors-ligne : {0}",
     "storage.layers.originRefused.notPrefetchable":
@@ -86,10 +91,11 @@ const langStorageFr = {
     "storage.quota.unknown": "Inconnu",
     "storage.layers.tilesCached": "Tuiles en cache",
     "storage.layers.tilesNotCached": "Tuiles non téléchargées",
-    "storage.layers.tileCacheDisabled": "Cache de tuiles désactivé",
+    "storage.layers.tileCacheDisabled":
+        "Aucun fond de cette carte ne peut être gardé : sans réseau, seules les données s'affichent",
     "storage.layers.notAvailableOffline": "Non disponible hors ligne",
     "storage.layers.onlineOnly": "En ligne seulement",
-    "storage.layers.noCacheConfig": "Pas de configuration de cache",
+    "storage.layers.noCacheConfig": "Non prévu hors ligne",
     "storage.layers.raster": "Raster",
     "storage.geometry.collection": "Collection",
     // Download-size warning banner (S7)
@@ -181,7 +187,7 @@ const langStorageFr = {
     "storage.download.stopped": "Téléchargement arrêté",
     "storage.export.title": "Exporter les saisies locales",
     "storage.export.hint": "Exporte dans un fichier JSON les POI ajoutés localement.",
-    "storage.export.pending": "POI en attente de synchronisation",
+    "storage.export.pending": "Saisies gardées sur cet appareil",
     "storage.export.empty": "Aucune saisie à exporter",
     "storage.export.unread":
         "Les saisies en attente n'ont pas pu être lues : leur nombre n'est pas connu.",
@@ -195,7 +201,7 @@ const langStorageFr = {
     "storage.preflight.verdict.notReady": "Pas prêt : des données manquent sur l'appareil",
     "storage.preflight.persistence.persistent": "Stockage persistant accordé par le navigateur",
     "storage.preflight.persistence.bestEffort":
-        "Stockage non garanti : le navigateur peut effacer les données",
+        "Le navigateur garde ces données, mais peut les effacer si la place manque ou après une longue absence",
     "storage.preflight.persistence.refused":
         "Le navigateur refuse le stockage : rien ne peut être gardé sur cet appareil",
     "storage.preflight.persistence.unsupported": "Persistance du stockage inconnue",

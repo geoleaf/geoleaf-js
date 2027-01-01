@@ -1,6 +1,7 @@
 {
     "id": "lacs",
     "label": "Grands lacs (FlatGeobuf)",
+    "searchable": { "fields": ["nom"] },
     "plugin": "flatgeobuf",
     "zIndex": 55,
     "geometry": "polygon",

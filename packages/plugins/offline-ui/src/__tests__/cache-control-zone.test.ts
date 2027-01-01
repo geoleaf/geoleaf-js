@@ -265,6 +265,47 @@ describe("applyZone — capture bbox", () => {
         }
     );
 
+    // 🛑 A technician left with the objects and no road under them: the window said that the basemap
+    // on screen was not kept, never which one could be.
+    describe("le fond à afficher avant de partir", () => {
+        const plain = (id: string, offline: boolean) => ({
+            id,
+            label: `Fond ${id}`,
+            style: `https://${id}.example/style.json`,
+            offline,
+        });
+        const said = (basemaps: unknown) => {
+            setConfig("prof-1", basemaps);
+            installStorage();
+            parent.replaceChildren();
+            buildZoneSelectionSection(self, parent);
+            return parent.textContent;
+        };
+        beforeEach(() => {
+            (G.GeoLeaf as Record<string, unknown>)["I18n"] = {
+                getLabel: (key: string) =>
+                    ({
+                        "storage.zone.keepable_one": "SEUL {0}",
+                        "storage.zone.keepable": "PARMI {0}",
+                    })[key] ?? key,
+            };
+        });
+        afterEach(() => {
+            delete (G.GeoLeaf as Record<string, unknown>)["I18n"];
+        });
+
+        test("est nommé, seul ou parmi plusieurs", () => {
+            expect(said({ a: plain("a", true), b: plain("b", false) })).toContain("SEUL Fond a");
+            const two = { a: plain("a", true), b: plain("b", false), c: plain("c", true) };
+            expect(said(two)).toContain("PARMI Fond a, Fond c");
+        });
+
+        test("rien à choisir : tous gardables, ou aucun", () => {
+            expect(said({ a: plain("a", true) })).not.toMatch(/SEUL|PARMI/);
+            expect(said({ b: plain("b", false) })).not.toMatch(/SEUL|PARMI/);
+        });
+    });
+
     // 🛑 With the tile cache switched off the preparation fetches no tile at all: the zone said
     // « ~982.9 MB (33523 tiles) » under a basemap row reading « tile cache disabled ».
     test("cache de tuiles désactivé → aucune estimation de tuiles, zone et corridor", async () => {

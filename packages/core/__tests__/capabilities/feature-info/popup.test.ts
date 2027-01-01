@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { Layers } from "../../../src/api/geoleaf.layers.js";
 import {
     handleClick,
     closePopup,
     destroyPopup,
     getPopupFeature,
+    refreshPopup,
     wouldOpen,
 } from "../../../src/capabilities/feature-info/surfaces/popup.js";
 import {
@@ -531,5 +533,31 @@ describe("wouldOpen() — the decision of a click, asked beforehand", () => {
         expect(wouldOpen("l1", DETAIL.properties)).toBe(expected);
         handleClick(DETAIL);
         expect(popup() !== null || isSidePanelOpen()).toBe(expected);
+    });
+});
+
+describe("the open popup follows its feature", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it("🛑 says the new value, moves with a point, and keeps « See more » working", () => {
+        stubGeoLeaf(DEFAULT_POPUP);
+        handleClick(DETAIL);
+        const popup = FakePopup.instances.at(-1);
+        vi.spyOn(Layers, "getFeatureById").mockReturnValue({
+            type: "Feature",
+            id: "f1",
+            properties: { ...DETAIL.properties, altitude: 2120 },
+            geometry: { type: "Point", coordinates: [3, 4] },
+        });
+        refreshPopup("l1");
+        expect(popup?.node?.isConnected).toBe(true);
+        expect(popup?.node?.textContent).toContain("2120");
+        expect(popup?.node?.textContent).not.toContain("2115");
+        expect(popup?.lngLat).toEqual({ lat: 4, lng: 3 });
+        expect(DETAIL.properties["altitude"]).toBe(2115);
+        popup?.node
+            ?.querySelector(".gl-poi-popup__link")
+            ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        expect(isSidePanelOpen()).toBe(true);
     });
 });

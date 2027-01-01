@@ -1,5 +1,5 @@
 /*!
- * @geoleaf/profile-kit — the attribute names a key can be offered
+ * @geoleaf/profile-kit — the values a key can be offered
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
@@ -15,6 +15,10 @@
  *
  * The names come from the inspector: a suggestion, never a constraint — any text stays accepted,
  * since a layer whose data is remote has no inspected attribute at all.
+ *
+ * One key is offered something else: the action of a card's button, which a plugin answers by its
+ * identifier. The schema leaves it free, as a host may listen for its own, so a misspelled one
+ * draws a button that does nothing and no validation says so.
  */
 
 import { layerAssets } from "./commands/source.js";
@@ -39,12 +43,23 @@ const BARE = new Set([
     "styleRules[].when.field",
 ]);
 
+/** The key that names the action of a card's button. */
+const ACTION_KEY = "attributes.fields[].options.actionId";
+
+/** The actions GeoLeaf's own plugins answer from a card. */
+const PLUGIN_ACTIONS: readonly string[] = [
+    "elevation-profile.open",
+    "routing.destination",
+    "routing.circuit",
+    "routing.gpx",
+];
+
 /**
  * The names to offer a key, in the form the map reads for it.
  *
  * @param key - The descriptor key, `[]` standing for each element of a collection.
  * @param names - The attribute names the inspector kept.
- * @returns The suggestions, or `null` for a key that names no attribute.
+ * @returns The suggestions, or `null` for a key that names neither an attribute nor an action.
  * @example
  * fieldSuggestions("attributes.titleField", ["nom"]); // → ["properties.nom"]
  * fieldSuggestions("label.field", ["nom"]); // → ["nom"]
@@ -52,6 +67,7 @@ const BARE = new Set([
 export function fieldSuggestions(key: string, names: readonly string[]): string[] | null {
     if (ROOTED.has(key)) return names.map((name) => `properties.${name}`);
     if (BARE.has(key)) return [...names];
+    if (key === ACTION_KEY) return [...PLUGIN_ACTIONS];
     return null;
 }
 

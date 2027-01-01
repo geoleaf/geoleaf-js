@@ -16,6 +16,7 @@ import "./layer-selector/selection-cache.js";
 // calls it nowhere. See the header of `sync/vector-zone-estimate.ts`.
 import { estimateVectorZone } from "../sync/vector-zone-estimate.js";
 import { proposeCorridor } from "./corridor-selection.js";
+import { keepableBasemapsLabel } from "./keepable-basemaps.js";
 import { formatSize } from "../utils/size-format.js";
 import { createElement } from "../utils/dom-helpers.js";
 import { ButtonControl } from "../ui/cache-button/button-control.js";
@@ -185,6 +186,10 @@ export function buildZoneSelectionSection(self: CacheControlState, parentEl: HTM
 
     const note = createElement("div", "gl-cache-zone__note", content);
     note.textContent = t("storage.zone.note");
+
+    // With the tile cache off nothing is kept, and the estimate says it.
+    const keepable = tileCacheEnabled() ? keepableBasemapsLabel() : "";
+    if (keepable) createElement("div", "gl-cache-zone__note", content).textContent = keepable;
 
     // bbox summary + estimate.
     const summary = createElement("div", "gl-cache-zone__summary", content);

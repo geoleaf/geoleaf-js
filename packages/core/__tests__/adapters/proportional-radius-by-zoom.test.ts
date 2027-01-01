@@ -219,7 +219,7 @@ describe("the mounted legend follows the map's zoom", () => {
         expect(handlers.has("zoomend")).toBe(false);
     });
 
-    it("keeps open, across the rebuild a zoom causes, the entry the user opened", async () => {
+    it("keeps folded, across the rebuild a zoom causes, the entry the user folded", async () => {
         const handlers = new Map<string, () => void>();
         let zoom = 6;
         const map = {
@@ -266,14 +266,14 @@ describe("the mounted legend follows the map's zoom", () => {
                     { layerId: string; collapsed: boolean }[] | undefined
             )?.find((e) => e.layerId === "pop");
         await vi.waitFor(() => expect(entry()).toBeDefined());
-        expect(entry()?.collapsed).toBe(true);
+        expect(entry()?.collapsed).toBe(false); // the only entry is drawn open
 
-        rememberLegendEntry("pop", true);
+        rememberLegendEntry("pop", false);
         const before = listed.mock.calls.length;
         zoom = 10;
         handlers.get("zoomend")?.();
         await vi.waitFor(() => expect(listed.mock.calls.length).toBeGreaterThan(before));
-        expect(entry()?.collapsed).toBe(false);
+        expect(entry()?.collapsed).toBe(true);
 
         Legend._reset();
         delete g.GeoLeaf._LegendControl;

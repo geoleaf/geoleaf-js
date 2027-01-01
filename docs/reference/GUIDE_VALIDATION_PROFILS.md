@@ -344,7 +344,7 @@ fréquent après une migration, parce que les clés retirées du contrat tombent
 Le regroupement de points se règle par `modules.cluster` (`config/plugins/cluster.json`), jamais à la racine du profil.
 
 **Clés racine acceptées** (mesurées sur le schéma) : `$schema`, `id`, `label`, `displayLabel`,
-`icon`, `listed`, `listOrder`, `description`, `bundleFile`, `version`, `Files`, `map`, `performance`,
+`icon`, `listed`, `listOrder`, `description`, `bundleFile`, `searchIndexFile`, `version`, `Files`, `map`, `performance`,
 `modules`. `id` et `map` sont **requis**.
 
 ---
@@ -479,15 +479,15 @@ vers `@geoleaf-plugins/geocoding` (`modules.geocoding`). L'exemple §4.5 est con
 Le schéma est **fermé** (`additionalProperties: false`) à la racine **et** sous `map`. Clés racine
 acceptées, mesurées sur le schéma :
 
-| Champ                                                                                              | Règle                                                                                                                                                           |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                                                                                               | **Requis**, avec `map`                                                                                                                                          |
-| `version`                                                                                          | Pattern `^\d+\.\d+\.\d+$` (SemVer strict)                                                                                                                       |
-| `label`, `displayLabel`, `icon`, `listed`, `listOrder`, `description`, `bundleFile`, `performance` | métadonnées de profil                                                                                                                                           |
-| `$schema`                                                                                          | référence de schéma                                                                                                                                             |
-| `Files`                                                                                            | objet fermé : `themesFile`, `layersFile`, `basemapsFile`, `uiFile`, `menuFile`, `featuresFile`, `mappingFile`, `modules`                                        |
-| `map`                                                                                              | objet fermé : `bounds`, `center`, `zoom`, `maxZoom`, `minZoom`, `initialMaxZoom`, `padding`, `positionFixed`, `boundsMargin`, `maxPitch`, `sky`, `target`, `id` |
-| `modules`                                                                                          | dictionnaire `id → config` ; **les clés internes appartiennent au plugin** (Plugin Contract v1, INV-CONFIG)                                                     |
+| Champ                                                                                                                 | Règle                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                                                                                  | **Requis**, avec `map`                                                                                                                                          |
+| `version`                                                                                                             | Pattern `^\d+\.\d+\.\d+$` (SemVer strict)                                                                                                                       |
+| `label`, `displayLabel`, `icon`, `listed`, `listOrder`, `description`, `bundleFile`, `searchIndexFile`, `performance` | métadonnées de profil                                                                                                                                           |
+| `$schema`                                                                                                             | référence de schéma                                                                                                                                             |
+| `Files`                                                                                                               | objet fermé : `themesFile`, `layersFile`, `basemapsFile`, `uiFile`, `menuFile`, `featuresFile`, `mappingFile`, `modules`                                        |
+| `map`                                                                                                                 | objet fermé : `bounds`, `center`, `zoom`, `maxZoom`, `minZoom`, `initialMaxZoom`, `padding`, `positionFixed`, `boundsMargin`, `maxPitch`, `sky`, `target`, `id` |
+| `modules`                                                                                                             | dictionnaire `id → config` ; **les clés internes appartiennent au plugin** (Plugin Contract v1, INV-CONFIG)                                                     |
 
 ⚠️ **Cinq lignes ont été retirées de ce tableau** — elles décrivaient des clés **absentes du schéma**
 depuis leur purge : `clusteringConfig.strategy`, `clusteringConfig.maxClusterRadius`,

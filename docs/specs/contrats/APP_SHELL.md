@@ -269,6 +269,9 @@ Paresseux, il masquerait son propre point d'entrée, et rien ne déclencherait j
 qui le révèle (commentaire de sa balise dans `index.html`). `elevation-profile` l'est pour la même raison :
 son bouton est un widget de fiche, et le calcul comme le volet ne se chargent qu'au premier profil demandé.
 
+`guided-tour` l'est parce qu'il pose sa question à la première visite, avant tout clic. Seules cette lecture et sa ligne
+des réglages se chargent là ; la visite et ses textes attendent que quelqu'un la suive.
+
 Tout le reste est paresseux, en cinq familles de déclencheur ; un plugin peut relever de deux :
 
 | Famille             | Plugins                                                                                                        | Ce qui les charge                                                                 |

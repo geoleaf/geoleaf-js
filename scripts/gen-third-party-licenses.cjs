@@ -36,6 +36,11 @@
  * `sourcesContent` of the source map such a file ships, so that map is read too: the one its
  * `sourceMappingURL` names (inline `data:` included), or the `.map` beside it.
  *
+ * And a pre-built file may ship NO map at all: nothing in it says what it was made of. Such a
+ * package is named in `PREASSEMBLED`, and everything its manifest declares is then attributed,
+ * transitively, but the parts of its Node build. Too many names is a longer file; one missing is
+ * a licence not honoured.
+ *
  * A package that ships no license file gets the standard text of the license its `package.json`
  * declares (`scripts/lib/license-templates/`), with its declared author as the holder — and the
  * section SAYS it is a fallback. A license with no file and no template is refused: the gate
@@ -77,6 +82,14 @@ const NOTICE =
  * (A `/*` opening a line INSIDE a multi-line template literal still would: none in the corpus.)
  */
 const LINE_COMMENT_BLOCK = /^[ \t]*(\/\*[\s\S]*?\*\/)/gm;
+
+/**
+ * Packages whose browser file is a build of their dependencies, shipped without a source map →
+ * the dependencies that build leaves out, read in its own configuration: what only Node uses.
+ */
+const PREASSEMBLED = new Map([
+    ["mqtt", new Set(["ws", "socks", "commist", "help-me", "minimist", "concat-stream", "split2"])],
+]);
 
 /** True for a license file name: `LICENSE`, `licence.md`, `COPYING`, `LICENSE-MIT.txt`… */
 function isLicenseFile(name) {
@@ -247,22 +260,56 @@ function bundledPackages(pkg) {
             if (manifest.name === pkg.name || /^@geoleaf(-plugins)?\//.test(manifest.name))
                 continue;
             const key = `${manifest.name}@${manifest.version}`;
-            if (!found.has(key)) {
-                found.set(key, {
-                    root,
-                    name: manifest.name,
-                    version: manifest.version,
-                    license: declaredLicense(manifest),
-                    author: declaredAuthor(manifest),
-                    files: new Set(),
-                });
-            }
+            if (!found.has(key)) found.set(key, describePackage(root));
             if (fs.existsSync(file)) found.get(key).files.add(file);
         }
+    }
+    for (const { name, root } of [...found.values()]) {
+        const leftOut = PREASSEMBLED.get(name);
+        if (leftOut) addPreassembled(found, root, leftOut);
     }
     return [...found.values()].sort((a, b) =>
         a.name === b.name ? a.version.localeCompare(b.version) : a.name.localeCompare(b.name)
     );
+}
+
+/** A bundled package, as the sections describe it. */
+function describePackage(root) {
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+    return {
+        root,
+        name: manifest.name,
+        version: manifest.version,
+        license: declaredLicense(manifest),
+        author: declaredAuthor(manifest),
+        files: new Set(),
+    };
+}
+
+/** Where Node finds `name` from `root`: in its own `node_modules/`, else in one above it. */
+function resolveFrom(root, name) {
+    for (let dir = root; ; dir = path.dirname(dir)) {
+        const at = path.join(dir, "node_modules", name);
+        if (fs.existsSync(path.join(at, "package.json"))) return at;
+        if (dir === path.dirname(dir)) {
+            throw new Error(`${name}, a dependency of ${root}, is not installed`);
+        }
+    }
+}
+
+/** Adds to `found` what a pre-assembled package is made of, types aside. */
+function addPreassembled(found, root, leftOut) {
+    const { dependencies = {} } = JSON.parse(
+        fs.readFileSync(path.join(root, "package.json"), "utf8")
+    );
+    for (const name of Object.keys(dependencies)) {
+        if (leftOut.has(name) || name.startsWith("@types/")) continue;
+        const dep = describePackage(resolveFrom(root, name));
+        const key = `${dep.name}@${dep.version}`;
+        if (found.has(key)) continue;
+        found.set(key, dep);
+        addPreassembled(found, dep.root, leftOut);
+    }
 }
 
 /** The license text(s) of a bundled package, or the declared license's template, or null. */

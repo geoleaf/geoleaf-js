@@ -35,9 +35,9 @@ const STATUS_EVENTS = [
 ];
 
 /** The figures the bar shows, as the storage gives them. */
-type QueueStatus = Pick<SyncStatus, "owed" | "quarantined" | "unread">;
+type QueueStatus = Pick<SyncStatus, "owed" | "quarantined" | "kept" | "unread">;
 
-function queueText({ owed, quarantined, unread: isUnread }: QueueStatus): string {
+function queueText({ owed, quarantined, kept = 0, unread: isUnread }: QueueStatus): string {
     if (isUnread) return getLabel("ui.sync.unread");
     const parts: string[] = [];
     if (owed > 0) {
@@ -48,6 +48,9 @@ function queueText({ owed, quarantined, unread: isUnread }: QueueStatus): string
     if (quarantined > 0) {
         const key = quarantined === 1 ? "ui.sync.quarantined_one" : "ui.sync.quarantined";
         parts.push(getLabel(key, String(quarantined)));
+    }
+    if (kept > 0) {
+        parts.push(getLabel(kept === 1 ? "ui.sync.kept_one" : "ui.sync.kept", String(kept)));
     }
     return parts.join(", ") || getLabel("ui.sync.none_pending");
 }

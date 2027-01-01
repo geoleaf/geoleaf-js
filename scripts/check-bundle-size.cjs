@@ -342,7 +342,10 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // no dead key. Deferring the step was weighed and declined: it would split this single-file
     // package into chunks, and put a network round trip between the password and the code.
     connector: { boot: { warn: 25, fail: 27 }, total: { warn: 25, fail: 27 } }, // 23.8
-    websocket: { boot: { warn: 5, fail: 6 }, total: { warn: 5, fail: 6 } }, // 4.3
+    // websocket: the page loads the entry alone, `native-ws` in it. Socket.IO and MQTT are two
+    // libraries in two files of their own, fetched by the map that names one of them: no map pays
+    // for both, and the total adds them. Decided on 2027-01-01 with the two transports.
+    websocket: { boot: { warn: 5, fail: 6 }, total: { warn: 130, fail: 140 } }, // 5.3 / 127
     // routing / navigation — the navigation module's two halves, `lazyChunks: false`,
     // hence boot = total. Measured 2026-08-21 at the first pass: 1.56 and 1.49 KB gz.
     //
@@ -388,7 +391,11 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // pixels long is fitted too) costs about 70 more in its shortest form. The warning stays at
     // 20 and has been showing since: the plugin is saturated, and the next addition is a
     // question to ask again, not a number to move.
-    routing: { boot: { warn: 20, fail: 24 }, total: { warn: 20, fail: 24 } }, // 23.98
+    //
+    // 🛑 **TOTAL RAISED 24 → 28 on 2027-01-01, decided by Mattieu**, for the GPX file of an itinerary
+    // and of a circuit. The boot ceiling stays at 24: the writer is fetched at the first export, and
+    // the total adds up every chunk, so loading on demand could not make the room by itself.
+    routing: { boot: { warn: 20, fail: 24 }, total: { warn: 26, fail: 28 } }, // 20.7 / 27.1
     // isochrone — no npm dependency. The entry holds the Valhalla adapter, the stack and the
     // window; the IGN adapter and each language are chunks of their own. Anchored on its first
     // measure, 13.9, on a purged `dist/`; until this key existed it was weighed against the default 40/60, where it could
@@ -523,6 +530,10 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // timeline: zero npm deps, one bundle, loaded only for a profile that dates a layer. Anchored the
     // day it landed, at its measure: `ceil(×1.15)` and `ceil(×1.30)`.
     timeline: { boot: { warn: 19, fail: 22 }, total: { warn: 19, fail: 22 } }, // 16.5
+    // guided-tour: zero npm deps. The page loads the question of the first visit alone; the tour and
+    // the texts of one language — a chunk per sub-tutorial — are fetched when it is taken. Anchored
+    // the day its content landed: `ceil(×1.15)` and `ceil(×1.30)`, the boot fail one step above.
+    "guided-tour": { boot: { warn: 3, fail: 4 }, total: { warn: 42, fail: 47 } }, // 2.2 / 35.9
 };
 // Plugins to scan — derived from package.json#workspaces, not typed
 // out. The BUDGETS above stay hand-written on purpose: they are data (a measured
@@ -916,7 +927,7 @@ function assertBudgetKeysAlive() {
 }
 
 /** The chunk of one language, as `@geoleaf/build-config` names it. */
-const LANG_CHUNK = /\.lang-[a-z]{2}-[\w-]+\.js$/;
+const LANG_CHUNK = /\.lang-([a-z]{2})-[\w-]+\.js$/;
 
 /**
  * Every `.js` file a plugin ships, gzipped, in KB — entry included, lazy chunks included.
@@ -926,9 +937,10 @@ const LANG_CHUNK = /\.lang-[a-z]{2}-[\w-]+\.js$/;
  * `.map` files are deliberately excluded — sourcemaps ship to npm but are never fetched by
  * a running page, and the core half of this script tracks them under their own soft budget.
  *
- * ⚠️ **One language counts, the heaviest.** A plugin ships one `lang-<code>` chunk per language and
- * a page downloads one of them: adding the six up would weigh a page nobody loads. No language
- * escapes the budget for it — each of them weighs at most what is counted.
+ * ⚠️ **One language counts, the heaviest.** A plugin ships its texts in `lang-<code>` chunks and a
+ * page downloads those of one language: adding the six up would weigh a page nobody loads. No
+ * language escapes the budget for it — each of them weighs at most what is counted. Most plugins
+ * have one chunk per language, `guided-tour` has one per sub-tutorial: all of a language count.
  *
  * @param {string} distDir absolute path to the plugin's `dist/`
  * @returns {{ total: number, files: {name: string, gz: number}[] } | null} null if unbuilt
@@ -942,10 +954,14 @@ function pluginDistWeight(distDir) {
         .filter((f) => f.gz != null)
         .sort((a, b) => b.gz - a.gz);
     if (!files.length) return null;
-    // Sorted heaviest first: the first language met is the one that counts.
-    const heaviest = files.find((f) => LANG_CHUNK.test(f.name));
-    const counted = files.filter((f) => f === heaviest || !LANG_CHUNK.test(f.name));
-    return { total: counted.reduce((s, f) => s + f.gz, 0), files };
+    const languages = new Map();
+    let code = 0;
+    for (const { name, gz } of files) {
+        const language = LANG_CHUNK.exec(name)?.[1];
+        if (language) languages.set(language, (languages.get(language) ?? 0) + gz);
+        else code += gz;
+    }
+    return { total: code + Math.max(0, ...languages.values()), files };
 }
 
 /**

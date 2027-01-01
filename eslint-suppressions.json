@@ -1712,7 +1712,7 @@
     },
     "packages/plugins/table/src/export-menu.ts": {
         "@typescript-eslint/naming-convention": {
-            "count": 3
+            "count": 2
         }
     },
     "packages/plugins/table/src/export.ts": {

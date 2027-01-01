@@ -23,7 +23,9 @@ const MOST_PASSES = 3;
 
 for (const profile of deliverableProfiles()) {
     test(`« ${profile} » : zone active, chaque carte reste en place`, async ({ context, page }) => {
-        test.setTimeout(120_000);
+        // Each map is watched twice WATCHED_MS: the time allowed follows their number.
+        const { themes } = profileThemes(profile);
+        test.setTimeout(60_000 + themes.length * 4 * WATCHED_MS);
         await serveBasemapTilesLocally(context, profile);
         await armAppReadyWitness(page);
         await page.addInitScript((id) => {
@@ -43,7 +45,7 @@ for (const profile of deliverableProfiles()) {
         await expect(clear, "la zone n'est pas active").toBeVisible();
 
         const streams: string[] = [];
-        for (const { id } of profileThemes(profile).themes) {
+        for (const { id } of themes) {
             await pickTheme(page, id);
             await page.waitForTimeout(WATCHED_MS);
             await expect(clear, `« ${id} » : la zone n'est plus active`).toBeVisible();

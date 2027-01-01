@@ -56,3 +56,15 @@ export interface IElevationSource {
     /** Altitudes of the positions, or why there are none. */
     sample(positions: readonly Position[], signal: AbortSignal): Promise<ElevationOutcome>;
 }
+
+/** How a profile is asked for. */
+export interface ComputeOptions {
+    /** Gives up, requests included. */
+    readonly signal?: AbortSignal;
+    /**
+     * `true` to read the line from its end to its start, for a trail walked against its data.
+     *
+     * @since 2.1.0
+     */
+    readonly reverse?: boolean;
+}

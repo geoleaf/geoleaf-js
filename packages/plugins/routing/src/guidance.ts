@@ -25,6 +25,7 @@ interface GuidanceEntry {
         deps: {
             /** What the line is: a computed route, or a line of the map. Absent, a route. */
             kind?: "route" | "circuit";
+            elevationLine?: readonly (readonly [number, number, ...number[]])[];
             recompute(from: Position, remaining: readonly Waypoint[]): Promise<RouteOutcome>;
             decodeGeometry(geometry: string): readonly Position[];
         }

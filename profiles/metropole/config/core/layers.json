@@ -41,6 +41,11 @@
             "layerManagerId": "data-tourisme"
         },
         {
+            "id": "sentiers",
+            "configFile": "layers/sentiers/sentiers_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
             "id": "campings",
             "configFile": "layers/campings/campings_config.json",
             "layerManagerId": "data-tourisme"

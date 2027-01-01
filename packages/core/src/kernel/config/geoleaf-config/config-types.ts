@@ -657,6 +657,8 @@ export interface ProfileConfig {
     layers?: LayerConfig[] | string[];
     /** Path to a pre-bundled JSON file containing all profile resources (layers, styles, taxonomy, etc.). */
     bundleFile?: string;
+    /** The names of the objects of every map, written beside the bundle; read at the first search. */
+    searchIndexFile?: string;
     [key: string]: unknown;
 }
 

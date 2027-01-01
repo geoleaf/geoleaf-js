@@ -28,6 +28,9 @@ const langPrintIt: PrintLangDict = {
     // Printed on the sheet, not shown in the window.
     "print.legend.incomplete":
         "Legenda incompleta, voci senza spazio in questa pagina: {count}. Scegliere un formato più grande o nascondere dei livelli.",
+    "print.outage":
+        "{layer}: flusso in diretta interrotto, i dati stampati potrebbero non essere aggiornati.",
+    "print.outageSince": "Ultimi dati ricevuti: {time}.",
     "print.error.render": "Errore durante il rendering della mappa.",
     "print.error.pdfWriter":
         "Impossibile creare il PDF: il modulo che lo scrive non è su questo dispositivo. Riprovate con la rete oppure esportate in JPG.",

@@ -26,8 +26,8 @@ diverger de sa source.
 
 | Mesure | Valeur |
 | --- | --- |
-| Couches portant un bloc `attributes` | 111 |
-| Champs déclarés | 496 |
+| Couches portant un bloc `attributes` | 112 |
+| Champs déclarés | 510 |
 | Couches **non migrées** (bloc legacy restant) | 0 |
 | Couches sans aucune déclaration de lecture | 30 |
 
@@ -120,7 +120,8 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | _banc | sentiers | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | — |
 | _banc | sentiers | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
 | _banc | sentiers | `properties.nom ★` | Profil | `string` | `action` | `· P S` | rendered | — | — |
-| _banc | sentiers | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
+| _banc | sentiers | `properties.nom ★` | Suivre le tracé | `string` | `action` | `· · S` | rendered | — | — |
+| _banc | sentiers | `properties.nom ★` | GPX | `string` | `action` | `· · S` | rendered | — | — |
 | _banc | traces | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | requis |
 | _banc | traces | `properties.categorie` | Milieu | `string` | `badge` | `· P S` | rendered | — | oui |
 | _banc | traces | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | oui |
@@ -276,9 +277,12 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | guyane | routes | `properties.nature` | Nature | `string` | `text` | `· P S` | rendered | — | — |
 | guyane | routes | `properties.importance` | Importance (1 = la plus haute) | `string` | `text` | `· P S` | rendered | — | — |
 | guyane | sentiers | `properties.toponyme ★` | Sentier | `string` | `text` | `T P S` | rendered | title | — |
+| guyane | sentiers | `properties.longueur_km` | Longueur | `number` | `metric` | `· P S` | rendered | — | — |
+| guyane | sentiers | `properties.montee_m` | Montée | `number` | `metric` | `· P S` | rendered | — | — |
 | guyane | sentiers | `properties.toponyme ★` | Go | `string` | `action` | `· P S` | rendered | — | — |
 | guyane | sentiers | `properties.toponyme ★` | Profile | `string` | `action` | `· P S` | rendered | — | — |
-| guyane | sentiers | `properties.toponyme ★` | Start | `string` | `action` | `· · S` | rendered | — | — |
+| guyane | sentiers | `properties.toponyme ★` | Follow the trail | `string` | `action` | `· · S` | rendered | — | — |
+| guyane | sentiers | `properties.toponyme ★` | GPX | `string` | `action` | `· · S` | rendered | — | — |
 | guyane | sites | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | requis |
 | guyane | sites | `properties.categorie` | Catégorie | `string` | `text` | `· P S` | rendered | — | oui |
 | guyane | sites | `properties.nature` | Nature | `string` | `text` | `· P S` | rendered | — | oui |
@@ -349,6 +353,13 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | metropole | reseau_ferre | `properties.statut ★` | statut | `string` | `text` | `T P S` | rendered | title | — |
 | metropole | reseau_ferre | `properties.code_ligne` | Ligne | `string` | `text` | `· P S` | rendered | — | — |
 | metropole | reseau_ferre | `properties.code_ligne` | Profile | `string` | `action` | `· P S` | rendered | — | — |
+| metropole | sentiers | `properties.toponyme ★` | Sentier | `string` | `text` | `T P S` | rendered | title | — |
+| metropole | sentiers | `properties.longueur_km` | Longueur | `number` | `metric` | `· P S` | rendered | — | — |
+| metropole | sentiers | `properties.montee_m` | Montée | `number` | `metric` | `· P S` | rendered | — | — |
+| metropole | sentiers | `properties.toponyme ★` | Go | `string` | `action` | `· P S` | rendered | — | — |
+| metropole | sentiers | `properties.toponyme ★` | Profile | `string` | `action` | `· P S` | rendered | — | — |
+| metropole | sentiers | `properties.toponyme ★` | Follow the trail | `string` | `action` | `· · S` | rendered | — | — |
+| metropole | sentiers | `properties.toponyme ★` | GPX | `string` | `action` | `· · S` | rendered | — | — |
 | metropole | stations_hydro | `properties.libelle_station ★` | Station | `string` | `text` | `T P S` | rendered | title | — |
 | metropole | stations_hydro | `properties.cours_eau` | Cours d'eau | `string` | `text` | `· P S` | rendered | — | — |
 | metropole | stations_hydro | `properties.commune` | Commune | `string` | `text` | `· P S` | rendered | — | — |
@@ -513,9 +524,12 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | reunion | pluie_2025 | `properties.jours` | Jours mesurés | `number` | `number` | `· P S` | rendered | — | — |
 | reunion | pluie_2025 | `properties.ALTI` | Altitude (m) | `number` | `number` | `· P S` | rendered | — | — |
 | reunion | randonnees | `properties.toponyme ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| reunion | randonnees | `properties.longueur_km` | Longueur | `number` | `metric` | `· P S` | rendered | — | — |
+| reunion | randonnees | `properties.montee_m` | Montée | `number` | `metric` | `· P S` | rendered | — | — |
 | reunion | randonnees | `properties.toponyme ★` | Go | `string` | `action` | `· P S` | rendered | — | — |
 | reunion | randonnees | `properties.toponyme ★` | Profile | `string` | `action` | `· P S` | rendered | — | — |
-| reunion | randonnees | `properties.toponyme ★` | Start | `string` | `action` | `· · S` | rendered | — | — |
+| reunion | randonnees | `properties.toponyme ★` | Follow the trail | `string` | `action` | `· · S` | rendered | — | — |
+| reunion | randonnees | `properties.toponyme ★` | GPX | `string` | `action` | `· · S` | rendered | — | — |
 | reunion | reserves | `properties.toponyme ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | reunion | reserves | `properties.nature` | Nature | `string` | `text` | `· P S` | rendered | — | — |
 | reunion | reserves | `properties.nature_detaillee` | Précision | `string` | `text` | `· P S` | rendered | — | — |

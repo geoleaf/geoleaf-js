@@ -128,6 +128,8 @@ export interface ComposeOptions {
     subtitle?: string;
     /** Optional description shown in the footer area, after the basemap credit. */
     description: string;
+    /** Live layers that stopped, one sentence each, above the credits of the footer. */
+    notices?: readonly string[];
     /** Locked scale denominator (e.g. 10000 for 1:10 000). */
     scaleDenominator: number;
     /** Print DPI (e.g. 300). */
@@ -269,7 +271,7 @@ export async function createComposedCanvas(
     // --- Footer zone ---
     if (zones.footer.height > 0) {
         const { drawFooter } = await _loadMapOverlays();
-        drawFooter(ctx, _rectMmToPx(zones.footer, dpi), opts.description, dpi);
+        drawFooter(ctx, _rectMmToPx(zones.footer, dpi), opts, dpi);
     }
 
     // --- Annotations overlay (measure plugin DOM overlays, repainted at print DPI) ---

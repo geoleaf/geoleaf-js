@@ -27,7 +27,7 @@ import { GeoJSONShared } from "./shared.js";
 import { readFeaturePropId } from "./geojson-filter.js";
 import { geometryBounds, representativePoint } from "../../utils/geo/geometry-bounds.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
-import type { LayerFocusOptions } from "../../contracts/layer-data.contract.js";
+import type { FeatureMatch, LayerFocusOptions } from "../../contracts/layer-data.contract.js";
 
 /** Zoom a point is shown at when the caller names none — close enough to tell neighbours apart. */
 const DEFAULT_FOCUS_ZOOM = 17;
@@ -37,6 +37,25 @@ const FIT_PADDING = { x: 40, y: 40 };
 
 /** The feature each map adapter currently shows selected. */
 const _selection = new WeakMap<object, { layerId: string; id: string | number }>();
+
+/**
+ * Brings a place into view: fitted when it has bounds, flown to otherwise.
+ *
+ * @param place - A position, and its bounds when it is not a point.
+ * @param opts - `zoom` for a point.
+ * @returns `false` when there is no map.
+ */
+export function framePlace(
+    place: Pick<FeatureMatch, "lat" | "lng" | "bounds">,
+    opts: LayerFocusOptions = {}
+): boolean {
+    const adapter = GeoJSONShared.state.adapter;
+    if (!adapter) return false;
+    const { lat, lng, bounds } = place;
+    if (bounds) adapter.fitBounds(bounds, { padding: FIT_PADDING, animate: true });
+    else adapter.flyTo({ lat, lng }, opts.zoom ?? DEFAULT_FOCUS_ZOOM);
+    return true;
+}
 
 /**
  * Frames and selects a feature already found in `layerId`'s store.
@@ -56,20 +75,29 @@ export function focusFeature(
     if (!adapter || !at) return false;
 
     const box = feature.geometry?.type === "Point" ? null : geometryBounds(feature.geometry);
-    if (box && (box.north !== box.south || box.east !== box.west)) {
-        adapter.fitBounds(box, { padding: FIT_PADDING, animate: true });
-    } else {
-        adapter.flyTo(at, opts.zoom ?? DEFAULT_FOCUS_ZOOM);
-    }
+    const isSpread = box && (box.north !== box.south || box.east !== box.west);
+    framePlace({ ...at, ...(isSpread && { bounds: box }) }, opts);
 
+    selectFeature(layerId, feature);
+    return true;
+}
+
+/**
+ * Selects a feature without moving the map, and lets go of the one selected before.
+ *
+ * @param layerId - The feature's layer.
+ * @param feature - The stored feature; one without an id only clears the previous selection.
+ */
+export function selectFeature(layerId: string, feature: GeoJSONFeature): void {
+    const adapter = GeoJSONShared.state.adapter;
+    if (!adapter) return;
     const previous = _selection.get(adapter);
     if (previous) adapter.setFeatureState?.(previous.layerId, previous.id, { selected: false });
     const id = readFeaturePropId(feature);
     if (id === null) {
         _selection.delete(adapter);
-        return true;
+        return;
     }
     adapter.setFeatureState?.(layerId, id, { selected: true });
     _selection.set(adapter, { layerId, id });
-    return true;
 }

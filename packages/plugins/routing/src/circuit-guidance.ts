@@ -50,6 +50,7 @@ export async function startCircuit(target: CircuitTarget): Promise<void> {
     if (!nav) return refuse("noGuidance");
     nav.start(circuit.route, circuit.line, {
         kind: "circuit",
+        elevationLine: circuit.elevationLine,
         // Guidance asks for nothing on a circuit. A version that does not know the kind would, and
         // gets a refusal rather than an engine: the way back is the circuit, not another route.
         recompute: () => Promise.resolve({ ok: false, reason: "refused" }),

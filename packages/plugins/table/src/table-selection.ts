@@ -20,6 +20,7 @@ import {
 import { downloadFeatures, type ExportFormat, type ExportOptions } from "./export.js";
 import { getAllLayerFeatures } from "./table-layer.js";
 import { TableRenderer as _TableRenderer } from "./renderer.js";
+import * as viewModel from "./view-model.js";
 import { eachPosition } from "./table-highlight.js";
 import type { TableConfig, TableFeature } from "./types.js";
 
@@ -110,11 +111,17 @@ export function zoomToSelection(): void {
     }
 }
 
+/** The titles of the columns, those the table shows unless told otherwise. */
+function _headers(...from: (ExportOptions | TableConfig | undefined)[]): "labels" | "fields" {
+    return from.find((one) => one?.exportHeaders)?.exportHeaders ?? "labels";
+}
+
 function _resolveOptions(options?: ExportOptions): ExportOptions {
     const cfg: TableConfig = tableState._config ?? {};
     const csvSeparator = options?.csvSeparator ?? cfg.csvSeparator;
     const csvIncludeGeometry = options?.csvIncludeGeometry ?? cfg.csvIncludeGeometry;
     return {
+        exportHeaders: _headers(options, cfg),
         ...(csvSeparator !== undefined && { csvSeparator }),
         ...(csvIncludeGeometry !== undefined && { csvIncludeGeometry }),
     };
@@ -159,6 +166,43 @@ export function exportSelection(format: ExportFormat = "geojson", options?: Expo
         selectedIds: Array.from(tableState._selectedIds),
         rows: selectedFeatures,
     });
+}
+
+/** How many rows {@link exportRows} would write, and whether they are the ticked ones. */
+export function rowsToExport(): { count: number; isSelection: boolean } {
+    const isSelection = tableState._selectedIds.size > 0;
+    const count = isSelection
+        ? getSelectedEntries().features.length
+        : viewModel.visibleIds().length;
+    return { count, isSelection };
+}
+
+/**
+ * Exports what the table shows in the given format (default: geojson): the ticked rows when there
+ * are any, else every displayed row — what the filters and the search keep, in the order on screen.
+ */
+export function exportRows(format: ExportFormat = "geojson", options?: ExportOptions): void {
+    if (tableState._selectedIds.size > 0) {
+        exportSelection(format, options);
+        return;
+    }
+    const rows = viewModel.visibleRows();
+    if (rows.length === 0) {
+        _sayNothingToExport();
+        return;
+    }
+    const layerId = tableState._currentLayerId ?? "";
+    downloadFeatures(
+        rows.map((row) => row.feature),
+        format,
+        layerId,
+        "rows",
+        _resolveOptions(options),
+        rows.map((row) => row.id)
+    ).catch((e: unknown) => {
+        Log.error("[Table] Error during export:", e);
+    });
+    fireEvent("geoleaf:table:exportRows", { layerId, format, count: rows.length });
 }
 
 /** Exports all features of the current layer in the given format (default: geojson). */

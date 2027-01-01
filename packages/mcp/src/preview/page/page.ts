@@ -619,6 +619,19 @@ function sayLeaving(): void {
     }).catch(() => undefined);
 }
 
+/**
+ * Answers « no » to the question the guided tour asks at a first visit: every opening of the
+ * preview is one, and the question would stand over the map in every capture. The tour stays in
+ * the settings of a profile whose menu lists it.
+ */
+function declineTour(): void {
+    try {
+        localStorage.setItem("gl-guided-tour", JSON.stringify({ hasAnswered: true, seen: [] }));
+    } catch {
+        // No storage: the question shows, and « later » closes it.
+    }
+}
+
 async function main(): Promise<void> {
     const isOpened = await openSession();
     if (isOpened !== true) {
@@ -641,6 +654,7 @@ async function main(): Promise<void> {
     await import(CORE_URL);
     const gl = window.GeoLeaf;
     if (gl === undefined) return;
+    declineTour();
     watchEvents();
     if (shown === "none") banner(WORDS.waiting);
     else void boot(gl, shown, engine);

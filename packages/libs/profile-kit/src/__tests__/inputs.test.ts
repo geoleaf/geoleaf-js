@@ -188,6 +188,16 @@ describe("fieldSuggestions and layerFieldNames", () => {
         expect(fieldSuggestions("ui.theme", ["nom"])).toBeNull();
     });
 
+    it("offers the plugins' actions to a card's button, whatever the data", () => {
+        const offered = fieldSuggestions("attributes.fields[].options.actionId", []);
+        expect(offered).toEqual([
+            "elevation-profile.open",
+            "routing.destination",
+            "routing.circuit",
+            "routing.gpx",
+        ]);
+    });
+
     it("reads the names the inspector kept for the layer of a file", () => {
         const asset: DataAsset = {
             path: "layers/sites/data/sites.geojson",

@@ -156,14 +156,17 @@ describe("bandeau de synchronisation", () => {
         expect(spoken()).toEqual([]);
         Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
         await repaint();
-        await vi.waitFor(() => expect(spoken().at(-1)).toBe("Hors ligne, Rien en attente"));
+        await vi.waitFor(() => expect(spoken().at(-1)).toBe("Sans réseau, Rien en attente"));
         const count = spoken().length;
         await repaint();
         expect(spoken()).toHaveLength(count);
         Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
         await repaint();
         expect(shown()).toBe(false);
-        await vi.waitFor(() => expect(spoken().at(-1)).toBe("En ligne, Rien en attente"), 4000);
+        await vi.waitFor(
+            () => expect(spoken().at(-1)).toBe("Réseau disponible, Rien en attente"),
+            4000
+        );
     });
 
     // 🛑 In flow, the strip pushed the map down by its height when it appeared (21 to 27 px
@@ -276,7 +279,7 @@ describe("bandeau de synchronisation", () => {
         await repaint();
 
         expect(banner()!.dataset["network"]).toBe("offline");
-        expect(text("net")).toBe("Hors ligne");
+        expect(text("net")).toBe("Sans réseau");
         // A button that does nothing when pressed teaches the user to stop pressing it.
         expect(action()!.disabled).toBe(true);
     });
@@ -620,6 +623,15 @@ describe("bandeau de synchronisation", () => {
             await repaint();
             expect(shown()).toBe(true);
             expect(text("kept")).toBe("2 gardées sur cet appareil");
+        });
+
+        test("🛑 elle l'est dès l'enregistrement, avant qu'une passe ne la mette de côté", async () => {
+            setLayer({});
+            entries = [{ state: "pending", layerId: "carnet" }];
+            mountSyncBanner();
+            await repaint();
+            expect(text("pending")).toBe("Rien en attente");
+            expect(text("kept")).toBe("1 gardée sur cet appareil");
         });
 
         test.each([

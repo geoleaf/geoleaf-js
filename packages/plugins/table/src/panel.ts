@@ -10,7 +10,7 @@
  * Builds the panel of the table, which the interface lays at the bottom.
  */
 
-import { Log, parkElements, tLabel as getLabel } from "@geoleaf/host-runtime";
+import { getActiveLang, Log, parkElements, tLabel as getLabel } from "@geoleaf/host-runtime";
 import { _g } from "./table-state.js";
 import { events as _events } from "./utils/events.js";
 import { TableContract } from "./table-seam.js";
@@ -77,6 +77,13 @@ _TablePanel.create = function (_map: TableMap, config: TableConfig) {
     return container;
 };
 
+/** What « Export » is about to write: the ticked rows, else the displayed ones. */
+function describeRows(): string {
+    const { count, isSelection } = TableContract.rowsToExport();
+    const key = `ui.table.${isSelection ? "exportTicked" : "exportShown"}${count === 1 ? "_one" : ""}`;
+    return getLabel(key).replace("{n}", count.toLocaleString(getActiveLang()));
+}
+
 /**
  * Creates the table toolbar — layer selector plus the row of table actions.
  *
@@ -124,8 +131,8 @@ function createToolbar(config: TableConfig) {
                 getLabel("ui.table.exportSelection"),
                 "export",
                 formats,
-                (fmt) => TableContract.exportSelection(fmt),
-                true,
+                (fmt) => TableContract.exportRows(fmt),
+                describeRows,
                 _TablePanel._eventCleanups
             )
         );
@@ -135,7 +142,7 @@ function createToolbar(config: TableConfig) {
                 "export-layer",
                 formats,
                 (fmt) => TableContract.exportLayerAll(fmt),
-                false,
+                null,
                 _TablePanel._eventCleanups
             )
         );
@@ -365,7 +372,6 @@ _TablePanel.updateToolbarButtons = function (selectedCount: number) {
 
     const zoomBtn = document.querySelector<HTMLButtonElement>("[data-table-btn='zoom']");
     const highlightBtn = document.querySelector<HTMLButtonElement>("[data-table-btn='highlight']");
-    const exportBtn = document.querySelector<HTMLButtonElement>("[data-table-btn='export']");
 
     if (zoomBtn) zoomBtn.disabled = !hasSelection;
     if (highlightBtn) {
@@ -374,12 +380,6 @@ _TablePanel.updateToolbarButtons = function (selectedCount: number) {
         if (!hasSelection && highlightBtn.classList.contains("gl-is-active")) {
             highlightBtn.classList.remove("gl-is-active");
             TableContract.highlightSelection(false);
-        }
-    }
-    if (exportBtn) {
-        exportBtn.disabled = !hasSelection;
-        if (!hasSelection) {
-            exportBtn.closest(".gl-table-export-group")?.classList.remove("gl-is-open");
         }
     }
 };

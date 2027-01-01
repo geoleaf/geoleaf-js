@@ -9,6 +9,7 @@
     "geometry": "polyline",
     "geometryType": "polyline",
     "interactiveShape": true,
+    "searchable": { "fields": ["properties.nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",
@@ -108,12 +109,27 @@
             },
             {
                 "field": "properties.nom",
-                "label": "Commencer",
+                "label": "Suivre le tracé",
                 "primitive": "string",
                 "widget": "action",
                 "options": {
                     "actionId": "routing.circuit",
                     "labelKey": "routing.action.circuit",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "GPX",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.gpx",
+                    "labelKey": "routing.action.gpx",
                     "requiresPlugin": "routing",
                     "payloadFields": ["nom"]
                 },

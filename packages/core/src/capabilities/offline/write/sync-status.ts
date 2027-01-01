@@ -88,6 +88,12 @@ function _tally(entries: readonly QueueRow[], now: number) {
         // own profile, and counting it would show a debt no pass of this page will pay.
         if (!belongsToActiveProfile(entry)) continue;
         if (OWED.has(entry.state)) {
+            // Said kept at once: counted as owed until a pass sets it aside, it read
+            // « 1 pending », then « nothing pending », with nothing sent in between.
+            if (_hasNoServer(entry.layerId)) {
+                tally.kept += 1;
+                continue;
+            }
             tally.owed += 1;
             if (entry.state === "failed" && typeof entry.quarantineStatus === "number") {
                 tally.refused += 1;

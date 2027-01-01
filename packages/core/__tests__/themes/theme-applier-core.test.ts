@@ -113,13 +113,13 @@ describe("theme-applier/core", () => {
             recordLayerLoad("lost", "Lost", false);
             const theme = { id: "t", layers: [{ id: "kept" }, { id: "lost" }] };
             await ThemeApplierCore.applyTheme(theme);
-            await ThemeApplierCore.applyTheme(theme);
+            await ThemeApplierCore.applyTheme(theme, { quiet: true });
             document.removeEventListener("geoleaf:theme:applied", listen);
             recordLayerLoad("lost", "Lost", true);
             expect(notify).toHaveBeenCalledTimes(1);
             expect(applied.mock.calls.map(([detail]) => detail)).toMatchObject([
-                { layerCount: 1, failuresSaid: true },
-                { layerCount: 1, failuresSaid: false },
+                { layerCount: 1, failuresSaid: true, quiet: false },
+                { layerCount: 1, failuresSaid: false, quiet: true },
             ]);
         });
     });

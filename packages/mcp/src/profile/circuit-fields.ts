@@ -5,7 +5,7 @@
  */
 
 /**
- * The card of a circuit — a line the user follows — shows its name, a few facts, and up to two
+ * The card of a circuit — a line the user follows — shows its name, a few facts, and up to three
  * buttons. A button is a field like another: its widget is `action`, and the plugin that answers
  * is found by the action's identifier, so a misspelled one draws a button that does nothing. They
  * are written here from a closed list, never from a name the client gives.
@@ -26,7 +26,7 @@ import {
 } from "./attribute-fields.js";
 
 /** What a circuit's card can offer. */
-export type CircuitAction = "profile" | "follow";
+export type CircuitAction = "profile" | "follow" | "export";
 
 /** One fact of the card. */
 interface CircuitDetail {
@@ -44,7 +44,8 @@ interface Button {
     readonly surfaces: readonly string[];
 }
 
-/** The buttons, in the order the card shows them. Following starts from the side panel only. */
+/** The buttons, in the order the card shows them. Only the profile is in the popup: three
+ *  buttons would hide the facts. */
 const BUTTONS: Readonly<Record<CircuitAction, Button>> = {
     profile: {
         actionId: "elevation-profile.open",
@@ -56,13 +57,20 @@ const BUTTONS: Readonly<Record<CircuitAction, Button>> = {
     follow: {
         actionId: "routing.circuit",
         plugin: "routing",
-        label: "Start",
+        label: "Follow the trail",
         labelKey: "routing.action.circuit",
+        surfaces: ["sidepanel"],
+    },
+    export: {
+        actionId: "routing.gpx",
+        plugin: "routing",
+        label: "GPX",
+        labelKey: "routing.action.gpx",
         surfaces: ["sidepanel"],
     },
 };
 
-const ORDER: readonly CircuitAction[] = ["profile", "follow"];
+const ORDER: readonly CircuitAction[] = ["profile", "follow", "export"];
 
 /** What the buttons of the actions asked for read, in English. */
 export const buttonLabels = (actions: readonly CircuitAction[]): string[] =>

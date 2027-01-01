@@ -20,7 +20,7 @@
 
 import { getFilterConfig } from "./config.js";
 import { renderFilterPanel, updateFilterPanel } from "./panel/render.js";
-import { applyFilterFromPanel } from "./apply.js";
+import { applyFilterFromPanel, FILTER_PANE_ID, sayActiveFilters } from "./apply.js";
 import { resetFilterControls, writePanelControls } from "./panel/write.js";
 import { readActiveFilter, shownFieldIds } from "./panel/state.js";
 import { forgetPending, keepPending, pendingState, readWholeFilter } from "./pending-state.js";
@@ -35,9 +35,6 @@ import { whenAppReady } from "../../kernel/shared/index.js";
 
 /** The quiet moment after the last touch of a control, before the filter applies. */
 const DEBOUNCE_MS = 300;
-
-/** The interface's id of the pane that holds the panel. */
-const PANE_ID = "filters";
 
 let _started = false;
 let _panel: HTMLElement | null = null;
@@ -148,7 +145,7 @@ function _wireProximity(panel: HTMLElement, config: FilterConfig): void {
     const onClosed = (event: Event): void => {
         const detail: unknown = event instanceof CustomEvent ? event.detail : null;
         if (typeof detail !== "object" || detail === null || !("tabId" in detail)) return;
-        if (detail.tabId === PANE_ID) control.disarm();
+        if (detail.tabId === FILTER_PANE_ID) control.disarm();
     };
     document.addEventListener("geoleaf:filters:applied", control.redraw);
     document.addEventListener("geoleaf:panel:opened", control.redraw);
@@ -177,6 +174,7 @@ export const FilterLifecycle = {
             _cleanups.forEach((fn) => fn());
             _cleanups = [];
             forgetPending();
+            sayActiveFilters(0);
             _panel?.remove();
             _panel = null;
             if (typeof document !== "undefined") {

@@ -39,6 +39,7 @@ import type { GeoJSONFeature } from "./geojson-types.js";
 import { readFeaturePropId } from "./geojson-filter.js";
 import { searchLayers } from "./layer-search.js";
 import { focusFeature } from "./layer-focus.js";
+import { revealMatch, searchEveryMap } from "./map-search.js";
 import { joinOnWrite } from "./layers-join.js";
 import { restyleLayer } from "./layer-restyle.js";
 import { readThroughDeclaredSeam, type DeclaredReadOptions } from "./declared-layer-seam.js";
@@ -514,6 +515,10 @@ export function buildLayersPublicApi(): LayerDataApi {
         },
 
         search: searchLayers,
+
+        searchAll: searchEveryMap,
+
+        reveal: revealMatch,
 
         focus(layerId: string, id: string | number, opts?: LayerFocusOptions): boolean {
             const found = rawFeatures(layerId).find((f) => matchId(f, id));

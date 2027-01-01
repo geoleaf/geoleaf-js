@@ -4,6 +4,7 @@
 
 import { vi, describe, it, expect, beforeEach, afterEach, beforeAll } from "vitest";
 import type { Mock } from "vitest";
+import { clearPanelPanes, registerPaneHost } from "../../../src/kernel/ui/panel-panes.js";
 import type * as PublicApi from "../../../src/capabilities/legend/public-api.js";
 
 type FakeConfig = { get: Mock; getActiveProfile?: Mock; getAll: Mock };
@@ -222,6 +223,7 @@ describe("Legend API (modules/legend/legend-api)", () => {
             const controlInstance = {
                 _container: document.createElement("div"),
                 hide: vi.fn(),
+                show: vi.fn(),
                 updateMultiLayerContent: vi.fn(),
             };
             mockControlCreate.mockReturnValue(controlInstance);
@@ -244,8 +246,23 @@ describe("Legend API (modules/legend/legend-api)", () => {
                 },
             });
             await new Promise((r) => setTimeout(r, 200));
+            const closed = vi.fn();
+            registerPaneHost({
+                id: "test",
+                isActive: () => true,
+                open: () => true,
+                close: closed,
+            });
             LegendAPI.hideLegend();
             expect(controlInstance.hide).toHaveBeenCalled();
+            // An open panel would stay there, empty.
+            expect(closed).toHaveBeenCalledWith("legend");
+            clearPanelPanes();
+            // Opened again by its button, the legend is what it must show.
+            document.dispatchEvent(
+                new CustomEvent("geoleaf:panel:opened", { detail: { tabId: "legend" } })
+            );
+            expect(controlInstance.show).toHaveBeenCalledOnce();
         });
     });
 

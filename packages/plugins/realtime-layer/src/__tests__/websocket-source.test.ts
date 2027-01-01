@@ -78,11 +78,13 @@ describe("WebSocketSource", () => {
             const Ws = { subscribe: vi.fn(() => vi.fn()), state };
             (globalThis as GLGlobal).GeoLeaf = { Ws };
             const outage = vi.fn();
+            const recovery = vi.fn();
             const src = new WebSocketSource("vehicles");
             src.onData(vi.fn());
             src.onOutage(outage);
+            src.onRecovery(recovery);
             src.start();
-            return { src, outage };
+            return { src, outage, recovery };
         }
 
         it("a connection cut and found again says nothing", () => {
@@ -92,6 +94,37 @@ describe("WebSocketSource", () => {
             says("reconnecting", { attempt: 1, nextDelayMs: 1000 });
             expect(outage).not.toHaveBeenCalled();
             src.stop();
+        });
+
+        it("🛑 says a first reconnection that stays without an answer, and not one that succeeds", () => {
+            vi.useFakeTimers();
+            const { src, outage } = channel();
+            says("reconnecting", { attempt: 1 });
+            vi.advanceTimersByTime(2_000);
+            says("connected");
+            vi.advanceTimersByTime(10_000);
+            expect(outage).not.toHaveBeenCalled();
+            says("reconnecting", { attempt: 1 });
+            vi.advanceTimersByTime(3_000);
+            expect(outage).toHaveBeenCalledTimes(1);
+            says("connected");
+            says("reconnecting", { attempt: 1 });
+            src.stop();
+            vi.advanceTimersByTime(10_000);
+            expect(outage).toHaveBeenCalledTimes(1);
+            vi.useRealTimers();
+        });
+
+        it("🛑 says an outage is over when the connection is back, or the layer stopped", () => {
+            const { src, recovery } = channel();
+            says("connected");
+            expect(recovery).not.toHaveBeenCalled();
+            says("failed");
+            says("connected");
+            expect(recovery).toHaveBeenCalledTimes(1);
+            says("failed");
+            src.stop();
+            expect(recovery).toHaveBeenCalledTimes(2);
         });
 
         it("🛑 is reported once per outage, when a reconnection fails", () => {
@@ -105,6 +138,18 @@ describe("WebSocketSource", () => {
             src.stop();
             says("failed");
             expect(outage).toHaveBeenCalledTimes(2);
+        });
+
+        it("🛑 is reported when the server refuses this channel, and no other", () => {
+            const { src, outage } = channel();
+            says("channel-refused", { channel: "boats" });
+            expect(outage).not.toHaveBeenCalled();
+            says("channel-refused", { channel: "vehicles" });
+            says("channel-refused", { channel: "vehicles" });
+            expect(outage).toHaveBeenCalledTimes(1);
+            src.stop();
+            says("channel-refused", { channel: "vehicles" });
+            expect(outage).toHaveBeenCalledTimes(1);
         });
 
         it("🛑 is reported for a layer opened after the attempts were over", () => {

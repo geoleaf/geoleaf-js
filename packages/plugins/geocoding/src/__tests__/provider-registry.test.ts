@@ -91,6 +91,15 @@ describe("registration", () => {
 });
 
 describe("the `layers` provider — what the map holds", () => {
+    it("asks every map of the profile when the core can, and the map shown otherwise", async () => {
+        const elsewhere = { ...LOCAL_HIT, themeId: "travel", detail: "Assets · Voyager" };
+        _g.GeoLeaf.Layers.searchAll = vi.fn(async () => [elsewhere]);
+        const results = await createProvider({ provider: "layers" }).search("PT-4472", 5);
+        expect(_g.GeoLeaf.Layers.searchAll).toHaveBeenCalledWith("PT-4472", { limit: 5 });
+        expect(_g.GeoLeaf.Layers.search).not.toHaveBeenCalled();
+        expect(results).toEqual([expect.objectContaining(elsewhere)]);
+    });
+
     it("answers from GeoLeaf.Layers.search, with the feature's identity kept", async () => {
         const results = await createProvider({ provider: "layers" }).search("PT-4472", 5);
         expect(_g.GeoLeaf.Layers.search).toHaveBeenCalledWith("PT-4472", { limit: 5 });

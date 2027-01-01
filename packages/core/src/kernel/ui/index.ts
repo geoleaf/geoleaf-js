@@ -29,5 +29,5 @@ export {
     type ToolOption,
     type ToolOptionsZone,
 } from "./map-tools.js";
-export { closePane, openPane, registerPanelPane } from "./panel-panes.js";
+export { closePane, openPane, registerPanelPane, setPaneCount } from "./panel-panes.js";
 export { setShellPaneSize } from "./shell/shell.js";

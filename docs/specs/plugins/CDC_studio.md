@@ -4,14 +4,18 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: e9183bc24
+date: 1er janvier 2027
 ---
 
 # studio — l'éditeur de profil dans l'application
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e9183bc24).** `searchIndexFile` rejoint les clés que le studio tient lui-même. Relu : ce paragraphe. Le reste est inchangé.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (08dfcbb0b).** Version 2.0.4 : le réglage `actionId` d'un bouton suggère les actions des greffons. Aucun autre changement. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 2.0.3 : descripteur embarqué régénéré. Le code du studio ne change pas.
 
@@ -245,7 +249,7 @@ chacune pour quelle sorte d'image elles valent, sans une liste écrite à la mai
   (`attributes.fields[].options`, `edit.options`) sont avancées.
 - **Le repli JSON** sert ce qu'aucun formulaire ne décrit (une clé polymorphe, un objet ouvert) ;
   le texte est assaini à la lecture, comme un brouillon relu.
-- **Ce que le studio tient lui-même** — la liste `Files.*` et `bundleFile` de `profile.json` — est
+- **Ce que le studio tient lui-même** — la liste `Files.*`, `bundleFile` et `searchIndexFile` de `profile.json` — est
   montré en lecture seule.
 - **Trouver une clé** : une recherche sur la clé et l'aide, « modifiés seulement », et deux
   familles masquées tant qu'on ne les demande pas, les clés avancées et les clés déconseillées —

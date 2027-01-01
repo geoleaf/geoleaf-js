@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "prise-en-main-s3-core",
+    "scope": ["packages/core/src/kernel/ui/shell/reveal-function.ts"],
+    "verdicts": {
+        "packages/core/src/kernel/ui/shell/reveal-function.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Liste des fonctions dessinées et mise à l'écran d'un bouton rangé, puis remise en état",
+            "confidence": "haute",
+            "rationale": "ajout public au core demandé par la visite guidée, sans la nommer"
+        }
+    }
+}

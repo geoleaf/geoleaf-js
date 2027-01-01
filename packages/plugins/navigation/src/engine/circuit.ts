@@ -36,6 +36,9 @@ const GAP_WEIGHT = 0.1;
  */
 const AGAINST_WEIGHT = 20;
 
+/** Setting foot on a circuit this near one of its ends is setting off from there. METRES. */
+const TRAILHEAD_METRES = 200;
+
 /** A place of the line, and which way the line runs there. */
 interface Foot extends SnapResult {
     /** East and north components of the segment, in one unit. */
@@ -86,6 +89,8 @@ export class CircuitTracker {
     #reached = 0;
     /** Seen on the circuit, short of its end: from then on, the end is an arrival. */
     #underWay = false;
+    /** Seen on the circuit, wherever: which way it is walked is settled, once and for all. */
+    #hasSetOff = false;
     /** Where the direction of travel was last read. */
     #mark: Position | null = null;
     /** The direction of travel, or `null` before the walker has covered any ground. */
@@ -121,6 +126,31 @@ export class CircuitTracker {
             if (weight < lightest) [best, lightest] = [foot, weight];
         }
         return best ?? snapToTrack(this.#track, fix, anchor, elapsedSeconds);
+    }
+
+    /**
+     * Whether the walker sets off from the far end of the line: it is then walked the other way.
+     *
+     * A trail is drawn one way in its data and walked either way — from the summit down, for one
+     * climbed from the valley. Asked once, when the walker first sets foot on the line. Near its
+     * end only: joined midway, nothing says which way they mean to go. On a loop the two ends are
+     * one place, and the way of the data is kept.
+     *
+     * @param fix Where the walker is.
+     * @returns `true` once at most, and only at the far end.
+     */
+    setsOffFromTheEnd(fix: Position): boolean {
+        const { line } = this.#track;
+        const first = line[0];
+        const last = line[line.length - 1];
+        if (this.#hasSetOff || !first || !last) return false;
+        const snapped = snapToTrack(this.#track, fix, null, null);
+        if (!snapped || snapped.distanceToLine > this.#onLineMetres) return false;
+        this.#hasSetOff = true;
+        return (
+            haversine(fix, last) <= TRAILHEAD_METRES &&
+            haversine(first, last) > 2 * TRAILHEAD_METRES
+        );
     }
 
     /**

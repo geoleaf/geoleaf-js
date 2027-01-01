@@ -17,6 +17,7 @@ import { asObject } from "../../utils/general/type-guards.js";
 import { layerDataPath } from "../../utils/general/layer-data-path.js";
 import { recordProfileFailure } from "./profile-load-report.js";
 import { confineProfileFiles, isConfinedProfilePath } from "./profile-authority.js";
+import { setSearchIndexSource } from "./search-index-source.js";
 import {
     validateFiles as _validateFiles,
     validateBasemaps as _validateBasemaps,
@@ -192,8 +193,12 @@ const ProfileLoader = {
         // Every path the profile declares is bounded to its own directory before anything is
         // requested: the two load paths below read `Files` and `bundleFile` from this copy.
         profile = confineProfileFiles(profile);
+        const { bundleFile, searchIndexFile: index } = profile as ProfileWithFiles & {
+            bundleFile?: string;
+            searchIndexFile?: string;
+        };
+        setSearchIndexSource(index ? `${baseUrl}/${index}?t=${timestamp}` : null, fetchOptions);
         // If a pre-built bundle is declared, use it instead of the request cascade
-        const bundleFile = (profile as ProfileWithFiles & { bundleFile?: string }).bundleFile;
         if (bundleFile && skipBundle) {
             Log.info(`[ProfileLoader] ${profileId} — debug mode, bundle ignored (cascade)`);
         }

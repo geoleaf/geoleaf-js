@@ -21,30 +21,11 @@
  * It is not a general-purpose xlsx library and must not grow into one.
  */
 
+import { escapeXml } from "@geoleaf/host-runtime";
+
 const encoder = new TextEncoder();
 
 // ── XML helpers ─────────────────────────────────────────────────
-
-/**
- * Escapes markup-significant characters and drops code points that are illegal
- * in XML 1.0 (C0 control chars except tab/newline/carriage-return), so a stray
- * control byte in a POI property never corrupts the produced document. A char
- * loop is used rather than a control-char regex to keep the source ASCII-safe.
- */
-function escapeXml(value: string): string {
-    let out = "";
-    for (let i = 0; i < value.length; i++) {
-        const code = value.charCodeAt(i);
-        if (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) continue;
-        const ch = value[i];
-        if (ch === "&") out += "&amp;";
-        else if (ch === "<") out += "&lt;";
-        else if (ch === ">") out += "&gt;";
-        else if (ch === '"') out += "&quot;";
-        else out += ch;
-    }
-    return out;
-}
 
 /** Converts a 0-based column index to its spreadsheet letter (0→A, 26→AA). */
 function columnLetter(index: number): string {

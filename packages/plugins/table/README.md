@@ -82,18 +82,19 @@ open nothing and leave a warning in the log.
 
 ## Configuration (`modules.table.*`)
 
-| Key                  | Type         | Default                                     | Description                                                                                            |
-| -------------------- | ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `enabled`            | `boolean`    | `true`                                      | `false` switches the table off: no menu function, no panel.                                            |
-| `showButton`         | `boolean`    | `true`                                      | Offers the table in the menu (read by the core registry).                                              |
-| `defaultVisible`     | `boolean`    | `false`                                     | Opens the panel at boot.                                                                               |
-| `pageSize`           | `number`     | —                                           | **Deprecated, inert.** No default, no read site.                                                       |
-| `maxRowsPerLayer`    | `number`     | `30000`                                     | Caps the rows kept per layer. The cut warns the user, once per layer and per session. `0` means zero.  |
-| `enableExportButton` | `boolean`    | `true`                                      | Shows the export buttons.                                                                              |
-| `exportFormats`      | `string[]`   | `["geojson", "csv", "kml", "gpx", "excel"]` | Export buttons offered, in this order (`panel.ts`).                                                    |
-| `csvSeparator`       | `"," \| ";"` | `","`                                       | Column separator of the CSV export. `";"` suits spreadsheet locales that read `,` as the decimal mark. |
-| `csvIncludeGeometry` | `boolean`    | `false`                                     | Adds a `__geometry` column to the CSV export.                                                          |
-| `virtualScrolling`   | `boolean`    | —                                           | **Deprecated, inert.** Virtualisation is decided by a row-count threshold, never by this key.          |
+| Key                  | Type                   | Default                                     | Description                                                                                            |
+| -------------------- | ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `enabled`            | `boolean`              | `true`                                      | `false` switches the table off: no menu function, no panel.                                            |
+| `showButton`         | `boolean`              | `true`                                      | Offers the table in the menu (read by the core registry).                                              |
+| `defaultVisible`     | `boolean`              | `false`                                     | Opens the panel at boot.                                                                               |
+| `pageSize`           | `number`               | —                                           | **Deprecated, inert.** No default, no read site.                                                       |
+| `maxRowsPerLayer`    | `number`               | `30000`                                     | Caps the rows kept per layer. The cut warns the user, once per layer and per session. `0` means zero.  |
+| `enableExportButton` | `boolean`              | `true`                                      | Shows the export buttons.                                                                              |
+| `exportFormats`      | `string[]`             | `["geojson", "csv", "kml", "gpx", "excel"]` | Export buttons offered, in this order (`panel.ts`).                                                    |
+| `csvSeparator`       | `"," \| ";"`           | `","`                                       | Column separator of the CSV export. `";"` suits spreadsheet locales that read `,` as the decimal mark. |
+| `csvIncludeGeometry` | `boolean`              | `false`                                     | Adds a `__geometry` column to the CSV export.                                                          |
+| `exportHeaders`      | `"labels" \| "fields"` | `"labels"`                                  | Column titles of a CSV or Excel file: those the table shows, or the names of the source (2.2.0).       |
+| `virtualScrolling`   | `boolean`              | —                                           | **Deprecated, inert.** Virtualisation is decided by a row-count threshold, never by this key.          |
 
 **Per-layer** (`layer.config.table`, stays on the layer): `enabled`, `title`, `columns` (`field`, `label`, `width`, `sortable`, `type`), `defaultSort` (`field`, `direction`), `searchFields` (the properties the search interrogates; absent or empty means every column). A `field` — of a column, of the sort, of the search — is read as a path from the feature, then under `properties` when the path finds nothing: both `"properties.name"` and `"name"` are accepted.
 
@@ -101,24 +102,25 @@ open nothing and leave a warning in the log.
 
 ## Public API (`GeoLeaf.Table`)
 
-| Method                               | Description                                                                  |
-| ------------------------------------ | ---------------------------------------------------------------------------- |
-| `show()`                             | Shows the table panel, building it on the first call.                        |
-| `hide()`                             | Hides the panel and clears the highlight overlay.                            |
-| `toggle()` / `open()`                | Toggles the panel: `open` is another name for `toggle`.                      |
-| `isOpen()`                           | Tells whether the panel is shown.                                            |
-| `setLayer(layerId)`                  | Switches the active layer (`null`/`""` clears).                              |
-| `refresh()`                          | Reloads the current layer's features.                                        |
-| `sortByField(field)`                 | Cycles the sort for a field (none → asc → desc → none).                      |
-| `setSelection(ids, add?)`            | Selects rows by id (replace, or append when `add`).                          |
-| `getSelectedIds()`                   | Returns the selected feature ids.                                            |
-| `clearSelection()`                   | Clears the selection.                                                        |
-| `zoomToSelection()`                  | Fits the map to the selected features.                                       |
-| `highlightSelection(active)`         | Toggles the map highlight overlay.                                           |
-| `exportSelection(format?, options?)` | Exports the whole selection, filtered-out rows included (default `geojson`). |
-| `exportLayer(format?, options?)`     | Exports all rows of the active layer.                                        |
+| Method                               | Description                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------ |
+| `show()`                             | Shows the table panel, building it on the first call.                                |
+| `hide()`                             | Hides the panel and clears the highlight overlay.                                    |
+| `toggle()` / `open()`                | Toggles the panel: `open` is another name for `toggle`.                              |
+| `isOpen()`                           | Tells whether the panel is shown.                                                    |
+| `setLayer(layerId)`                  | Switches the active layer (`null`/`""` clears).                                      |
+| `refresh()`                          | Reloads the current layer's features.                                                |
+| `sortByField(field)`                 | Cycles the sort for a field (none → asc → desc → none).                              |
+| `setSelection(ids, add?)`            | Selects rows by id (replace, or append when `add`).                                  |
+| `getSelectedIds()`                   | Returns the selected feature ids.                                                    |
+| `clearSelection()`                   | Clears the selection.                                                                |
+| `zoomToSelection()`                  | Fits the map to the selected features.                                               |
+| `highlightSelection(active)`         | Toggles the map highlight overlay.                                                   |
+| `exportSelection(format?, options?)` | Exports the whole selection, filtered-out rows included (default `geojson`).         |
+| `exportRows(format?, options?)`      | Exports the ticked rows, else every displayed row: filters and search apply (2.2.0). |
+| `exportLayer(format?, options?)`     | Exports all rows of the active layer.                                                |
 
-`format`: `"geojson" \| "csv" \| "kml" \| "gpx" \| "excel"`. `options`: `{ csvSeparator?: "," \| ";", csvIncludeGeometry?: boolean }`.
+`format`: `"geojson" \| "csv" \| "kml" \| "gpx" \| "excel"`. `options`: `{ csvSeparator?: "," \| ";", csvIncludeGeometry?: boolean, exportHeaders?: "labels" \| "fields" }`.
 
 **What an export writes (1.2.10).** Cells and coordinates come from a data source, and the file is
 opened elsewhere:
@@ -127,6 +129,9 @@ opened elsewhere:
   is written behind an apostrophe, so a spreadsheet does not run it as a formula. A number keeps
   its sign (`-5`, `+3.2`, `-0,75`); a phone number such as `+33 6 12…` is not a number and is
   prefixed.
+- **CSV and Excel** (2.2.0) — columns bear the titles of the table, and a moment whose zone is known is written in the
+  reader's time with its offset (`2027-01-01 14:05 -03:00`). A property the table does not show, or whose title is already
+  taken, keeps its name; `exportHeaders: "fields"` keeps them all. GeoJSON, KML and GPX keep the values of the source.
 - **KML and GPX** — each entity is named by the layer's title field (`attributes.titleField`), then
   by the identifier its source gives it, then by the layer's label and its rank in the layer.
 - **Every format** — the properties the product sets for itself (`symbolId`, `_syncStatus`…) are
@@ -151,6 +156,7 @@ Dispatched on `document`. The payloads are typed by `GeoLeafEventMap` in `@geole
 | `geoleaf:table:zoomToSelection`    | `{ layerId, selectedIds }`               |
 | `geoleaf:table:highlightSelection` | `{ layerId, selectedIds, active }`       |
 | `geoleaf:table:exportSelection`    | `{ layerId, format, selectedIds, rows }` |
+| `geoleaf:table:exportRows`         | `{ layerId, format, count }`             |
 | `geoleaf:table:exportLayer`        | `{ layerId, format, count }`             |
 | `geoleaf:table:rowActivated`       | `{ layerId, featureId, properties }`     |
 

@@ -785,11 +785,11 @@ interface GeoLeafTableExportSelectionDetail {
     rows: GeoLeafTableFeature[];
 }
 
-/** Detail payload for `geoleaf:table:exportLayer`. */
+/** Detail payload for `geoleaf:table:exportLayer` and `geoleaf:table:exportRows`. */
 interface GeoLeafTableExportLayerDetail {
     layerId: string;
     format: GeoLeafTableExportFormat;
-    /** Number of exported features — the whole layer, not the selection. */
+    /** Number of exported features: the whole layer, or the rows the table shows. */
     count: number;
 }
 
@@ -934,6 +934,24 @@ interface GeoLeafConnectorLinkRequestDetail {
     url: string;
 }
 
+/** Detail payload for `geoleaf:guided-tour:started` and `:ended` (guided-tour 1.0.0). */
+interface GeoLeafGuidedTourDetail {
+    /** The chapters followed, in order. */
+    chapters: readonly string[];
+    /** At the end: every step was seen, the user left, or the application stopped the tour. */
+    reason?: "finished" | "quit" | "stopped";
+}
+
+/** Detail payload for `geoleaf:guided-tour:step` (guided-tour 1.0.0). */
+interface GeoLeafGuidedTourStepDetail {
+    chapter: string;
+    /** The step, as `<sub-tutorial>.<step>`. */
+    step: string;
+    /** Its rank in the chapter, from 1. */
+    rank: number;
+    count: number;
+}
+
 /**
  * Detail payload for `geoleaf:position-share:refused` (position-share 1.1.0) — the server
  * refused a position with a refusal code listed in `modules.position-share.stopOnRefusal`.
@@ -945,6 +963,19 @@ interface GeoLeafPositionShareRefusedDetail {
     status: number;
     /** The refusal code read in the body, one of `stopOnRefusal`. */
     code: string;
+}
+
+/**
+ * Detail payload for `geoleaf:ws:channel-refused` (websocket 1.2.0) — one channel the server does
+ * not let this connection listen to, while the connection and its other channels go on.
+ */
+interface GeoLeafWsChannelRefusedDetail {
+    /** The transport in use, as `GeoLeaf.Ws.init()` was given it. */
+    transport: string;
+    /** The channel, as it was subscribed to. */
+    channel: string;
+    /** What is known of the refusal, the secrets of `auth` struck out. */
+    message: string;
 }
 
 /**
@@ -1138,7 +1169,13 @@ export interface GeoLeafEventMap {
      * load is left out. `failuresSaid` is `true` when the user has just been told which layers
      * did not load — a confirmation of one's own would contradict that message.
      */
-    "geoleaf:theme:applied": { themeName?: string; layerCount?: number; failuresSaid?: boolean };
+    "geoleaf:theme:applied": {
+        themeName?: string;
+        layerCount?: number;
+        failuresSaid?: boolean;
+        /** The caller asked for no message. */
+        quiet?: boolean;
+    };
     /**
      * Emitted when the accent palette changes (capability `theme-palette`).
      * Distinct from `geoleaf:theme:applied` (MAP themes) and from
@@ -1299,6 +1336,8 @@ export interface GeoLeafEventMap {
     "geoleaf:table:highlightSelection": GeoLeafTableHighlightDetail;
     "geoleaf:table:exportSelection": GeoLeafTableExportSelectionDetail;
     "geoleaf:table:exportLayer": GeoLeafTableExportLayerDetail;
+    /** Every displayed row was exported; with ticked rows, `geoleaf:table:exportSelection` instead. */
+    "geoleaf:table:exportRows": GeoLeafTableExportLayerDetail;
     "geoleaf:table:rowActivated": GeoLeafTableRowActivatedDetail;
     // Connector seam — names that lived outside the `geoleaf:` prefix, thus outside
     // EM-01's measured field. See the shape block above: they are emitted as RAW
@@ -1326,12 +1365,20 @@ export interface GeoLeafEventMap {
     "geoleaf:connector:signup-requested": GeoLeafConnectorLinkRequestDetail;
     /** ⚠️ **Cancelable** — `preventDefault()` prevents the navigation to `url`. */
     "geoleaf:connector:forgot-password-requested": GeoLeafConnectorLinkRequestDetail;
+    /** The guided tour began. Nothing is sent anywhere: the host listens, or nobody does. */
+    "geoleaf:guided-tour:started": GeoLeafGuidedTourDetail;
+    /** The guided tour shows a step. */
+    "geoleaf:guided-tour:step": GeoLeafGuidedTourStepDetail;
+    /** The guided tour is over, and what it changed is put back. */
+    "geoleaf:guided-tour:ended": GeoLeafGuidedTourDetail;
     /**
      * The position-share emitter stopped on a refusal the profile names
      * (`modules.position-share.stopOnRefusal`) — the user turned sharing off on the server's
      * side, typically. No new attempt follows until someone starts it again.
      */
     "geoleaf:position-share:refused": GeoLeafPositionShareRefusedDetail;
+    /** The server refused one channel of the `websocket` plugin. Nothing else stops. */
+    "geoleaf:ws:channel-refused": GeoLeafWsChannelRefusedDetail;
     /**
      * The position-share emitter changed state — waiting, sending, hidden, stopped and why — or
      * a sample reached the server. Also readable at any time: `GeoLeaf.PositionShare.getStatus()`.

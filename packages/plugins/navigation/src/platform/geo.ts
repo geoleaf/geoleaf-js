@@ -76,6 +76,15 @@ export interface GeoWatchOptions {
 /** ~200 km/h. Generous on purpose: this rejects sensor glitches, not fast driving. */
 const DEFAULT_MAX_SPEED_MPS = 55;
 
+/**
+ * How old the first fix may be, in milliseconds.
+ *
+ * 🛑 Not 0. When the map already shows the user's position and the device lies still, the browser
+ * has nothing new to say: a watcher that refuses a recent fix waits until it times out, and
+ * guidance never starts. Every later fix is live whatever this value is.
+ */
+const FIRST_FIX_MAX_AGE_MS = 30_000;
+
 /** Metres per degree of latitude — enough for a plausibility check, not for a measurement. */
 const METRES_PER_DEGREE = 111_320;
 
@@ -116,7 +125,7 @@ export function startGeoWatch(options: GeoWatchOptions): () => void {
             options.onFix(fix);
         },
         (err) => options.onFailure(classify(err)),
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 }
+        { enableHighAccuracy: true, maximumAge: FIRST_FIX_MAX_AGE_MS, timeout: 15_000 }
     );
 
     return () => {

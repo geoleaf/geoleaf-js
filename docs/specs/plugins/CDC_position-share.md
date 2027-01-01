@@ -4,14 +4,16 @@ title: position-share — la position du terrain qui remonte, et celle des autre
 plugin_id: position-share
 package: "@geoleaf-plugins/position-share"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: 944015a25
+date: 1er janvier 2027
 ---
 
 # position-share — la position du terrain qui remonte, et celle des autres qui s'affiche
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/position-share` ·
 **Code :** `packages/plugins/position-share/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (944015a25).** 2.0.2 : commentaires et README, l'authentification est celle de la connexion de l'hôte. Aucun code ne change. Relu : §Décisions, §Périmètre.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 2.0.1 : un commentaire de `lifecycle.ts`. Aucun comportement ne change.
 
@@ -63,7 +65,7 @@ travail au plugin [`realtime-layer`](CDC_realtime-layer.md).
 - **Il n'ouvre aucune connexion WebSocket.** La connexion appartient à l'intégrateur, via le
   plugin [`websocket`](CDC_websocket.md). Le transport se contente d'un `send` sur un canal.
 - **Il n'authentifie rien.** En HTTP c'est le plugin `connector` qui remplace `window.fetch` et
-  injecte le porteur ; en WebSocket il n'y a **aucune** authentification livrée (voir §Décisions).
+  injecte le porteur ; en WebSocket c'est la connexion de l'hôte, selon son transport (voir §Décisions).
 - **Il ne met aucun point en file d'attente.** Un envoi rejeté **jette** le point. Une position
   est périssable : la rejouer plus tard, c'est publier une donnée fausse.
 - **Il ne dessine pas les autres utilisateurs.** L'upsert, l'identité et la péremption sont le
@@ -295,9 +297,8 @@ l'émission automatique **ne démarre pas**, et la console le dit **une seule fo
 **2 — L'authentification est asymétrique entre les deux transports, et le silence est le piège.**
 En HTTP, le `connector` donne le porteur gratuitement — **mais seulement si l'`endpoint` est sur la
 même origine que `connector.baseUrl`**. Ailleurs, la requête part **sans jeton, en silence**. En
-WebSocket il n'y a **aucune** authentification : le champ `auth` du plugin `websocket` est une
-réservation explicitement non livrée. C'est la place prévue d'un transport tiers enregistré sur
-`GeoLeaf.Ws.registerTransport()`.
+WebSocket, elle dépend du transport que l'hôte a choisi (`websocket` 1.2.0) : `socket.io` et `mqtt`
+transmettent `auth` ; `native-ws` ne peut pas, et repose sur le cookie de session.
 
 **3 — Le transport WebSocket n'appelle JAMAIS `GeoLeaf.Ws.init()`.** La connexion appartient à
 l'intégrateur et sert peut-être déjà des couches temps réel ; `init` détruit avant de reconstruire.

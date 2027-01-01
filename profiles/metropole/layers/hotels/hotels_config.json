@@ -1,6 +1,7 @@
 {
     "id": "hotels",
     "label": "Hôtels",
+    "searchable": { "fields": ["type", "commune"], "otherMaps": false },
     "styles": {
         "directory": "styles",
         "default": "default.json",

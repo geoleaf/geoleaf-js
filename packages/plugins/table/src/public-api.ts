@@ -55,9 +55,15 @@ export function buildPublicApi() {
         zoomToSelection: (): void => Table.zoomToSelection(),
         /** Toggles the map highlight overlay for the selection. */
         highlightSelection: (active: boolean): void => Table.highlightSelection(active),
-        /** Exports the selected rows in the given format (default `geojson`). */
+        /** Exports the selected rows in the given format (default `geojson`), and nothing without any. */
         exportSelection: (format?: ExportFormat, options?: ExportOptions): void =>
             Table.exportSelection(format, options),
+        /**
+         * Exports what the table shows in the given format (default `geojson`): the ticked rows
+         * when there are any, else every row the filters and the search keep.
+         */
+        exportRows: (format?: ExportFormat, options?: ExportOptions): void =>
+            Table.exportRows(format, options),
         /** Exports all rows of the active layer in the given format (default `geojson`). */
         exportLayer: (format?: ExportFormat, options?: ExportOptions): void =>
             Table.exportLayer(format, options),

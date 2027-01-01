@@ -28,6 +28,8 @@ const langPrintEn: PrintLangDict = {
     // Printed on the sheet, not shown in the window.
     "print.legend.incomplete":
         "Incomplete legend, entries with no room on this page: {count}. Choose a larger format or hide some layers.",
+    "print.outage": "{layer}: live feed interrupted, the printed data may be out of date.",
+    "print.outageSince": "Last data received: {time}.",
     "print.error.render": "Error rendering the map.",
     "print.error.pdfWriter":
         "The PDF could not be created: the module that writes it is not on this device. Try again with a network, or export as JPG.",

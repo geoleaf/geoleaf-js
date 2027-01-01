@@ -1,6 +1,7 @@
 {
     "id": "centrales",
     "label": "Centrales électriques de 500 MW et plus (2021)",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

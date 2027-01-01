@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "prise-en-main-s2",
+    "scope": [
+        "packages/plugins/navigation/src/engine/climb-ahead.ts",
+        "packages/plugins/navigation/src/elevation.ts",
+        "packages/plugins/navigation/src/ui/elevation-credit.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/navigation/src/engine/climb-ahead.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Altitude, montée restante et prochaine montée d'un circuit, d'après son profil",
+            "confidence": "haute",
+            "rationale": "calcul pur du bandeau, testé sans navigateur"
+        },
+        "packages/plugins/navigation/src/elevation.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Demande le profil d'un circuit au greffon d'altitude, sans jamais rejeter",
+            "confidence": "haute",
+            "rationale": "seul point de contact avec elevation-profile"
+        },
+        "packages/plugins/navigation/src/ui/elevation-credit.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Crédit de la source d'altitude, présent tant que dure le guidage",
+            "confidence": "haute",
+            "rationale": "attribution exigée par la source"
+        }
+    }
+}

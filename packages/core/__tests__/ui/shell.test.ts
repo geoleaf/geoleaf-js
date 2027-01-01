@@ -11,6 +11,7 @@ import {
     closePane,
     openPane,
     registerPanelPane,
+    setPaneCount,
 } from "../../src/kernel/ui/panel-panes.ts";
 import {
     closeShellPanel,
@@ -241,6 +242,21 @@ describe("what opens says whether it is open", () => {
         expect(state("n.late")).toBe("false");
         // An action opens nothing: it has no state.
         expect(state("n.share")).toBeNull();
+    });
+});
+
+describe("what a closed panel has to say", () => {
+    const count = (title: string) =>
+        page(`button[title="${title}"]`).querySelector(".gl-shell__count")?.firstChild?.textContent;
+
+    it("🛑 is on its button, and on the tab that hides it", () => {
+        start();
+        setPaneCount("legend", { count: 2, text: "2 active filters" });
+        expect([count("n.legend"), count("Voir")]).toEqual(["2", undefined]);
+        press("Agir");
+        expect(count("Voir")).toBe("2");
+        setPaneCount("legend", null);
+        expect(count("Voir")).toBeUndefined();
     });
 });
 

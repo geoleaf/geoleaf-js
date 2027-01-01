@@ -326,7 +326,10 @@ const SEAMS = [
                 // exclusive-mode flag on the engine map. `git diff` renders those three members
                 // and their comments only (10 lines added); the three paired functions did not
                 // move, and the host stays narrower than the core. Targeted re-pin, this one hash.
-                hash: "4495d53efe918d783993b894719a030b30e8699fbb87d8c08766b98609b4877c",
+                // ⚠️ 2027-01-01 — re-pinned for a TYPE member: `Layers` names `searchAll?(query, opts?)`,
+                // which the core gains in 4.3.0. `git diff` renders that member and its comment only;
+                // the three paired functions did not move. Targeted re-pin, this one hash.
+                hash: "28fcc6f4f913a4a4dbf2abc8928647d1be6911fd93e8e6f0d3d0dd975735c9e2",
             },
         ],
     },

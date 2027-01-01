@@ -4,14 +4,16 @@ title: theme-selector — le choix du thème de la carte
 capability_id: theme-selector
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: e1e380c05
+date: 1er janvier 2027
 ---
 
 # theme-selector — le choix du thème de la carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/theme-selector/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e1e380c05).** `setTheme` accepte `quiet` : le thème s'applique sans message. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Commentaires et TSDoc accordés au code : le gate se lit dans `init()`, sur la configuration fusionnée. Aucun comportement ne change ; la fiche ne portait pas les phrases corrigées.
 
@@ -182,16 +184,16 @@ de surface, et conformer un fichier livré stable à un patron interne ne change
 observable. Ce qui rouvrirait la question est nommé : **l'apparition d'un second consommateur de
 `ThemeSelector` à l'intérieur du paquet**.
 
-| Membre                                                        | Rend / fait                                                                                                                                                                                |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `init({ profileId })`                                         | Charge la configuration des thèmes et reflète le thème actif — **rejette** sans `profileId` ou si le chargement échoue                                                                     |
-| `setTheme(themeId, options?)`                                 | Applique le thème par le moteur du kernel — **rejette** si non initialisé ou thème inconnu. Un thème qui déclare `view` cadre la carte ; `{ keepView: true }` laisse la caméra où elle est |
-| `nextTheme()` · `previousTheme()`                             | Parcours cyclique des thèmes **secondaires** uniquement                                                                                                                                    |
-| `getCurrentTheme()`                                           | L'identifiant du thème actif, ou `null`                                                                                                                                                    |
-| `getThemes()` · `getPrimaryThemes()` · `getSecondaryThemes()` | Les listes chargées                                                                                                                                                                        |
-| `getOfferedThemes()`                                          | Les thèmes que l'interface propose : ceux des groupes laissés allumés                                                                                                                      |
-| `isInitialized()`                                             | `true` après un chargement réussi                                                                                                                                                          |
-| `destroy()`                                                   | Oublie les thèmes ; le prochain `init()` repart de rien                                                                                                                                    |
+| Membre                                                        | Rend / fait                                                                                                                                                                                                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init({ profileId })`                                         | Charge la configuration des thèmes et reflète le thème actif — **rejette** sans `profileId` ou si le chargement échoue                                                                                                                |
+| `setTheme(themeId, options?)`                                 | Applique le thème par le moteur du kernel — **rejette** si non initialisé ou thème inconnu. Un thème qui déclare `view` cadre la carte ; `{ keepView: true }` laisse la caméra où elle est, `{ quiet: true }` ne montre aucun message |
+| `nextTheme()` · `previousTheme()`                             | Parcours cyclique des thèmes **secondaires** uniquement                                                                                                                                                                               |
+| `getCurrentTheme()`                                           | L'identifiant du thème actif, ou `null`                                                                                                                                                                                               |
+| `getThemes()` · `getPrimaryThemes()` · `getSecondaryThemes()` | Les listes chargées                                                                                                                                                                                                                   |
+| `getOfferedThemes()`                                          | Les thèmes que l'interface propose : ceux des groupes laissés allumés                                                                                                                                                                 |
+| `isInitialized()`                                             | `true` après un chargement réussi                                                                                                                                                                                                     |
+| `destroy()`                                                   | Oublie les thèmes ; le prochain `init()` repart de rien                                                                                                                                                                               |
 
 Le moteur, lui, reste au kernel — mais **une seule** de ses clés est sur le namespace :
 `GeoLeaf.ThemeCache`, montée par `globals/globals.ui.ts`. Le cache du loader a pour seul point d'entrée

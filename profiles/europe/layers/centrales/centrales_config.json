@@ -1,6 +1,7 @@
 {
     "id": "centrales",
     "label": "Centrales électriques",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

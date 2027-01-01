@@ -1,6 +1,7 @@
 {
     "id": "pays",
     "label": "Pays",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

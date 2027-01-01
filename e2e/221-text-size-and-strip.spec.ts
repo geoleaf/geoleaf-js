@@ -8,14 +8,20 @@
  * measure's, the isochrone's — are not covered by it; and in a low window the editor's options
  * stay clear of the address search, each in reach.
  */
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import type { Win } from "./helpers/page-api.js";
-import { REFERENCE_PROFILE, layerWith, positionInExtent } from "./helpers/reference-profile.js";
+import {
+    REFERENCE_PROFILE,
+    bundleLayer,
+    layerWith,
+    positionInExtent,
+    rewriteBundle,
+} from "./helpers/reference-profile.js";
 import { startTool, toolOptions } from "./helpers/shell.js";
 
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
@@ -98,12 +104,31 @@ interface Api {
     Storage: { applyEdit(edit: unknown): Promise<{ entryId?: string; refused?: string }> };
 }
 
+/** The layer an entry is written on. */
+const editableLayer = () =>
+    layerWith({ geometry: "point", editable: true }, "une couche de points modifiable");
+
+/**
+ * Gives that layer a server, out of reach: its entry waits to be sent. Without a server it is kept
+ * on the device, waits for nothing, and the editor has no option to say so.
+ */
+async function giveServerOutOfReach(context: BrowserContext): Promise<void> {
+    const endpoint = "http://127.0.0.1:9/collections/strip/items";
+    await context.route(`${endpoint}**`, (route) => route.abort());
+    await rewriteBundle(context, (bundle) => {
+        bundleLayer(bundle, editableLayer()).write = {
+            enabled: true,
+            endpoint,
+            dialect: "collection",
+            geometryProperty: "geom",
+            properties: [],
+        };
+    });
+}
+
 /** Puts one entry in the queue: the synchronisation strip appears. */
 async function queueAnEntry(page: Page): Promise<void> {
-    const layer = layerWith(
-        { geometry: "point", editable: true },
-        "une couche de points modifiable"
-    );
+    const layer = editableLayer();
     await page.evaluate(
         async ({ layerId, at }) => {
             const { Storage } = (window as Win<Api>).GeoLeaf;
@@ -159,8 +184,10 @@ for (const { tool, height } of [
 
 for (const width of [1000, 1440]) {
     test(`dans une fenêtre basse de ${width} px, les options de l'éditeur laissent la recherche libre et restent à portée`, async ({
+        context,
         page,
     }) => {
+        await giveServerOutOfReach(context);
         await page.setViewportSize({ width, height: 560 });
         await page.goto("/");
         await waitAppReadyWitness(page);

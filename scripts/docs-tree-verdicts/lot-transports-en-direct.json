@@ -1,0 +1,83 @@
+{
+    "schemaVersion": 2,
+    "lot": "transports-en-direct",
+    "scope": [
+        "packages/plugins/websocket/src/transports/deferred-transport.ts",
+        "packages/plugins/websocket/src/transports/library-transport.ts",
+        "packages/plugins/websocket/src/transports/mqtt.transport.ts",
+        "packages/plugins/websocket/src/transports/socket-io.transport.ts",
+        "packages/plugins/websocket/src/transports/topic-filter.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/websocket/src/transports/deferred-transport.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Transport d'attente : tient les abonnements pendant que le code d'un transport se télécharge, et rend son échec comme celui d'un serveur",
+            "confidence": "haute",
+            "rationale": "Toute fabrique asynchrone du registre passe par lui"
+        },
+        "packages/plugins/websocket/src/transports/library-transport.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Ce que partagent les transports bâtis sur une bibliothèque : délai d'attente, motif de coupure et erreurs sans secret",
+            "confidence": "haute",
+            "rationale": "Employé par socket-io.transport.ts et mqtt.transport.ts"
+        },
+        "packages/plugins/websocket/src/transports/mqtt.transport.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Transport MQTT sur WebSocket, bâti sur la bibliothèque mqtt et chargé quand la configuration le nomme",
+            "confidence": "haute",
+            "rationale": "Importé à la demande par transport-registry.ts"
+        },
+        "packages/plugins/websocket/src/transports/socket-io.transport.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Transport Socket.IO, bâti sur socket.io-client et chargé quand la configuration le nomme",
+            "confidence": "haute",
+            "rationale": "Importé à la demande par transport-registry.ts"
+        },
+        "packages/plugins/websocket/src/transports/topic-filter.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Jokers des sujets MQTT, lecture et écriture de leur contenu",
+            "confidence": "haute",
+            "rationale": "Employé par mqtt.transport.ts"
+        }
+    }
+}

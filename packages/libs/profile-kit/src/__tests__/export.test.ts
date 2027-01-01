@@ -8,6 +8,7 @@
  * kit does not recognise. The round trip through a zip is the studio's (`export-zip.test.ts`).
  */
 import { assembleBundle } from "@geoleaf/profile-bundle";
+import { profileFileKind } from "../profile-tree.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -106,6 +107,16 @@ describe("the Files manifest — derived from the files present", () => {
         const draft = addModule("table").apply(demo());
         const manifest = manifestOf(draft, { modules: { table: "", legend: "" } });
         expect(Object.keys(manifest["modules"] as JsonObject)).toEqual(["table", "legend"]);
+    });
+
+    it("drops the search index of a deployed profile: it names the objects of that build", () => {
+        const files = new Map(demo().files).set(
+            "profile.json",
+            createFile("profile.json", { id: "demo", label: "demo", searchIndexFile: "s.json" })
+        );
+        const profile = writeOut({ ...demo(), files }, () => () => undefined).get("profile.json");
+        expect(profile).not.toHaveProperty("searchIndexFile");
+        expect(profileFileKind("search-index.json")).toBe("bundle");
     });
 
     it("drops a stale bundle name: the caller names the new bundle", () => {

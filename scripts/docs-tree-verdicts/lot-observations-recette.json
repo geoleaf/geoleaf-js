@@ -1,0 +1,38 @@
+{
+    "schemaVersion": 2,
+    "lot": "observations-recette",
+    "scope": [
+        "packages/core/src/capabilities/feature-info/surfaces/live-content.ts",
+        "packages/plugins/table/src/export-columns.ts"
+    ],
+    "verdicts": {
+        "packages/core/src/capabilities/feature-info/surfaces/live-content.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Le contenu d'une fiche ouverte, réécrit quand son entité change : valeurs relues au rafraîchissement de la couche, fiche fermée si l'entité a disparu",
+            "confidence": "haute",
+            "rationale": "Partagé par la bulle et le panneau, qui gardaient tous deux les valeurs du clic. Tenu par `live-refresh.test.ts` et l'E2E 242"
+        },
+        "packages/plugins/table/src/export-columns.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les colonnes d'un fichier CSV ou Excel : titres affichés ou noms techniques, heures locales avec leur décalage",
+            "confidence": "haute",
+            "rationale": "Lu par les deux formats tabulaires, dont un chargé à la demande : hors de `export.ts` pour ne pas tirer l'un dans l'autre. Tenu par `export-rows.test.ts`"
+        }
+    }
+}

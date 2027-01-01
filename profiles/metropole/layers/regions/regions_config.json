@@ -1,6 +1,7 @@
 {
     "id": "regions",
     "label": "Production d'électricité des régions",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

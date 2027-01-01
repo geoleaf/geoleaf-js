@@ -1,6 +1,7 @@
 {
     "id": "aeroports",
     "label": "Aéroports d'un million de passagers et plus (2024)",
+    "searchable": { "fields": ["nom", "ville"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

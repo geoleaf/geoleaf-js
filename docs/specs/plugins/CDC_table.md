@@ -4,14 +4,24 @@ title: table — la vue tabulaire des couches, et son pont vers la carte
 plugin_id: table
 package: "@geoleaf-plugins/table"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: 52edca6e9
+date: 1er janvier 2027
 ---
 
 # table — la vue tabulaire des couches, et son pont vers la carte
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/table` ·
 **Code :** `packages/plugins/table/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (52edca6e9).** 2.2.0 : l'enregistrement d'un export passe par `downloadBlob`, donc par la feuille de partage sur iPhone.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (a75d12f9b).** Filet du menu d'export à la couleur du thème. Relu : rien à changer.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (8ac30354f).** Version 2.2.0 : `exportRows`, `exportHeaders`, heures locales. Relu : §Configuration, §API, §Événements.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (1901b311a).** Assemblage seul : l'entrée ne porte plus rien que les morceaux réimportent.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (08dfcbb0b).** Version 2.1.1 : l'écriture GPX et l'échappement XML sont ceux de `host-runtime` ; fichier GPX identique à l'octet. Relu : l'export. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 2.1.0 : `show()`, `open()` et `toggle()` bâtissent le panneau ; les événements partent sur le `document` seul. Relu : §API, TB-01, TB-14 et §Émis. Non relu : le reste.
 
@@ -230,23 +240,30 @@ défauts. Sa colonne « Défaut » est confrontée à la table `DEFAULTS` de `co
 `doc-capability-config.guard.test.ts` ; la couverture des clés relève de
 `scripts/check-config-coverage.cjs` et de l'inventaire.
 
-| Clé                  | Type           | Défaut                                      | Rôle                                                                                                                                      |
-| -------------------- | -------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`            | `boolean`      | `true`                                      | Éteint le plugin — ni fonction au menu, ni volet, ni construction, même par l'API                                                         |
-| `showButton`         | `boolean`      | `true`                                      | Propose la fonction `table.panel` au menu                                                                                                 |
-| `defaultVisible`     | `boolean`      | `false`                                     | `true` → construction **et** ouverture au démarrage ; `false` → construction paresseuse                                                   |
-| `pageSize`           | `number`       | —                                           | ⚠️ **Déprécié, sans défaut, lu nulle part** — voir ci-dessous                                                                             |
-| `maxRowsPerLayer`    | `number`       | `30000`                                     | Borne le nombre de lignes retenues par couche. La coupe **avertit l'utilisateur**, une fois par couche et par session ; `0` signifie zéro |
-| `enableExportButton` | `boolean`      | `true`                                      | Affiche les boutons d'export                                                                                                              |
-| `virtualScrolling`   | `boolean`      | —                                           | ⚠️ **Déprécié, sans défaut, lu nulle part** — jumeau de `pageSize`, voir ci-dessous                                                       |
-| `exportFormats`      | `string[]`     | `["geojson", "csv", "kml", "gpx", "excel"]` | Formats proposés par les menus d'export, dans cet ordre                                                                                   |
-| `csvSeparator`       | `","` ou `";"` | `","`                                       | Séparateur de colonnes de l'export CSV                                                                                                    |
-| `csvIncludeGeometry` | `boolean`      | `false`                                     | Ajoute une colonne `__geometry` à l'export CSV                                                                                            |
+| Clé                  | Type                     | Défaut                                      | Rôle                                                                                                                                      |
+| -------------------- | ------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`            | `boolean`                | `true`                                      | Éteint le plugin — ni fonction au menu, ni volet, ni construction, même par l'API                                                         |
+| `showButton`         | `boolean`                | `true`                                      | Propose la fonction `table.panel` au menu                                                                                                 |
+| `defaultVisible`     | `boolean`                | `false`                                     | `true` → construction **et** ouverture au démarrage ; `false` → construction paresseuse                                                   |
+| `pageSize`           | `number`                 | —                                           | ⚠️ **Déprécié, sans défaut, lu nulle part** — voir ci-dessous                                                                             |
+| `maxRowsPerLayer`    | `number`                 | `30000`                                     | Borne le nombre de lignes retenues par couche. La coupe **avertit l'utilisateur**, une fois par couche et par session ; `0` signifie zéro |
+| `enableExportButton` | `boolean`                | `true`                                      | Affiche les boutons d'export                                                                                                              |
+| `virtualScrolling`   | `boolean`                | —                                           | ⚠️ **Déprécié, sans défaut, lu nulle part** — jumeau de `pageSize`, voir ci-dessous                                                       |
+| `exportFormats`      | `string[]`               | `["geojson", "csv", "kml", "gpx", "excel"]` | Formats proposés par les menus d'export, dans cet ordre                                                                                   |
+| `csvSeparator`       | `","` ou `";"`           | `","`                                       | Séparateur de colonnes de l'export CSV                                                                                                    |
+| `csvIncludeGeometry` | `boolean`                | `false`                                     | Ajoute une colonne `__geometry` à l'export CSV                                                                                            |
+| `exportHeaders`      | `"labels"` ou `"fields"` | `"labels"`                                  | Titres des colonnes en CSV et Excel : ceux du tableau, ou les noms de la source                                                           |
 
-Les trois dernières lignes étaient des replis `??` au point de lecture ; elles sont entrées à la
+Les lignes de l'export, hors `exportHeaders`, étaient des replis `??` au point de lecture ; elles sont entrées à la
 table `DEFAULTS` de `config.ts`. ⚠️ Elles gardent le sens de ces replis : écrites `null` au profil,
 elles conservent leur défaut, là où un `null` sur l'une des autres le remplace.
 `buildCSV()` appelé sans options et une surcharge passée à `init()` retombent sur la même table.
+
+**« Exporter » sert sans coche (2.2.0).** `exportRows` écrit les lignes cochées, sinon celles que le filtre et la
+recherche gardent, dans l'ordre affiché ; l'en-tête du menu dit combien. `exportSelection` ne change pas : sans coche, il
+n'écrit rien. En CSV et en Excel, les colonnes portent les titres du tableau et un instant de fuseau connu s'écrit à
+l'heure du lecteur avec son décalage (`export-columns.ts`) ; une propriété hors du tableau, ou dont le titre est déjà
+pris, garde son nom. GeoJSON, KML et GPX gardent les valeurs de la source.
 
 🛑 **Un export ne porte que de la donnée (1.2.10)** — les cellules et les coordonnées viennent
 d'une source, et le fichier s'ouvre ailleurs (`export.ts`) :
@@ -334,13 +351,13 @@ node -e "const s=require('./profiles/schemas/layer-config.schema.json'); console
 Construite par `public-api.ts` → `buildPublicApi()`. Chaque membre délègue au module d'API ; la
 façade ne porte aucune logique, ce que la gate de pureté des façades vérifie.
 
-| Groupe        | Membres                                                                 |
-| ------------- | ----------------------------------------------------------------------- |
-| Visibilité    | `show()` · `hide()` · `toggle()` · `open()` · `isOpen()`                |
-| Contenu       | `setLayer(layerId)` · `refresh()` · `sortByField(field)`                |
-| Sélection     | `setSelection(ids, add?)` · `getSelectedIds()` · `clearSelection()`     |
-| Actions carte | `zoomToSelection()` · `highlightSelection(active)`                      |
-| Export        | `exportSelection(format?, options?)` · `exportLayer(format?, options?)` |
+| Groupe        | Membres                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| Visibilité    | `show()` · `hide()` · `toggle()` · `open()` · `isOpen()`                                                  |
+| Contenu       | `setLayer(layerId)` · `refresh()` · `sortByField(field)`                                                  |
+| Sélection     | `setSelection(ids, add?)` · `getSelectedIds()` · `clearSelection()`                                       |
+| Actions carte | `zoomToSelection()` · `highlightSelection(active)`                                                        |
+| Export        | `exportSelection(format?, options?)` · `exportRows(format?, options?)` · `exportLayer(format?, options?)` |
 
 **`show()`, `open()` et `toggle()` bâtissent le panneau s'il manque**, par `TableLifecycle.show()`, le même
 chemin que le menu. Avant `geoleaf:map:ready`, ou tableau désactivé, ils n'ouvrent rien et le journal le dit.
@@ -358,23 +375,23 @@ non le comportement d'`open()`, qu'on ne corrige pas silencieusement.
 fiche ne lit que `## Manifeste d'enregistrement` ; `Table` n'est pas dans `EXPECTED_FACADE_KEYS`,
 donc le golden master post-boot ne le voit pas ; et `CC-03` dérive son périmètre d'un manifeste
 hors dépôt, absent d'un clone. Le seul filet réel est `src/__tests__/entry.test.ts`, dont la
-liste des 15 membres est écrite à la main — pas un instantané, pour que `vitest -u` ne puisse
+liste des membres est écrite à la main — pas un instantané, pour que `vitest -u` ne puisse
 pas tamponner une régression de surface.
 
 ### Événements
 
-Dix, tous préfixés `geoleaf:table:`, émis sur le `document` seul : la carte n'en reçoit aucun.
+Onze, tous préfixés `geoleaf:table:`, émis sur le `document` seul : la carte n'en reçoit aucun.
 
-| Événement                         | Émis par                                                             |
-| --------------------------------- | -------------------------------------------------------------------- |
-| `opened` · `closed`               | `show` / `hide` / `toggle`                                           |
-| `layerChanged`                    | `setLayer`, et le sélecteur de couche                                |
-| `sortChanged`                     | `sortByField`                                                        |
-| `selectionChanged`                | Chaque modification de la sélection                                  |
-| `zoomToSelection`                 | L'action de cadrage                                                  |
-| `highlightSelection`              | La bascule de surbrillance                                           |
-| `exportSelection` · `exportLayer` | Les deux chemins d'export                                            |
-| `rowActivated`                    | Double-clic sur une ligne, Entrée, ou son bouton « Ouvrir la fiche » |
+| Événement                                        | Émis par                                                             |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| `opened` · `closed`                              | `show` / `hide` / `toggle`                                           |
+| `layerChanged`                                   | `setLayer`, et le sélecteur de couche                                |
+| `sortChanged`                                    | `sortByField`                                                        |
+| `selectionChanged`                               | Chaque modification de la sélection                                  |
+| `zoomToSelection`                                | L'action de cadrage                                                  |
+| `highlightSelection`                             | La bascule de surbrillance                                           |
+| `exportSelection` · `exportRows` · `exportLayer` | Les trois chemins d'export                                           |
+| `rowActivated`                                   | Double-clic sur une ligne, Entrée, ou son bouton « Ouvrir la fiche » |
 
 **`rowActivated` nomme une intention, pas un geste** (`src/row-activation.ts`) : la ligne a été
 activée. **Le tableau ouvre la fiche de l'entité** par l'accès clavier à la carte du cœur

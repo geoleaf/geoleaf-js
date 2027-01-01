@@ -211,6 +211,24 @@ describe("merge mode", () => {
 
 // ── targetLayerId override ────────────────────────────────────────────────────
 
+describe("a feature said stale", () => {
+    it.each(["upsert", "merge"] as const)("is no longer so once heard again (%s)", (mode) => {
+        _store["test"] = {
+            type: "FeatureCollection",
+            features: [
+                { type: "Feature", properties: { id: "A", v: 1, _stale: true }, geometry: null },
+                { type: "Feature", properties: { id: "B", v: 1, _stale: true }, geometry: null },
+            ],
+        };
+        const updates: DecodedUpdate[] = [{ id: "A", action: "upsert", properties: { v: 2 } }];
+        applyUpdates("test", updates, makeConfig({ updateMode: mode, idField: "id" }));
+        expect(getFeatures().map((f) => f.properties)).toEqual([
+            { id: "A", v: 2 },
+            { id: "B", v: 1, _stale: true },
+        ]);
+    });
+});
+
 describe("targetLayerId", () => {
     it("writes to targetLayerId when provided", () => {
         _store["other"] = { type: "FeatureCollection", features: [] };

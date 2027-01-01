@@ -1,6 +1,7 @@
 {
     "id": "capitales",
     "label": "Capitales",
+    "searchable": { "fields": ["nom"] },
     "zIndex": 92,
     "geometry": "point",
     "geometryType": "point",

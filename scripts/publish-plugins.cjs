@@ -98,6 +98,11 @@ const { publishTarget } = require("./lib/publish-target.cjs");
 // same order: `timeline@1.0.0` published by hand, its trusted publisher declared next, and only
 // then this line. That hand publication skipped `emit-css-type-stubs.cjs`, and the tarball went
 // out without the declaration of its stylesheet: run it before `publish-one.cjs`.
+//
+// ✅ **SEVENTH WIDENING, 2027-01-01 — Mattieu's decision.** `guided-tour` joins, **20 to 21**.
+// Its 1.0.0 goes by hand like the others, BEFORE the workflow runs: this script then skips it,
+// already on the registry, and serves its next version. Run in the other order, its `PUT` dies
+// in `E404` and the MCP, which depends on it, stays behind.
 const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/cog",
     "@geoleaf-plugins/connector",
@@ -106,6 +111,7 @@ const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/file-import",
     "@geoleaf-plugins/flatgeobuf",
     "@geoleaf-plugins/geocoding",
+    "@geoleaf-plugins/guided-tour",
     "@geoleaf-plugins/isochrone",
     "@geoleaf-plugins/measure",
     "@geoleaf-plugins/navigation",

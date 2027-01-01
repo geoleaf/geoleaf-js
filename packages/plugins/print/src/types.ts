@@ -48,6 +48,8 @@ export interface ZoneOptions {
     includeFooter: boolean;
     /** Height the legend asks for, in mm; 24 when the caller does not say. */
     legendHeightMm?: number;
+    /** Lines the footer holds above the credits, one per live layer that stopped. */
+    footerNotices?: number;
 }
 
 /**

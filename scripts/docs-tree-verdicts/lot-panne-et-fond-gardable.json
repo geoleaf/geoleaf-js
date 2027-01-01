@@ -1,0 +1,38 @@
+{
+    "schemaVersion": 2,
+    "lot": "panne-et-fond-gardable",
+    "scope": [
+        "packages/plugins/print/src/outage-notice.ts",
+        "packages/plugins/offline-ui/src/cache/keepable-basemaps.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/print/src/outage-notice.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "`readOutageNotices` — les phrases imprimées quand une couche en direct ne reçoit plus rien : son nom, et le jour et l'heure de ses dernières données",
+            "confidence": "haute",
+            "rationale": "L'écran le dit par une notification, absente du papier. Lu par `page-args.ts`, qui agrandit le pied de page d'autant. `GeoLeaf.RealtimeLayer` est lu sans import : un autre greffon le monte, ou personne. Tenu par `__tests__/outage-notice.test.ts` et l'E2E 244, vus rouges sur mutation"
+        },
+        "packages/plugins/offline-ui/src/cache/keepable-basemaps.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "`keepableBasemapsLabel` — la phrase qui nomme les fonds de carte que la préparation peut garder",
+            "confidence": "haute",
+            "rationale": "Hors de `cache-control-zone.ts`, qui la pose, pour que la règle d'origine reste celle des lignes du sélecteur (`originRefusal`). Tenu par `__tests__/cache-control-zone.test.ts` et l'E2E 76, vus rouges sur mutation"
+        }
+    }
+}

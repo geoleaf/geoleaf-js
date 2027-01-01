@@ -9,7 +9,7 @@
  * https://geoleaf.dev
  */
 import { Log } from "@geoleaf/host-runtime";
-import type { Vertex } from "./elevation-outcome.js";
+import type { ComputeOptions, Vertex } from "./elevation-outcome.js";
 import type { ProfileOutcome } from "./line-profile.js";
 import type { PreparationDetail } from "./offline-preparation.js";
 
@@ -20,13 +20,13 @@ export type PanelModule = typeof import("./profile-panel.js");
  * Computes a profile, fetching the computation the first time.
  *
  * @param line The coordinates of a GeoJSON `LineString`.
- * @param signal Gives up, requests included.
+ * @param options `signal` gives up, requests included; `reverse` reads the line from its end.
  * @returns The profile, or the reason there is none — `network` when the computation itself cannot
  *   be fetched. Never rejects.
  */
 export async function computeOnDemand(
     line: readonly Vertex[],
-    signal?: AbortSignal
+    options: ComputeOptions
 ): Promise<ProfileOutcome> {
     let module: typeof import("./line-profile.js");
     try {
@@ -34,7 +34,9 @@ export async function computeOnDemand(
     } catch {
         return { ok: false, reason: "network" };
     }
-    return module.computeProfile(line, signal);
+    const outcome = await module.computeProfile(line, options.signal);
+    if (!outcome.ok || options.reverse !== true) return outcome;
+    return { ok: true, profile: module.turnedRound(outcome.profile) };
 }
 
 /**

@@ -10,9 +10,21 @@
  * Pure export helpers: GeoJSON (existing), CSV, KML, GPX, Excel (lazy).
  */
 
+import {
+    downloadBlob,
+    escapeXml,
+    geometryParts,
+    writeGpx,
+    writtenPosition,
+    writtenPositions,
+    type WrittenGeometry,
+    type WrittenPosition,
+} from "@geoleaf/host-runtime";
 import { mintFeatureIds, resolveFeatureId, syntheticRank, _str } from "./feature-id.js";
 import { _g } from "./table-state.js";
 import { readField } from "./view-model.js";
+import { exportColumns } from "./export-columns.js";
+import type { TableColumnDef } from "./types.js";
 import { DEFAULTS } from "./config.js";
 
 // Re-exported so `import { resolveFeatureId } from "./export.js"` keeps working
@@ -26,24 +38,6 @@ interface GeoJSONFeature {
     geometry?: unknown;
 }
 
-/**
- * Minimal geometry shape read by the KML/GPX writers. Its coordinates are `unknown` on purpose:
- * they come from a data source, and every position is judged by {@link _position} before it is
- * written.
- */
-interface ExportGeometry {
-    type?: string;
-    coordinates?: unknown;
-}
-
-/** A position ready to be written: finite numbers only. */
-interface Position {
-    readonly lon: number;
-    readonly lat: number;
-    /** Absent when the source has none, or one that is not a finite number. */
-    readonly alt?: number;
-}
-
 /** Supported export formats. */
 export type ExportFormat = "geojson" | "csv" | "kml" | "gpx" | "excel";
 
@@ -53,6 +47,13 @@ export interface ExportOptions {
     csvSeparator?: "," | ";";
     /** Include geometry as a JSON column in CSV. Default: false. */
     csvIncludeGeometry?: boolean;
+    /**
+     * Column titles of a CSV or Excel file: those the table shows (`"labels"`, the default), or the
+     * names of the source (`"fields"`), for a file another program reads.
+     */
+    exportHeaders?: "labels" | "fields";
+    /** The layer's columns, whose titles are written. Read from the layer by an export. */
+    columns?: readonly TableColumnDef[];
 }
 
 /**
@@ -72,22 +73,14 @@ export function buildGeoJSONCollection(features: GeoJSONFeature[]): {
     };
 }
 
-/** Generic browser file download. */
+/** Hands a file over, through the save path every plugin shares. */
 export function downloadFile(
     content: string | Uint8Array,
     filename: string,
     mimeType: string
 ): void {
     const part: BlobPart = typeof content === "string" ? content : (content.buffer as ArrayBuffer);
-    const blob = new Blob([part], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    void downloadBlob(new Blob([part], { type: mimeType }), filename);
 }
 
 /** Backward-compatible GeoJSON download (selection). */
@@ -128,8 +121,10 @@ function _neutraliseFormula(cell: string): string {
  * A cell — or a column name — that a spreadsheet would run as a formula is written behind an
  * apostrophe; a number keeps its sign untouched.
  *
+ * A moment whose zone is known is written in the reader's time, with its offset.
+ *
  * @param features - The features to export; their properties become the columns.
- * @param options - Separator, and whether the geometry is written as a JSON column.
+ * @param options - Separator, column titles, and whether the geometry is written as a JSON column.
  * @returns The CSV document, CRLF line breaks.
  */
 export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): string {
@@ -153,7 +148,8 @@ export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): s
         return s;
     };
 
-    const rows: string[] = [keys.map(escCsv).join(sep)];
+    const { titles, cell } = exportColumns(keys, options);
+    const rows: string[] = [titles.map(escCsv).join(sep)];
     for (const f of features) {
         rows.push(
             keys
@@ -161,7 +157,7 @@ export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): s
                     if (k === "__geometry") {
                         return escCsv(f.geometry ? JSON.stringify(f.geometry) : "");
                     }
-                    return escCsv(f.properties?.[k]);
+                    return escCsv(cell(k, f.properties?.[k]));
                 })
                 .join(sep)
         );
@@ -170,69 +166,19 @@ export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): s
     return "\uFEFF" + rows.join("\r\n");
 }
 
-/** Escapes XML special chars (incl. quotes) for text and attribute content. */
-function _escXml(s: string): string {
-    return s
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
-}
-
 /** Text for a CDATA section: the `]]>` that would close it is split across two sections. */
 function _cdata(text: string): string {
     return text.replaceAll("]]>", "]]]]><![CDATA[>");
 }
 
-/** A finite number, from a number or from a string that writes one — `null` otherwise. */
-function _finite(value: unknown): number | null {
-    if (typeof value === "number") return Number.isFinite(value) ? value : null;
-    if (typeof value !== "string" || value.trim() === "") return null;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
-/**
- * A position as numbers, or `null` when its longitude or latitude is not one.
- *
- * Coordinates come from a data source and are written between tags and inside attributes: only
- * what {@link _finite} read as a number is ever written, so a coordinate cannot carry markup.
- * An altitude that is not a number is dropped, the position kept.
- */
-function _position(value: unknown): Position | null {
-    if (!Array.isArray(value)) return null;
-    const c: unknown[] = value;
-    const lon = _finite(c[0]);
-    const lat = _finite(c[1]);
-    if (lon === null || lat === null) return null;
-    const alt = _finite(c[2]);
-    return alt === null ? { lon, lat } : { lon, lat, alt };
-}
-
-/** The positions of a line or ring that are numbers — the others are left out. */
-function _positions(value: unknown): Position[] {
-    if (!Array.isArray(value)) return [];
-    const out: Position[] = [];
-    for (const item of value as unknown[]) {
-        const position = _position(item);
-        if (position) out.push(position);
-    }
-    return out;
-}
-
-/** The members of a multi-geometry, or none when it is not a list. */
-function _parts(value: unknown): unknown[] {
-    return Array.isArray(value) ? (value as unknown[]) : [];
-}
-
 /** A position as KML writes it: "lon,lat[,alt]". */
-function _kmlPosition(p: Position): string {
+function _kmlPosition(p: WrittenPosition): string {
     return p.alt === undefined ? `${p.lon},${p.lat}` : `${p.lon},${p.lat},${p.alt}`;
 }
 
 /** Serializes a coordinate ring to a KML "lon,lat[,alt] …" string. */
 function _kmlCoordStr(ring: unknown): string {
-    return _positions(ring).map(_kmlPosition).join(" ");
+    return writtenPositions(ring).map(_kmlPosition).join(" ");
 }
 
 /** Renders a single KML <Polygon> from its rings (outer + optional holes). */
@@ -246,35 +192,35 @@ function _kmlPolygon(rings: unknown[]): string {
 
 /** A KML <Point>, or nothing when the position is not a pair of numbers. */
 function _kmlPoint(value: unknown, withAltitude: boolean): string {
-    const p = _position(value);
+    const p = writtenPosition(value);
     if (!p) return "";
     const text = withAltitude ? _kmlPosition(p) : `${p.lon},${p.lat}`;
     return `<Point><coordinates>${text}</coordinates></Point>`;
 }
 
 /** Converts a single geometry to its KML element string (empty if unsupported). */
-function _geomToKml(geom: ExportGeometry | null | undefined): string {
+function _geomToKml(geom: WrittenGeometry | null | undefined): string {
     if (!geom) return "";
     const { type, coordinates } = geom;
     if (type === "Point") return _kmlPoint(coordinates, true);
     if (type === "LineString")
         return `<LineString><coordinates>${_kmlCoordStr(coordinates)}</coordinates></LineString>`;
-    if (type === "Polygon") return _kmlPolygon(_parts(coordinates));
+    if (type === "Polygon") return _kmlPolygon(geometryParts(coordinates));
     if (type === "MultiPoint") {
-        const points = _parts(coordinates)
+        const points = geometryParts(coordinates)
             .map((c) => _kmlPoint(c, false))
             .join("");
         return `<MultiGeometry>${points}</MultiGeometry>`;
     }
     if (type === "MultiLineString") {
-        const lines = _parts(coordinates)
+        const lines = geometryParts(coordinates)
             .map((ls) => `<LineString><coordinates>${_kmlCoordStr(ls)}</coordinates></LineString>`)
             .join("");
         return `<MultiGeometry>${lines}</MultiGeometry>`;
     }
     if (type === "MultiPolygon") {
-        const polys = _parts(coordinates)
-            .map((poly) => _kmlPolygon(_parts(poly)))
+        const polys = geometryParts(coordinates)
+            .map((poly) => _kmlPolygon(geometryParts(poly)))
             .join("");
         return `<MultiGeometry>${polys}</MultiGeometry>`;
     }
@@ -302,56 +248,17 @@ export function buildKML(
 ): string {
     const placemarks = features
         .map((f, i) => {
-            const name = _escXml(ids[i] ?? "");
+            const name = escapeXml(ids[i] ?? "");
             const desc = _cdata(
                 Object.entries(f.properties || {})
                     .map(([k, v]) => `${k}: ${_str(v)}`)
                     .join("\n")
             );
-            return `  <Placemark>\n    <name>${name}</name>\n    <description><![CDATA[${desc}]]></description>\n    ${_geomToKml(f.geometry as ExportGeometry | null | undefined)}\n  </Placemark>`;
+            return `  <Placemark>\n    <name>${name}</name>\n    <description><![CDATA[${desc}]]></description>\n    ${_geomToKml(f.geometry as WrittenGeometry | null | undefined)}\n  </Placemark>`;
         })
         .join("\n");
 
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <name>${_escXml(layerId || "GeoLeaf Export")}</name>\n${placemarks}\n</Document>\n</kml>`;
-}
-
-/** Serializes a position to a GPX <trkpt>. */
-function _gpxTrkpt(p: Position): string {
-    const ele = p.alt === undefined ? "" : `<ele>${p.alt}</ele>`;
-    return `      <trkpt lat="${p.lat}" lon="${p.lon}">${ele}</trkpt>`;
-}
-
-/** A GPX <trkseg> over the positions of a line that are numbers. */
-function _gpxTrkseg(line: unknown): string {
-    return `    <trkseg>\n${_positions(line).map(_gpxTrkpt).join("\n")}\n    </trkseg>`;
-}
-
-/**
- * Builds the GPX element (wpt / trk / rte) for one feature — or nothing for a point whose
- * position is not a pair of numbers.
- * Polygon / MultiPolygon / MultiPoint are exported as a route over the exterior ring.
- */
-function _gpxElementForFeature(geom: ExportGeometry, name: string, desc: string): string {
-    const { type, coordinates } = geom;
-    const element = (tag: string, attributes: string, content: string): string =>
-        `  <${tag}${attributes}>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n${content}  </${tag}>`;
-
-    if (type === "Point") {
-        const p = _position(coordinates);
-        return p ? element("wpt", ` lat="${p.lat}" lon="${p.lon}"`, "") : "";
-    }
-    if (type === "LineString") return element("trk", "", `${_gpxTrkseg(coordinates)}\n`);
-    if (type === "MultiLineString") {
-        return element("trk", "", `${_parts(coordinates).map(_gpxTrkseg).join("\n")}\n`);
-    }
-
-    let ring: unknown = coordinates;
-    if (type === "MultiPolygon") ring = _parts(_parts(coordinates)[0])[0];
-    else if (type === "Polygon") ring = _parts(coordinates)[0];
-    const rtepts = _positions(ring)
-        .map((p) => `    <rtept lat="${p.lat}" lon="${p.lon}"></rtept>`)
-        .join("\n");
-    return element("rte", "", `${rtepts}\n`);
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <name>${escapeXml(layerId || "GeoLeaf Export")}</name>\n${placemarks}\n</Document>\n</kml>`;
 }
 
 /**
@@ -370,17 +277,12 @@ export function buildGPX(
     layerId?: string,
     ids: readonly string[] = mintFeatureIds(features)
 ): string {
-    const elements: string[] = [];
-    for (const [i, f] of features.entries()) {
-        const geom = f.geometry as ExportGeometry | null | undefined;
-        if (!geom) continue;
-        const name = _escXml(ids[i] ?? "");
-        const desc = _escXml(JSON.stringify(f.properties || {}));
-        const element = _gpxElementForFeature(geom, name, desc);
-        if (element !== "") elements.push(element);
-    }
-
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="GeoLeaf" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${_escXml(layerId || "GeoLeaf Export")}</name></metadata>\n${elements.join("\n")}\n</gpx>`;
+    const entities = features.flatMap((f, i) => {
+        const geometry = f.geometry as WrittenGeometry | null | undefined;
+        const description = JSON.stringify(f.properties || {});
+        return geometry ? [{ name: ids[i] ?? "", description, geometry }] : [];
+    });
+    return writeGpx(entities, layerId || "GeoLeaf Export");
 }
 
 /** What GeoLeaf writes INTO the features to draw them: no attribute of the source. */
@@ -417,6 +319,11 @@ function _entityNames(
     });
 }
 
+/** The columns the table declares for a layer. */
+function _columnsOf(layerId: string): readonly TableColumnDef[] {
+    return _g.GeoLeaf.GeoJSON?.getLayerById?.(layerId)?.config?.table?.columns ?? [];
+}
+
 /**
  * Orchestrates download for all formats.
  * Excel is loaded lazily from the export-excel chunk.
@@ -440,6 +347,7 @@ export async function downloadFeatures(
     const base = (layerId || "export") + "_" + suffix;
     const features = _sourceFeatures(all);
     const names = _entityNames(features, layerId, ids);
+    const tabular = { ...options, columns: _columnsOf(layerId) };
     switch (format) {
         case "geojson":
             downloadFile(
@@ -449,7 +357,7 @@ export async function downloadFeatures(
             );
             break;
         case "csv":
-            downloadFile(buildCSV(features, options), base + ".csv", "text/csv;charset=utf-8;");
+            downloadFile(buildCSV(features, tabular), base + ".csv", "text/csv;charset=utf-8;");
             break;
         case "kml":
             downloadFile(
@@ -463,7 +371,7 @@ export async function downloadFeatures(
             break;
         case "excel": {
             const mod = await import("./lazy/export-excel.js");
-            const data = mod.buildExcelBuffer(features);
+            const data = mod.buildExcelBuffer(features, tabular);
             downloadFile(
                 data,
                 base + ".xlsx",

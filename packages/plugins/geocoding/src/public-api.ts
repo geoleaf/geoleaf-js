@@ -49,7 +49,7 @@ export function buildPublicApi() {
 
         /**
          * Programmatically selects a result, then dispatches `geoleaf:geocoding:result`.
-         * A feature found by `"layers"` is framed and selected (`GeoLeaf.Layers.focus`); any
+         * A feature found by `"layers"` is shown on its map and selected (`GeoLeaf.Layers.reveal`); any
          * other result is flown to, or fitted when it carries `bounds`.
          *
          * @param result - A `GeocodingResult` obtained from `.search()`.

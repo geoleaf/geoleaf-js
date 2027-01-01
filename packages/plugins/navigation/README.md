@@ -116,7 +116,7 @@ A circuit is a line of the map, not a computed route: `GeoLeaf.Navigation.start(
 `kind: "circuit"` in its third argument, and `@geoleaf-plugins/routing` passes it when the user
 presses a `routing.circuit` button. What changes:
 
-- **Nothing is recomputed.** `recompute` is never called, and the session makes no request.
+- **Nothing is recomputed.** `recompute` is never called, and no routing engine is asked.
 - **A banner of its own**, as there is no manoeuvre to announce: the distance left and the distance
   covered. Off the circuit, it gives the way back to its nearest point — an arrow, the distance and
   the direction in words — and the map follows the walker, not the line.
@@ -126,7 +126,27 @@ presses a `routing.circuit` button. What changes:
 
 `onProgress` reports the state `rerouting` while the user is off the circuit, as on a route.
 
-The direction is the line's own. Someone who walks it backwards sees the distance left grow.
+Where you start gives the direction. Within 200 m of the far end of the line, and nearer to it than to
+the beginning, the circuit is followed from that end: many trails are drawn from their summit down.
+Started midway, or on a loop, the direction is the line's own, and someone who walks it backwards sees
+the distance left grow.
+
+### Altitude and the climb left
+
+Since 2.1.0, when
+[`@geoleaf-plugins/elevation-profile`](https://www.npmjs.com/package/@geoleaf-plugins/elevation-profile)
+≥ 2.1.0 is loaded, the banner of a circuit also shows the climb left (↗) and the altitude (▲). A second
+row announces a climb of at least 20 m from 200 m away, then follows it to its top. Each one is said
+once to screen readers.
+
+- The guidance starts at once; the figures come when the profile is ready. Without the plugin, without
+  a network or without an elevation source, the banner keeps the distance left and covered, silently.
+- At the start, the climb left equals the climb of the profile panel.
+- The altitude is the terrain's under the line, not the device's. Nothing is shown off the circuit.
+- The elevation source is credited in the bottom right corner while the session lasts.
+
+An application that calls `GeoLeaf.Navigation.start()` itself passes the line in `elevationLine`, with
+its altitudes if it has any. `@geoleaf-plugins/routing` ≥ 3.2.0 does it for a `routing.circuit` button.
 
 ---
 

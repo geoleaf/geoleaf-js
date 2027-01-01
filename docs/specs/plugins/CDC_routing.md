@@ -4,14 +4,28 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6f845dc56
-date: 31 décembre 2026
+verifie_contre: 8ac30354f
+date: 1er janvier 2027
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (8ac30354f).** Le bouton d'un circuit s'appelle « Suivre le tracé ». Relu : les libellés cités.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (c5971d230).** commentaire et typage de suites seulement
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (e251eb57e).** Les adresses trouvées sont ramenées à l'écran ; sens d'un circuit. Relu : §Les trois boutons d'un circuit, §L'export GPX. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (a2c8d6834).** `getItinerary()` et `setItinerary()` : lire les étapes du panneau, les poser ou les vider. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (77c208441).** Conversions de types remplacées par des vérifications, même comportement. Aucun contrat ne change.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (7a692992c).** La ligne d'origine, altitudes comprises, part au guidage (`elevationLine`) ; le reste de la fiche n'a pas été rouvert.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (08dfcbb0b).** Version 3.2.0 : export GPX d'un itinéraire et d'un circuit. Relu : §Les trois boutons d'un circuit, §L'export GPX, §API publique. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 3.1.0 : en-tête `X-Client-Id` vers le seul serveur public de Valhalla, crédit du tracé dans le panneau sur un téléphone, feuille de style resserrée. Relu : §Configuration et le panneau. Non relu : le reste.
 
@@ -122,9 +136,10 @@ gardes est consignée et assumée : la modifier changerait la sémantique de `re
 | `registerProvider(id, factory)`                                      | `(string, RouteProviderFactory): void` | ✅ livré     |
 | `listProviders()`                                                    | `(): string[]`                         | ✅ livré     |
 | `getProvider()`                                                      | `(): ProviderIdentity \| null`         | ✅ livré     |
-| `actionId()` · `circuitActionId()`                                   | `(): string`                           | ✅ livré     |
+| `actionId()` · `circuitActionId()` · `gpxActionId()`                 | `(): string`                           | ✅ livré     |
 | `addWaypoint` / `removeWaypoint` / `moveWaypoint` / `clearWaypoints` | composition                            | ✅ livré     |
 | `isRoutable(waypoints)` · `maxWaypoints()`                           | `(): boolean` · `(): number`           | ✅ livré     |
+| `getItinerary()` · `setItinerary(stops)`                             | étapes du panneau · `Promise<boolean>` | ✅ livré     |
 | `legSummaries(route)`                                                | `(): LegSummary[]`                     | ✅ livré     |
 | `routeFeatures(route)`                                               | `(): Feature[]`                        | ✅ livré     |
 | `publishRoute(route)` · `clearRoute()`                               | `(): PublishOutcome`                   | ✅ livré     |
@@ -821,15 +836,16 @@ divergence de revenir.
 
 ---
 
-## Les deux boutons d'un circuit (1.2.0)
+## Les trois boutons d'un circuit (1.2.0, GPX en 3.2.0)
 
-Un circuit est une ligne d'une couche de données. Deux widgets `action` du profil le servent, tous
-deux écoutés par `src/entry-point.ts` :
+Un circuit est une ligne d'une couche de données. Trois widgets `action` du profil le servent, tous
+écoutés par `src/entry-point.ts` :
 
 | `actionId`            | Effet                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `routing.destination` | ouvre le panneau ; sur une ligne, la destination est son **départ**, celui où le guidage commence, nommé « Départ de … » |
 | `routing.circuit`     | guide le long de la ligne, sans moteur ni requête (`circuitActionId()`)                                                  |
+| `routing.gpx`         | enregistre la ligne en fichier GPX (`gpxActionId()`) ; la fiche reste ouverte (§L'export GPX)                            |
 
 **Retrouver la ligne** (`findLine` de `@geoleaf/host-runtime`, partagé avec `elevation-profile`). Le clic porte une couche, un identifiant et un
 point, jamais la géométrie. Avec identifiant : `Layers.getFeatureById`. Sans (`featureId` à `null`,
@@ -838,24 +854,58 @@ propriétés envoyées par le bouton** (`payloadFields`) ; deux circuits qui par
 deux sous le doigt, et le premier de la donnée n'est pas celui de la fiche. ⚠️ Une couche qui mêle lignes et
 points sans identifiant est refusée : deviner mènerait au départ d'une autre entité.
 
-**En faire un itinéraire** (`src/circuit-route.ts`). Un tronçon, aucune étape, durée nulle. Les
-altitudes de la donnée sont laissées. Les parties d'une ligne multiple sont cousues (`sewLine`), remises bout à bout et retournées au besoin, jusqu'à 50 m
+**En faire un itinéraire** (`src/circuit-route.ts`). Un tronçon, aucune étape, durée nulle. Le
+tracé du guidage laisse les altitudes ; la ligne d'origine, qui les porte, part à côté (`elevationLine`). Les parties d'une ligne multiple sont cousues (`sewLine`), remises bout à bout et retournées au besoin, jusqu'à 50 m
 d'écart ; un trou plus grand ou un embranchement fait refuser le circuit : le guidage traverserait ce que personne n'a
 tracé, ou passerait deux fois au même endroit.
 
 Leurs textes sont portés par le greffon, en six langues : `"labelKey": "routing.action.destination"`
-(« Y aller ») et `"labelKey": "routing.action.circuit"` (« Commencer »). Un core antérieur à la 3.31.0
+(« Y aller ») `"labelKey": "routing.action.circuit"` (« Suivre le tracé ») et `"labelKey": "routing.action.gpx"` (« GPX »). Un core antérieur à la 3.31.0
 affiche `label`.
 
-🛑 **`requiresPlugin` vaut `"routing"` sur les deux, jamais `"navigation"`.** Le core teste
+🛑 **`requiresPlugin` vaut `"routing"` sur les trois, jamais `"navigation"`.** Le core teste
 `isLoaded`, et un greffon paresseux ne l'est pas : le bouton serait toujours caché. D'où le refus dit
 au clic, en notification (`routing.circuit.notFound`, `inPieces`, `noGuidance`), quand le guidage est
 injoignable. La disponibilité et le chargement vivent dans `src/guidance.ts`, partagé avec le panneau.
 
-⚠️ **Limites.** Le sens est celui de la donnée. Une couche en tuiles vectorielles n'a pas d'entités en
+⚠️ **Limites.** Le sens remis au guidage est celui de la donnée ; `navigation` le retourne quand la marche
+commence à l'autre bout. « Y aller » vise toujours le premier point de la ligne. Une couche en tuiles vectorielles n'a pas d'entités en
 mémoire : « Y aller » retombe sur le point cliqué, dit une fois en console, et le circuit est refusé.
 
 Gardes : `src/__tests__/circuit.test.ts`, `entry-point.test.ts`, `e2e/143-circuit-guidance.spec.ts`.
+
+---
+
+## L'export GPX (3.2.0)
+
+Deux entrées, un seul fichier (`src/gpx-file.ts`, morceau chargé à la demande ; `src/track-export.ts` en est la porte) :
+
+- **le panneau**, bouton « Exporter en GPX », présent dès qu'un itinéraire est affiché ;
+- **la fiche d'un circuit**, bouton `routing.gpx` déclaré par le profil.
+
+| Ce qui est écrit | Règle                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Le tracé         | un `trk`, avec tous ses sommets et aucun de plus ; un `trkseg` par morceau d'un circuit : rien n'est tracé entre deux morceaux, même là où le guidage refuserait |
+| Les étapes       | des `wpt` nommés, avant le tracé (le format l'exige), nommés d'après la liste saisie : IGN et BRouter ne rendent pas de nom                                      |
+| L'altitude       | celle de la donnée, sinon celle de `GeoLeaf.ElevationProfile.compute()`, interpolée à chaque sommet                                                              |
+| Les crédits      | moteur et source d'altitude, en texte simple, dans la description du document                                                                                    |
+| Le nom           | celui du circuit, ou départ et arrivée, sans les caractères interdits dans un nom de fichier                                                                     |
+
+**Sans altitude, le fichier part quand même**, et une notification le dit (`routing.gpx.noAltitude`) : greffon
+`elevation-profile` absent, réseau coupé, ou plus de dix secondes de calcul.
+
+🛑 **Quand le calcul d'altitude part.** Sur iPhone, la feuille de partage ne s'ouvre qu'à la suite immédiate d'un geste : un
+calcul lancé à l'appui la ferait refuser. Là, et là seulement (`savesThroughShareSheet()`), l'altitude est demandée dès qu'un
+itinéraire est affiché ou qu'une fiche portant le bouton est ouverte, et le fichier part avec ce qui est prêt. Ailleurs, elle est
+demandée à l'appui : la demander d'avance lirait des tuiles pour un export que personne n'a voulu.
+
+L'écriture elle-même est partagée avec l'export du tableau (`writeGpx`, `@geoleaf/host-runtime`).
+
+**Un `trk`, et non une `rte`** : la trace est lue partout et garde la forme exacte du chemin ; un appareil recalcule une
+route à sa façon.
+
+Gardes : `src/__tests__/track-export.test.ts` (aller-retour par le lecteur de `file-import`), `itinerary-panel.test.ts`,
+`entry-point.test.ts`, `e2e/237-gpx-export.spec.ts`.
 
 ---
 

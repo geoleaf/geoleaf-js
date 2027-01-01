@@ -22,6 +22,9 @@ interface GeoLeafWs {
     readonly state?: string;
 }
 
+/** How long a first reconnection may stay without an answer before the outage is said. */
+const SLOW_RETURN_MS = 3_000;
+
 const _g = globalThis as { GeoLeaf?: { Ws?: GeoLeafWs } };
 
 /** The rank of an attempt to reconnect, as the event says it; `0` when it does not. */
@@ -30,12 +33,18 @@ function _attemptOf(detail: unknown): number {
     return typeof detail.attempt === "number" ? detail.attempt : 0;
 }
 
+/** The channel a refusal is about; `null` when the event does not say it. */
+function _channelOf(detail: unknown): unknown {
+    return typeof detail === "object" && detail && "channel" in detail ? detail.channel : null;
+}
+
 /**
  * Bridges `GeoLeaf.Ws.subscribe()` into the {@link IRealtimeSource} interface.
  *
  * ⚠️ Owns no socket: it rides the shared connection managed by the websocket plugin, so that
  * plugin must be mounted. One socket serves every layer that uses this source. It reports an outage
- * from what that plugin publishes: a reconnection that failed, or the end of the attempts.
+ * from what that plugin publishes: a reconnection that failed or does not come, the end of the attempts, or this
+ * channel refused by the server while the connection and the others go on.
  */
 export class WebSocketSource implements IRealtimeSource {
     private readonly _channel: string;
@@ -43,6 +52,7 @@ export class WebSocketSource implements IRealtimeSource {
     private _handler: ((data: unknown) => void) | null = null;
     private _unsubscribe: (() => void) | null = null;
     private readonly _outage = new OutageWatch();
+    private _slowReturn: ReturnType<typeof setTimeout> | undefined;
 
     constructor(channel: string) {
         this._channel = channel;
@@ -54,6 +64,10 @@ export class WebSocketSource implements IRealtimeSource {
 
     onOutage(handler: () => void): void {
         this._outage.onOutage(handler);
+    }
+
+    onRecovery(handler: () => void): void {
+        this._outage.onRecovery(handler);
     }
 
     start(): boolean {
@@ -68,12 +82,13 @@ export class WebSocketSource implements IRealtimeSource {
             return false;
         }
         if (!this._handler) return true;
-        this._unsubscribe = ws.subscribe(this._channel, (data) => {
-            this._handler?.(data);
-        });
         document.addEventListener("geoleaf:ws:connected", this._onConnected);
         document.addEventListener("geoleaf:ws:reconnecting", this._onReconnecting);
         document.addEventListener("geoleaf:ws:failed", this._onFailed);
+        document.addEventListener("geoleaf:ws:channel-refused", this._onRefused);
+        this._unsubscribe = ws.subscribe(this._channel, (data) => {
+            this._handler?.(data);
+        });
         // The attempts were over before this layer opened: no event will say so again.
         if (ws.state === "failed") this._onFailed();
         return true;
@@ -87,16 +102,34 @@ export class WebSocketSource implements IRealtimeSource {
         document.removeEventListener("geoleaf:ws:connected", this._onConnected);
         document.removeEventListener("geoleaf:ws:reconnecting", this._onReconnecting);
         document.removeEventListener("geoleaf:ws:failed", this._onFailed);
+        document.removeEventListener("geoleaf:ws:channel-refused", this._onRefused);
+        this._answered();
+    }
+
+    private readonly _onConnected = (): void => this._answered();
+
+    /** The connection is there again, or the layer stops: nothing is awaited any more. */
+    private _answered(): void {
+        clearTimeout(this._slowReturn);
         this._outage.reset();
     }
 
-    private readonly _onConnected = (): void => this._outage.reset();
-
     private readonly _onFailed = (): void => this._outage.failed(true);
 
-    /** The first attempt follows any cut; from the second on, coming back has failed. */
+    private readonly _onRefused = (event: Event): void => {
+        const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+        if (_channelOf(detail) === this._channel) this._outage.failed(true);
+    };
+
+    /**
+     * The first attempt follows any cut, and most succeed at once. From the second on, coming back
+     * has failed; and a first one still pending after a moment is a server that does not answer,
+     * which a browser may take minutes to give up on.
+     */
     private readonly _onReconnecting = (event: Event): void => {
         const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+        clearTimeout(this._slowReturn);
         if (_attemptOf(detail) > 1) this._outage.failed(false);
+        else this._slowReturn = setTimeout(() => this._outage.failed(false), SLOW_RETURN_MS);
     };
 }

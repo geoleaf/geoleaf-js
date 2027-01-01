@@ -112,27 +112,43 @@ function _wrapText(
 }
 
 /**
- * Draws the footer: the credits the map shows (basemap and data layers), then the optional
- * description, wrapped on as many lines as the band holds.
+ * Draws the footer: the notices first — one line each, dark and bold, since they say that the map
+ * may be out of date —, then the credits the map shows (basemap and data layers) and the optional
+ * description, wrapped on as many lines as the band has left.
  */
 export function drawFooter(
     ctx: CanvasRenderingContext2D,
     rect: { x: number; y: number; widthPx: number; heightPx: number },
-    description: string,
+    { description, notices = [] }: { description: string; notices?: readonly string[] },
     dpi: number
 ): void {
     const text = [readMapCredit(), description].filter(Boolean).join(" — ");
-    if (!text) return;
+    if (!text && notices.length === 0) return;
 
     const fontSize = Math.round(Math.max(7, 2 * (dpi / 25.4)));
     const lineHeight = fontSize * FOOTER_LINE_HEIGHT;
     ctx.save();
     ctx.font = `${fontSize}px sans-serif`;
-    ctx.fillStyle = "#555";
     ctx.textBaseline = "middle";
-    const maxLines = Math.max(1, Math.floor(rect.heightPx / lineHeight));
-    const lines = _wrapText(ctx, text, rect.widthPx, maxLines);
+    const maxLines = Math.max(1, Math.floor(rect.heightPx / lineHeight) - notices.length);
+    const plain = { font: ctx.font, color: "#555" };
+    const strong = { font: `bold ${ctx.font}`, color: "#111" };
+    const lines: { text: string; font: string; color: string }[] = [];
+    for (const notice of notices) {
+        ctx.font = strong.font;
+        for (const line of _wrapText(ctx, notice, rect.widthPx, 1)) {
+            lines.push({ text: line, ...strong });
+        }
+    }
+    ctx.font = plain.font;
+    for (const line of _wrapText(ctx, text, rect.widthPx, maxLines)) {
+        lines.push({ text: line, ...plain });
+    }
     const top = rect.y + rect.heightPx / 2 - ((lines.length - 1) * lineHeight) / 2;
-    lines.forEach((line, i) => ctx.fillText(line, rect.x, top + i * lineHeight, rect.widthPx));
+    lines.forEach(({ text: line, font, color }, i) => {
+        ctx.font = font;
+        ctx.fillStyle = color;
+        ctx.fillText(line, rect.x, top + i * lineHeight, rect.widthPx);
+    });
     ctx.restore();
 }

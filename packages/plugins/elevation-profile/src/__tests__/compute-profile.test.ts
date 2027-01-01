@@ -253,6 +253,25 @@ describe("réglages et façade", () => {
         });
     });
 
+    it("🛑 `reverse` lit la ligne depuis sa fin : ce qui descendait monte", async () => {
+        const api = buildPublicApi();
+        const line = withZ(3000, 2900, 2950, 1400);
+        const [down, up] = await Promise.all([
+            api.compute(line),
+            api.compute(line, { reverse: true }),
+        ]);
+        if (!down.ok || !up.ok) throw new Error("no profile");
+        expect(up.profile.ascent).toBeCloseTo(down.profile.descent, 6);
+        expect(up.profile.descent).toBeCloseTo(down.profile.ascent, 6);
+        expect(up.profile.elevations[0]).toBe(1400);
+        expect(up.profile.positions[0]).toEqual(down.profile.positions.at(-1));
+        expect(up.profile.distances[0]).toBe(0);
+        expect(up.profile.distances.at(-1)).toBeCloseTo(down.profile.length, 6);
+        expect(up.profile.climbed.at(-1)).toBeCloseTo(up.profile.ascent, 6);
+        expect(up.profile.climbs[0]?.from).toBe(0);
+        expect(up.profile.walkingSeconds).toBeGreaterThan(down.profile.walkingSeconds);
+    });
+
     it("une borne ou un pas inutilisable rend son défaut, un excès est ramené au plafond", () => {
         installPage({ slopeClasses: [5, 4, 3, 2], sampling: { stepMetres: "x", maxPoints: 1e9 } });
         const config = getPluginConfig();

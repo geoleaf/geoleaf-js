@@ -23,6 +23,10 @@ const MENU_ICONS: ReadonlyMap<string, string> = new Map([
     ["elevation", "M3 19l5-9 4 5 3-7 6 11z"],
     ["export", "M12 15V3M8 7l4-4 4 4M4 15v5h16v-5"],
     ["filter", "M3 5h18l-7 8v6l-4 2v-8z"],
+    [
+        "help",
+        "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 17h.01",
+    ],
     ["install", "M12 3v12M8 11l4 4 4-4M4 15v5h16v-5"],
     ["keyboard", "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10"],
     [

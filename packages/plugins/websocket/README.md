@@ -1,7 +1,7 @@
 # @geoleaf-plugins/websocket
 
-WebSocket transport plugin for [GeoLeaf JS](https://github.com/geoleaf/geoleaf-js). It provides a
-real-time connection with automatic reconnection, offline buffering and built-in metrics.
+Real-time transport plugin for [GeoLeaf JS](https://github.com/geoleaf/geoleaf-js): plain WebSocket, Socket.IO or MQTT. It
+provides one connection with automatic reconnection, offline buffering and built-in metrics.
 
 ---
 
@@ -46,19 +46,20 @@ GeoLeaf.Ws.destroy();
 
 Passed to `GeoLeaf.Ws.init()`.
 
-| Option                     | Type                         | Default     | Description                                                                                      |
-| -------------------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------ |
-| `transport`                | `string`                     | —           | Transport key. Built in: `"native-ws"`. See [Custom transport](#custom-transport).               |
-| `url`                      | `string`                     | —           | WebSocket endpoint URL. Required. `wss://` is required in production.                            |
-| `auth`                     | `JwtAuth \| CredentialsAuth` | `undefined` | Authentication configuration (reserved — not active in v1.0).                                    |
-| `reconnect.initialDelayMs` | `number`                     | `1000`      | Delay before the first retry (ms).                                                               |
-| `reconnect.maxDelayMs`     | `number`                     | `30000`     | Ceiling of the exponential backoff (ms).                                                         |
-| `reconnect.maxRetries`     | `number`                     | `10`        | Maximum number of retries. `0` means unlimited (recommended for offline-first PWAs).             |
-| `heartbeat.enabled`        | `boolean`                    | `false`     | Enables ping/pong keep-alive.                                                                    |
-| `heartbeat.intervalMs`     | `number`                     | `25000`     | Interval between pings (ms).                                                                     |
-| `heartbeat.timeoutMs`      | `number`                     | `5000`      | How long to wait for the pong before declaring the connection lost (ms). Must be `< intervalMs`. |
-| `queueOnDisconnect`        | `boolean`                    | `true`      | Buffers outgoing messages while disconnected.                                                    |
-| `maxQueueSize`             | `number`                     | `100`       | Maximum buffer size. On overflow, the oldest message is evicted.                                 |
+| Option                     | Type                         | Default     | Description                                                                                                                               |
+| -------------------------- | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `transport`                | `string`                     | —           | Transport key. Built in: `"native-ws"`, `"socket.io"`, `"mqtt"`. See [Transports](#transports) and [Custom transport](#custom-transport). |
+| `url`                      | `string`                     | —           | Address of the server. Required. `wss://` (`https://` is taken too by `socket.io`) in production.                                         |
+| `auth`                     | `JwtAuth \| CredentialsAuth` | `undefined` | See [Authentication](#authentication). Not used by `native-ws`.                                                                           |
+| `socketIo`, `mqtt`         | `object`                     | `undefined` | Settings of these two transports. See [Transports](#transports).                                                                          |
+| `reconnect.initialDelayMs` | `number`                     | `1000`      | Delay before the first retry (ms).                                                                                                        |
+| `reconnect.maxDelayMs`     | `number`                     | `30000`     | Ceiling of the exponential backoff (ms).                                                                                                  |
+| `reconnect.maxRetries`     | `number`                     | `10`        | Maximum number of retries. `0` means unlimited (recommended for offline-first PWAs).                                                      |
+| `heartbeat.enabled`        | `boolean`                    | `false`     | Enables ping/pong keep-alive.                                                                                                             |
+| `heartbeat.intervalMs`     | `number`                     | `25000`     | Interval between pings (ms).                                                                                                              |
+| `heartbeat.timeoutMs`      | `number`                     | `5000`      | How long to wait for the pong before declaring the connection lost (ms). Must be `< intervalMs`.                                          |
+| `queueOnDisconnect`        | `boolean`                    | `true`      | Buffers outgoing messages while disconnected.                                                                                             |
+| `maxQueueSize`             | `number`                     | `100`       | Maximum buffer size. On overflow, the oldest message is evicted.                                                                          |
 
 ### Full example
 
@@ -81,18 +82,96 @@ await GeoLeaf.Ws.init({
 });
 ```
 
-### JWT auth (v1.0 — types defined, logic to implement in a custom transport)
+---
 
-```ts
-import type { JwtAuth } from "@geoleaf-plugins/websocket";
+## Transports
 
-const auth: JwtAuth = {
-    type: "jwt",
-    token: "eyJ...",
-    headerName: "Authorization",
-    refreshCallback: async () => fetchFreshToken(),
-};
+| Key         | Protocol                       | Address                | Downloaded                             |
+| ----------- | ------------------------------ | ---------------------- | -------------------------------------- |
+| `native-ws` | JSON frames over a WebSocket   | `wss://`               | With the plugin                        |
+| `socket.io` | Socket.IO 4                    | `https://` or `wss://` | 14 KB gzipped, when `init()` names it  |
+| `mqtt`      | MQTT 3.1.1 or 5 over WebSocket | `wss://`               | 108 KB gzipped, when `init()` names it |
+
+A layer that reads a channel does not know which one is in use: its declaration stays the same. On an `https` page, an
+address in clear (`ws:`, `http:`, `mqtt:`) is refused by `init()`, which says the form expected.
+
+- **Add the host to `connect-src`** if the page sets a Content-Security-Policy: `wss://broker.example.com`, and
+  `https://…` too for Socket.IO with `polling`. Neither library needs `eval` nor a `blob:` worker here.
+- **Without a network, neither library is there.** They are not part of what an offline preparation keeps: a live stream
+  needs a connection anyway. A library that cannot be fetched is retried like a server that does not answer.
+- **There is one reconnection, the plugin's.** The libraries' own is off: `reconnect` rules the three transports.
+- **A server that stays silent for 10 seconds** during the connection counts as a failed attempt.
+
+### Socket.IO
+
+A channel is the name of an event: `subscribe("levels", …)` receives what the server emits with
+`socket.emit("levels", payload)`, and `send("orders", payload)` emits `orders`.
+
+```js
+await GeoLeaf.Ws.init({
+    transport: "socket.io",
+    url: "https://live.example.com",
+    auth: { type: "jwt", token: await fetchToken(), refreshCallback: fetchToken },
+    socketIo: { namespace: "/sensors", path: "/live/socket.io" },
+});
 ```
+
+| Option               | Type      | Default        | Description                                                      |
+| -------------------- | --------- | -------------- | ---------------------------------------------------------------- |
+| `socketIo.namespace` | `string`  | `"/"`          | Namespace to join.                                               |
+| `socketIo.path`      | `string`  | `"/socket.io"` | Path of the server, when it sits behind a prefix.                |
+| `socketIo.polling`   | `boolean` | `false`        | Allows long HTTP requests, for a network that blocks WebSockets. |
+
+Only the first argument of an event is delivered. `heartbeat` is not used: the server has its own.
+
+### MQTT
+
+A channel is a topic, wildcards included: `+` for one level, `#` for the rest. The handler receives the topic of each
+message as a second argument, which often says which sensor speaks.
+
+```js
+await GeoLeaf.Ws.init({
+    transport: "mqtt",
+    url: "wss://broker.example.com/mqtt",
+    auth: { type: "credentials", username, password },
+    mqtt: { qos: 1, qosByTopic: { "alarms/#": 2 } },
+});
+
+GeoLeaf.Ws.subscribe("sensors/+/level", (payload, topic) => {
+    console.log(topic, payload);
+});
+```
+
+| Option                 | Type                      | Default | Description                                                                                 |
+| ---------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `mqtt.qos`             | `0 \| 1 \| 2`             | `0`     | Quality of service of subscriptions and messages.                                           |
+| `mqtt.qosByTopic`      | `Record<string, 0\|1\|2>` | —       | The same, for one topic as it is subscribed to.                                             |
+| `mqtt.clientId`        | `string`                  | random  | Set it only when the broker requires one: two tabs with the same name throw each other out. |
+| `mqtt.username`        | `string`                  | `"jwt"` | User name sent with a token, which goes in the password.                                    |
+| `mqtt.protocolVersion` | `4 \| 5`                  | `4`     | `4` is MQTT 3.1.1.                                                                          |
+
+- A payload that is JSON is decoded; anything else arrives as text.
+- A message that several of your topics cover reaches each handler once, whether the broker sends one copy or several.
+  Two identical messages on one topic within 50 ms count as one when several of your topics cover it.
+- A topic the broker refuses fires `geoleaf:ws:channel-refused` with its name; the others go on.
+- `heartbeat.intervalMs` sets the keep-alive of the protocol when `heartbeat.enabled` is `true`, 60 s otherwise.
+
+### Authentication
+
+`auth` is used by `socket.io` and `mqtt`, and by a transport of yours that reads it. **`native-ws` does not use it**, and
+says so in the console: a browser cannot add a header to a WebSocket. It relies on the session cookie.
+
+| Form                                          | Socket.IO reads, in `handshake.auth` | MQTT sends                |
+| --------------------------------------------- | ------------------------------------ | ------------------------- |
+| `{ type: "jwt", token, refreshCallback? }`    | `token`                              | The token as the password |
+| `{ type: "credentials", username, password }` | `username`, `password`               | Both                      |
+
+When the server refuses a token, `refreshCallback` is asked for a new one, **once**; refused again, the connection fails
+with `geoleaf:ws:auth-required`. It may be asked again after a connection has held for 30 seconds.
+
+> ⚠️ **Never write a secret in a profile or in a file the page loads**: anyone can read it. Ask your server for a
+> short-lived token when the page opens. The plugin strikes the token and the credentials out of the errors and events it
+> publishes.
 
 ---
 
@@ -243,20 +322,21 @@ All events are dispatched through `document.dispatchEvent()` and consumed with
 > **Note** — These events are separate from the `GeoLeaf.Events` system — they do not travel
 > through it.
 
-| Event                             | Payload                       | Fired when                                                 |
-| --------------------------------- | ----------------------------- | ---------------------------------------------------------- |
-| `geoleaf:ws:connected`            | `{ transport, channels }`     | The connection is established and ready.                   |
-| `geoleaf:ws:disconnected`         | `{ transport, reason }`       | The connection is lost.                                    |
-| `geoleaf:ws:reconnecting`         | `{ attempt, nextDelayMs }`    | A reconnection attempt is in progress.                     |
-| `geoleaf:ws:failed`               | `{ transport, error }`        | Unrecoverable failure (maxRetries reached, or auth error). |
-| `geoleaf:ws:auth-required`        | `{ transport }`               | The session expired and user action is required.           |
-| `geoleaf:ws:channel-subscribed`   | `{ channel }`                 | A subscription was added or replaced.                      |
-| `geoleaf:ws:channel-unsubscribed` | `{ channel }`                 | A subscription was removed.                                |
-| `geoleaf:ws:send-queued`          | `{ channel, queueLength }`    | A message was placed in the offline buffer.                |
-| `geoleaf:ws:send-dropped`         | `{ channel }`                 | A message was dropped (`queueOnDisconnect: false`).        |
-| `geoleaf:ws:send-queued-overflow` | `{ channel, droppedPayload }` | A message was evicted from the buffer (maxQueueSize hit).  |
-| `geoleaf:ws:heartbeat-timeout`    | `{ transport }`               | The pong timed out — a reconnection was triggered.         |
-| `geoleaf:ws:metrics-updated`      | `WsMetrics`                   | The metrics snapshot was updated.                          |
+| Event                             | Payload                           | Fired when                                                 |
+| --------------------------------- | --------------------------------- | ---------------------------------------------------------- |
+| `geoleaf:ws:connected`            | `{ transport, channels }`         | The connection is established and ready.                   |
+| `geoleaf:ws:disconnected`         | `{ transport, reason }`           | The connection is lost.                                    |
+| `geoleaf:ws:reconnecting`         | `{ attempt, nextDelayMs }`        | A reconnection attempt is in progress.                     |
+| `geoleaf:ws:failed`               | `{ transport, error }`            | Unrecoverable failure (maxRetries reached, or auth error). |
+| `geoleaf:ws:auth-required`        | `{ transport }`                   | The session expired and user action is required.           |
+| `geoleaf:ws:channel-subscribed`   | `{ channel }`                     | A subscription was added or replaced.                      |
+| `geoleaf:ws:channel-refused`      | `{ transport, channel, message }` | The server refused this channel; the others go on.         |
+| `geoleaf:ws:channel-unsubscribed` | `{ channel }`                     | A subscription was removed.                                |
+| `geoleaf:ws:send-queued`          | `{ channel, queueLength }`        | A message was placed in the offline buffer.                |
+| `geoleaf:ws:send-dropped`         | `{ channel }`                     | A message was dropped (`queueOnDisconnect: false`).        |
+| `geoleaf:ws:send-queued-overflow` | `{ channel, droppedPayload }`     | A message was evicted from the buffer (maxQueueSize hit).  |
+| `geoleaf:ws:heartbeat-timeout`    | `{ transport }`                   | The pong timed out — a reconnection was triggered.         |
+| `geoleaf:ws:metrics-updated`      | `WsMetrics`                       | The metrics snapshot was updated.                          |
 
 ### Example: listening for incoming messages
 
@@ -280,6 +360,7 @@ exported by the package):
 import { registerTransport } from "@geoleaf-plugins/websocket";
 
 registerTransport("my-transport", () => ({
+    // usesAuth: true — says that you read `config.auth`, and lets `refreshCallback` be called
     async connect(config) {
         /* ... */
     },
@@ -308,6 +389,8 @@ await GeoLeaf.Ws.init({
     url: "wss://api.example.com/ws",
 });
 ```
+
+The factory may also return a promise, to fetch its code when it is needed.
 
 > **Important** — `registerTransport()` must be called **before** `GeoLeaf.Ws.init()`. An unknown
 > key at `init()` time raises an `INVALID_TRANSPORT` error.
@@ -380,8 +463,8 @@ document.addEventListener("geoleaf:ws:failed", (e) => {
     switch (code) {
         case "AUTH_FAILED":
         case "AUTH_EXPIRED":
-            // Fetch a fresh token, then reconnect
-            refreshToken().then(() => GeoLeaf.Ws.reconnect());
+            // `refreshCallback` was asked already, or there is none: the user has to sign in again
+            askToSignIn();
             break;
         case "MAX_RETRIES_EXCEEDED":
             // Notify the user

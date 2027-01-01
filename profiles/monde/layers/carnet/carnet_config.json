@@ -2,6 +2,7 @@
     "_comment": "Ships empty and receives what the visitor draws, kept on the device: every right granted, no write server.",
     "id": "carnet",
     "label": "Mes lieux",
+    "searchable": { "fields": ["titre"] },
     "zIndex": 96,
     "geometry": "point",
     "geometryType": "point",

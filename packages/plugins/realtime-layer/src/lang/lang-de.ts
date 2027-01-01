@@ -21,6 +21,7 @@ const langTemplateDe: LangDict = {
         "{layer}: {count} Objekt entfernt, ohne aktuelle Aktualisierung",
     "realtime-layer.outage":
         "{layer}: Der Live-Datenstrom antwortet nicht. Die angezeigten Daten können veraltet sein.",
+    "realtime-layer.outage.since": "Letzte Daten empfangen: {time}.",
 };
 
 export default langTemplateDe;

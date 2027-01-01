@@ -390,6 +390,7 @@ const SCRIPTS_ALLOWLIST = new Set([
     // `verify-ci-parity.cjs` shredded the inline version into eight unnameable leaves,
     // and a step whose body cannot be named cannot be declared in parity.
     "run-backend-contract.cjs",
+    "search-index.cjs", // scripts/lib/ — the names of a profile's objects, written by bundle-profiles.cjs for the search
     "unreachable-rules.cjs", // scripts/lib/ — style rules an earlier rule hides, read by validate-profiles.cjs
     "ci-parity.cjs", // scripts/lib/ — ci.yml parser + leaf resolver, also read by ci-local.cjs
     // scripts/lib/ — the ledger of what each gate COSTS and how often it BITES,
@@ -580,6 +581,9 @@ const SCRIPTS_ALLOWLIST = new Set([
     // that module is also what the payload gate weighs: merged, the lazy plugins would be
     // pre-cached at every install and weighed as boot cost.
     "lazy-plugin-assets.cjs",
+    // lib/ — what the guided tour explains, read from its sources: shared by its guard and by the
+    // command that lists the functions without a step.
+    "tour-coverage.cjs",
     // lib/ — GeoJSON slimming at deployment (coordinate rounding, and a
     // DISARMED Douglas-Peucker whose record is written in place). Separate
     // from `build-deploy.cjs` because its settings are FIGURES one wants to

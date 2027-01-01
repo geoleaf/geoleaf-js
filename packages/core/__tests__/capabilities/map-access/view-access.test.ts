@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import {
+    atCurrentSize,
     queryRenderedEntities,
     getClusterExpansionZoom,
 } from "../../../src/adapters/maplibre/maplibre-view-access.js";
@@ -117,5 +118,27 @@ describe("getClusterExpansionZoom", () => {
             getClusterExpansionZoom: (id: number) => Promise.resolve(id + 10),
         });
         await expect(getClusterExpansionZoom(map as never, registry, "poi", 2)).resolves.toBe(12);
+    });
+});
+
+describe("atCurrentSize — a pane closes and the map moves in the same gesture", () => {
+    const box = (clientWidth: number, clientHeight: number) => ({ clientWidth, clientHeight });
+    const mapOf = (container: object, canvas: object) => ({
+        getContainer: () => container,
+        getCanvas: () => canvas,
+        resize: vi.fn(),
+    });
+
+    it("has the engine read its new size before it moves", () => {
+        const map = mapOf(box(1360, 680), box(1020, 680));
+        expect(atCurrentSize(map as never)).toBe(map);
+        expect(map.resize).toHaveBeenCalledTimes(1);
+    });
+
+    it("does nothing when the sizes agree, nor on a map that is not laid out", () => {
+        for (const map of [mapOf(box(1360, 680), box(1360, 680)), mapOf(box(0, 0), box(0, 0))]) {
+            atCurrentSize(map as never);
+            expect(map.resize).not.toHaveBeenCalled();
+        }
     });
 });

@@ -348,7 +348,7 @@ export class MaplibreAdapter implements IMapAdapter {
     flyTo(center: GeoLeafLatLng, zoom?: number): void {
         const opts: FlyToOptions = { center: toMapLibreLngLat(center) };
         if (zoom !== undefined) opts.zoom = zoom;
-        this._requireMap().flyTo(opts);
+        viewAccess.atCurrentSize(this._requireMap()).flyTo(opts);
     }
 
     fitBounds(
@@ -384,7 +384,7 @@ export class MaplibreAdapter implements IMapAdapter {
         if (typeof options?.maxZoom === "number" && Number.isFinite(options.maxZoom)) {
             mlOpts.maxZoom = options.maxZoom;
         }
-        const map = this._requireMap();
+        const map = viewAccess.atCurrentSize(this._requireMap());
         // 🛑 A FRAMING IS NOT A CHANGE OF VIEWPOINT. `fitBounds` computes a camera from scratch
         // and, given no `pitch`/`bearing`, applies ZERO — silently redressing a tilted map and
         // CUTTING any camera animation in flight. Measured on a plain boot: a basemap declaring

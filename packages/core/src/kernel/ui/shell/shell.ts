@@ -14,6 +14,12 @@
 import { registerLifecycleTeardown } from "../../shared/lifecycle.js";
 import { registerPaneHost } from "../panel-panes.js";
 import { watchLayout } from "./layout.js";
+import {
+    listDrawn,
+    revealDrawn,
+    type DrawnFunction,
+    type RevealedFunction,
+} from "./reveal-function.js";
 import { ShellView, type ShellOptions } from "./shell-view.js";
 import type { SheetSize } from "./slide-pane.js";
 
@@ -74,6 +80,48 @@ export function getOpenShellPanel(): string | null {
     return _shell?.openPanelId() ?? null;
 }
 
+/**
+ * Every panel the interface shows: the side pane, the bottom one and its band may be open together.
+ * The card of a feature is not one of them.
+ *
+ * @returns Their ids, as `openPanel()` takes them; an empty list when none is open.
+ * @since 4.3.0
+ * @example
+ * GeoLeaf.UI.getOpenPanels(); // ["layers", "table"]
+ */
+export function getOpenShellPanels(): string[] {
+    return _shell?.openPanelIds() ?? [];
+}
+
+/**
+ * Lists the functions the interface draws, in the order of the screen, its own buttons included.
+ * Nothing moves: a function behind a closed tab is listed with its tab.
+ *
+ * @returns The functions; an empty list without an interface.
+ * @since 4.3.0
+ * @example
+ * const names = GeoLeaf.UI.listFunctions().map(({ label }) => label);
+ */
+export function listShellFunctions(): DrawnFunction[] {
+    return _shell ? listDrawn(_shell.revealHost()) : [];
+}
+
+/**
+ * Brings the button of a function on screen: opens its tab, its list or its pane. It answers later,
+ * because a pane may have to fetch its plugin first.
+ *
+ * @param id - The function, as `listFunctions()` names it.
+ * @returns Its element and `release()`, which puts back what was opened; `null` when it cannot be shown.
+ * @since 4.3.0
+ * @example
+ * const shown = await GeoLeaf.UI.revealFunction("theme-toggle.switch");
+ * shown?.element.focus();
+ * shown?.release(); // the settings close again
+ */
+export async function revealShellFunction(id: string): Promise<RevealedFunction | null> {
+    return _shell ? revealDrawn(_shell.revealHost(), id) : null;
+}
+
 /** Whether the interface is on the page. */
 function isShellOpen(): boolean {
     return _shell !== null;
@@ -91,4 +139,5 @@ registerPaneHost({
     open: openShellPanel,
     close: closeShellPanel,
     sync: () => _shell?.redraw(),
+    recount: () => _shell?.recount(),
 });

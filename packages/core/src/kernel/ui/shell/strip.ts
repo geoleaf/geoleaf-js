@@ -17,6 +17,7 @@ import {
     initChoiceButton,
     toggleChoicePopover,
 } from "../../../utils/controls/choice-popover.js";
+import type { PaneCount } from "../panel-panes.js";
 import { resolveRovingIndex } from "../roving-tabindex.js";
 import { SHELL_ICONS, shellBlock, shellButton, takeOver, type IconSource } from "./shell-dom.js";
 
@@ -31,6 +32,8 @@ interface StripItem extends IconSource {
      */
     isPressed?(): boolean | undefined;
     run(button: HTMLButtonElement): void;
+    /** A number to show on the button, asked at each refresh. */
+    count?(): PaneCount | undefined;
     /** Drawn in place of the button, and never put in the list: a field to type in. */
     readonly holder?: HTMLElement;
 }
@@ -88,6 +91,43 @@ function syncPressed(el: HTMLElement, entry: StripItem): boolean {
     return isPressed;
 }
 
+/** One count for several buttons, or nothing when none has any. */
+export function addCounts(counts: readonly (PaneCount | undefined)[]): PaneCount | undefined {
+    const found = counts.filter((c) => c !== undefined);
+    if (found.length === 0) return undefined;
+    return {
+        count: found.reduce((sum, c) => sum + c.count, 0),
+        text: found.map((c) => c.text).join(", "),
+    };
+}
+
+/** Writes the number of a button: the figure for the eye, the sentence for a screen reader. */
+function writeCount(el: HTMLElement, count: PaneCount | undefined): void {
+    const drawn = el.querySelector(":scope > .gl-shell__count");
+    if (!count) {
+        drawn?.remove();
+        return;
+    }
+    const figure = document.createElement("span");
+    figure.setAttribute("aria-hidden", "true");
+    figure.textContent = String(count.count);
+    const words = document.createElement("span");
+    words.className = "gl-sr-only";
+    words.textContent = count.text;
+    const badge = document.createElement("span");
+    badge.className = "gl-shell__count";
+    badge.append(figure, words);
+    if (drawn?.isEqualNode(badge)) return;
+    drawn?.remove();
+    el.append(badge);
+}
+
+/** The state and the number of a button, read again. */
+function syncEntry(el: HTMLElement, entry: StripItem): void {
+    syncPressed(el, entry);
+    if (!entry.holder) writeCount(el, entry.count?.());
+}
+
 function drawEntry(entry: StripEntry, look: "text" | "row", isTab = false): HTMLElement {
     if (!entry) return shellBlock("gl-shell__line");
     if (entry.holder && look === "text") return entry.holder;
@@ -109,7 +149,7 @@ function drawEntry(entry: StripEntry, look: "text" | "row", isTab = false): HTML
         button.dataset.glTab = id;
     }
     _items.set(button, entry);
-    syncPressed(button, entry);
+    syncEntry(button, entry);
     return button;
 }
 
@@ -211,6 +251,8 @@ export function createStrip(options: StripOptions): Strip {
             ({ entry, el: button }) => entry && button.hidden && entry.isPressed?.()
         );
         more.classList.toggle("gl-is-active", hasPressed);
+        const hidden = drawn.filter(({ el: button }) => button.hidden);
+        writeCount(more, addCounts(hidden.map(({ entry }) => entry?.count?.())));
     };
 
     const fit = (): void => {
@@ -246,7 +288,7 @@ export function createStrip(options: StripOptions): Strip {
             fit();
         },
         refresh() {
-            for (const { entry, el: button } of drawn) if (entry) syncPressed(button, entry);
+            for (const { entry, el: button } of drawn) if (entry) syncEntry(button, entry);
             markMore();
             roving.sync();
         },

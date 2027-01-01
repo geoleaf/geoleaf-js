@@ -532,13 +532,18 @@ test.describe("③ l'attribution ODbL — une obligation de licence, vue dans un
                 },
             ]);
             map.jumpTo({ center: [lng, lat], zoom: 11 });
-            await new Promise<void>((resolve) => {
-                const done = (): void => resolve();
-                void map.once("idle", done);
-                setTimeout(done, 8000);
-            });
             const count = (id: string): number =>
                 map.queryRenderedFeatures({ layers: [id] }).length;
+            // The first rest of the map may come before the worker has cut the line: the rest
+            // that counts is the one after it is drawn.
+            const limit = Date.now() + 14_000;
+            do {
+                await new Promise<void>((resolve) => {
+                    const done = (): void => resolve();
+                    void map.once("idle", done);
+                    setTimeout(done, 500);
+                });
+            } while (count("gl-routing-route-line") === 0 && Date.now() < limit);
             return {
                 fillFilter: map.getFilter("gl-routing-route-fill") ?? null,
                 circleFilter: map.getFilter("gl-routing-route-circle") ?? null,

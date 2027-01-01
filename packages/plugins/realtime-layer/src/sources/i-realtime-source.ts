@@ -41,4 +41,9 @@ export interface IRealtimeSource {
      * attempt. Optional: a source that cannot tell is simply never reported.
      */
     onOutage?(handler: () => void): void;
+    /**
+     * Register a handler called when a source that had stopped answering answers again, or is
+     * stopped: nothing is out any more. Optional: without it, the next data says as much.
+     */
+    onRecovery?(handler: () => void): void;
 }

@@ -1,0 +1,10 @@
+{
+    "steps": [
+        {
+            "function": "shell.title",
+            "action": "open",
+            "title": "La France en transitions",
+            "text": "Cette carte suit la métropole à travers l'énergie, les mobilités, le climat et les risques, le bâti, les territoires et le tourisme. Touchez son titre pour changer de sujet."
+        }
+    ]
+}

@@ -32,6 +32,7 @@ const langTemplateEs: LangDict = {
     "routing.panel.clear": "Borrar la ruta",
     "routing.panel.compute": "Calcular",
     "routing.panel.startGuidance": "Iniciar el guiado",
+    "routing.panel.exportGpx": "Exportar a GPX",
     "routing.panel.empty": "Aún no hay paradas. Añada un origen y un destino.",
     "routing.step.origin": "Origen",
     "routing.step.destination": "Destino",
@@ -61,7 +62,12 @@ const langTemplateEs: LangDict = {
         "Posición aún desconocida. Inténtelo de nuevo o introduzca un punto de partida.",
     "routing.error.originUnavailable": "La geolocalización no está disponible aquí.",
     "routing.action.destination": "Ir",
-    "routing.action.circuit": "Empezar",
+    "routing.action.circuit": "Seguir el trazado",
+    "routing.action.gpx": "GPX",
+    "routing.gpx.noAltitude": "Archivo guardado sin todas sus altitudes.",
+    "routing.gpx.notFound": "No se encuentra este circuito en el mapa: no se puede exportar.",
+    "routing.gpx.failed":
+        "No se pudo cargar la exportación. Compruebe la conexión e inténtelo de nuevo.",
     "routing.circuit.start": "Inicio de {0}",
     "routing.circuit.notFound":
         "Este circuito no se encuentra en el mapa: el guiado no puede empezar.",

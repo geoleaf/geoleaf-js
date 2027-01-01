@@ -195,8 +195,9 @@ silent:
 - **HTTP** — the `connector` plugin replaces `window.fetch` and injects the bearer token, but
   **only when the endpoint shares the origin of `connector.baseUrl`**. Anywhere else, the
   request goes out unauthenticated without a warning.
-- **WebSocket** — there is **no** authentication. Wrap it in your own registered transport if
-  you need one.
+- **WebSocket** — authentication is that of the connection your page opened with
+  `GeoLeaf.Ws.init()`. The `socket.io` and `mqtt` transports send its `auth`; `native-ws` cannot,
+  and only sends the cookies of its origin.
 
 ---
 

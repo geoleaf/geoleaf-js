@@ -1,0 +1,10 @@
+{
+    "steps": [
+        {
+            "function": "shell.title",
+            "action": "open",
+            "title": "L'Europe des transitions",
+            "text": "Pays par pays et au fil des ans, cette carte compare l'énergie, le climat, l'économie, les transports et le tourisme. Touchez son titre pour changer de sujet."
+        }
+    ]
+}

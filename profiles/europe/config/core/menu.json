@@ -86,6 +86,9 @@
     ],
     "settings": [
         {
+            "function": "guided-tour.summary"
+        },
+        {
             "function": "profile-switcher.choice"
         },
         {

@@ -40,6 +40,8 @@ const FLOOR = 300;
 const ASSUMED = {
     // The shared style of a data credit, and the rows of the settings: the interface of the core
     // places both, and a plugin only fills them.
+    "gl-map-credit :: navigation":
+        "credit of the altitudes, for the length of a guidance — the core's shared style",
     "gl-map-credit :: routing": "credit of the data on the map — the core's shared style",
     "gl-is-over-map :: routing":
         "state read by the core's pane while the visitor picks points on the map",

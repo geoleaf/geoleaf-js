@@ -19,6 +19,7 @@ const langTemplateEn: LangDict = {
     "realtime-layer.stale.removed_one": "{layer}: {count} feature removed, with no recent update",
     "realtime-layer.outage":
         "{layer}: the live feed is not answering. The data shown may be out of date.",
+    "realtime-layer.outage.since": "Last data received: {time}.",
 };
 
 export default langTemplateEn;

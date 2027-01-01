@@ -26,6 +26,7 @@ import type {
     ISidePanelRenderer,
     SidePanelLayout,
 } from "../types.js";
+import { ownDetail, patchContent, rereadFeature } from "./live-content.js";
 import { mapFocusTarget, restoreFocus, setReturnFocus } from "./return-focus.js";
 
 interface GeoLeafHost {
@@ -50,6 +51,13 @@ let _isOpen = false;
 let _openPoiId: string | null = null;
 /** The entity the open panel shows, for `getOpenFeature()`; `null` without an identifier. */
 let _openEntity: { layerId: string; featureId: string | number } | null = null;
+
+/** What the open panel was drawn from, and the drawing as it was made: see {@link refreshSidePanel}. */
+let _shown: {
+    readonly detail: GeoLeafFeatureClickDetail;
+    readonly layout: SidePanelLayout | undefined;
+    drawn: Node;
+} | null = null;
 
 /** Resolves the side-panel field list from a `layout` override or the layer binding. */
 function resolveFieldList(
@@ -182,6 +190,36 @@ function _attachListeners(el: HTMLDivElement): void {
     document.addEventListener("keydown", _keyHandler);
 }
 
+/** Draws the body of the panel for an entity. */
+function _buildBody(
+    fields: readonly RenderField[],
+    detail: GeoLeafFeatureClickDetail
+): HTMLElement {
+    return buildSidePanelBody(fields, detail.properties, {
+        layerId: detail.layerId,
+        featureId: detail.featureId,
+        lngLat: detail.lngLat,
+        onClose: closeSidePanel,
+    });
+}
+
+/**
+ * Brings the open panel to what its entity now says, when its layer was written again. Nothing
+ * opens, nothing is announced and the focus does not move.
+ *
+ * @param layerId - The layer that was written.
+ */
+export function refreshSidePanel(layerId: string): void {
+    const body = _content?.firstChild;
+    if (!_isOpen || !_el || !_shown || !body || !rereadFeature(_shown.detail, layerId)) return;
+    const { detail, layout } = _shown;
+    const next = _buildBody(_withTitle(resolveFieldList(detail, layout), detail, layout), detail);
+    const drawn = next.cloneNode(true);
+    patchContent(body, _shown.drawn, next);
+    _shown.drawn = drawn;
+    _labelPanel(_el);
+}
+
 /**
  * Opens the side-panel — standalone DOM, self-contained. Reuses the
  * same shell across successive calls (re-opens on a new feature). `layout`, when
@@ -204,12 +242,9 @@ export function openSidePanel(
     // shared dispatch table, so it renders here too. `render/dom.ts` and the
     // capability's spec sheet nonetheless declared this point settled: it only was on
     // the popup side.
-    const body = buildSidePanelBody(fields, detail.properties, {
-        layerId: detail.layerId,
-        featureId: detail.featureId,
-        lngLat: detail.lngLat,
-        onClose: closeSidePanel,
-    });
+    const own = ownDetail(detail);
+    const body = _buildBody(fields, own);
+    _shown = { detail: own, layout, drawn: body.cloneNode(true) };
     if (_content) {
         _content.replaceChildren(body);
     }
@@ -292,6 +327,7 @@ export function closeSidePanel(): void {
     _detachListeners();
     _isOpen = false;
     _openEntity = null;
+    _shown = null;
     // The `!_el || !_isOpen` guard at the top of the function means this NEVER fires
     // on an empty close — all four paths (button, outside click, Escape,
     // `FeatureInfo.close()`) go through it. `_openPoiId` is null when the opening had
@@ -337,6 +373,7 @@ export function destroySidePanel(): void {
     _isOpen = false;
     _openPoiId = null;
     _openEntity = null;
+    _shown = null;
     document.body.classList.remove("gl-poi-sidepanel-open");
 }
 

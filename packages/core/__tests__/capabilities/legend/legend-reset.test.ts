@@ -197,6 +197,33 @@ describe("Legend _reset (create → destroy → recreate)", () => {
         expect(listed()).toEqual(["layer1"]);
     });
 
+    it("🛑 opens the only entry, folds several, and keeps what the reader did", async () => {
+        const { rememberLegendEntry } =
+            await import("../../../src/capabilities/legend/legend-open-entries.js");
+        const map = { addControl: vi.fn(), removeControl: vi.fn() };
+        Legend.init(map);
+        const show = (id: string) =>
+            Legend.getAllLayers().set(id, {
+                ...Legend.getAllLayers().get("layer1"),
+                visible: true,
+                legendData: { sections: [{ items: [{ label: "one" }] }] },
+            } as never);
+        const folded = () => {
+            Legend._rebuildDisplay();
+            const control = mockControlCreate.mock.results.at(-1)?.value;
+            return control.updateMultiLayerContent.mock.lastCall[0].map(
+                (block: { collapsed: boolean }) => block.collapsed
+            );
+        };
+        show("layer1");
+        expect(folded()).toEqual([false]);
+        rememberLegendEntry("layer1", false);
+        expect(folded()).toEqual([true]);
+        rememberLegendEntry("layer1", true);
+        show("layer9");
+        expect(folded()).toEqual([false, true]);
+    });
+
     it("recreates from a clean slate after _reset (no residual state)", () => {
         const map = { addControl: vi.fn(), removeControl: vi.fn() };
         Legend.init(map);

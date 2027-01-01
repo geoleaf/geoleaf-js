@@ -108,6 +108,43 @@
     text-transform: uppercase;
 }
 
+/* With the altitudes: what is left to cover, to climb, and the altitude on one line; the climb
+   coming up on a second one, which exists only near a climb. */
+.gl-nav-banner--climb {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    align-items: baseline;
+    gap: 0 0.75rem;
+}
+
+/* Out of sight and not out of the page: a screen reader still hears « 3.2 km to go ». */
+.gl-nav-banner--climb .gl-nav-banner__maneuver {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.gl-nav-banner__climb {
+    font-size: 1.125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.gl-nav-banner__ahead {
+    grid-column: 1 / -1;
+    font-variant-numeric: tabular-nums;
+}
+
+.gl-nav-banner--climb[hidden],
+.gl-nav-banner__climb[hidden],
+.gl-nav-banner__ahead[hidden] {
+    display: none;
+}
+
 /* L'avertissement de début de session. 🛑 Il ne bloque pas la carte : `role="region"` et non
    `alertdialog`, parce qu'un piège à focus au moment où quelqu'un s'apprête à conduire est le
    pire endroit possible pour en poser un. */
@@ -222,6 +259,25 @@
 }
 
 @media (max-width: 40rem) {
+    /* Three figures reach the compass, in the corner: the banner leaves the middle and stops short. */
+    .gl-nav-banner-anchor:has(.gl-nav-banner--climb) {
+        left: 0.75rem;
+        transform: none;
+        max-width: calc(100% - 4.5rem);
+    }
+
+    .gl-nav-banner--climb {
+        column-gap: 0.5rem;
+    }
+
+    .gl-nav-banner--climb .gl-nav-banner__distance {
+        font-size: 1.25rem;
+    }
+
+    .gl-nav-banner--climb .gl-nav-banner__climb {
+        font-size: 1rem;
+    }
+
     /* The road gets its own line rather than being cut to a few letters. */
     .gl-nav-banner {
         flex-wrap: wrap;

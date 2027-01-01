@@ -167,9 +167,9 @@ The host must allow cross-origin reads (CORS), and the page's Content-Security-P
 
 ## Public API (`GeoLeaf.ElevationProfile`)
 
-| Member                      | Description                                                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `compute(line, { signal })` | Computes the profile of a line. Resolves with the profile or the reason there is none; never rejects. `signal` gives up. |
+| Member                               | Description                                                                                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compute(line, { signal, reverse })` | Computes the profile of a line. Resolves with the profile or the reason there is none; never rejects. `signal` gives up; `reverse: true` reads the line from its end to its start. |
 
 The profile:
 
@@ -182,6 +182,8 @@ The profile:
 | `slopes`                       | Slope at each point, in percent, over 60 m; positive uphill                             |
 | `slopeClasses`                 | Class of each slope, `0` (gentlest) to `4`, up or down alike                            |
 | `ascent`, `descent`            | Total climb and descent, in metres                                                      |
+| `climbed`                      | Climb from the start to each point, in metres; its last value is `ascent` (2.1.0)       |
+| `climbs`                       | Each climb: `from` and `to`, in metres from the start, and its `ascent` (2.1.0)         |
 | `walkingSeconds`               | Walking time, pauses excluded, in seconds (DIN 33466: 4 km/h, 300 m/h up, 500 m/h down) |
 | `credits`                      | Credits to show                                                                         |
 

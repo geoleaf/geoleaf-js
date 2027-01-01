@@ -12,7 +12,7 @@ const rect = (left: number, top: number, width: number, height: number): DOMRect
 
 /** Opens the menu of a button at `triggerTop`; `origin` is where « 0, 0 » falls on screen. */
 function openAt(triggerTop: number, origin: { x: number; y: number }): { x: number; y: number } {
-    const group = createExportDropdown("Couche", "", ["csv", "gpx"], vi.fn(), false, []);
+    const group = createExportDropdown("Couche", "", ["csv", "gpx"], vi.fn(), null, []);
     document.body.append(group);
     const trigger = group.querySelector<HTMLElement>("button")!;
     const menu = group.querySelector<HTMLElement>("[role=menu]")!;

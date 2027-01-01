@@ -61,6 +61,8 @@ const langStorageEn: StorageLangDict = {
     "storage.zone.estimate": "Estimate: {0}",
     "storage.zone.noOfflineBasemap":
         "No offline basemap in this profile: no tiles will be prepared for this zone",
+    "storage.zone.keepable": "These basemaps can be kept: {0}. Show one of them before you leave.",
+    "storage.zone.keepable_one": "Only the basemap “{0}” can be kept: show it before you leave.",
     "storage.zone.tiles": "tiles",
     "storage.zone.zoomRange": "Zoom {0}-{1}",
     // Layer selection table (S7)
@@ -71,8 +73,9 @@ const langStorageEn: StorageLangDict = {
     "storage.layers.col.size": "Size",
     "storage.layers.col.cache": "Cache",
     "storage.layers.loadError": "Error loading layers",
-    "storage.layers.profileCacheOff": "Profile cache disabled (enableProfileCache: false)",
-    "storage.layers.tileCacheOff": "Tile cache disabled (enableTileCache: false)",
+    "storage.layers.profileCacheOff": "This map does not keep its data on the device",
+    "storage.layers.tileCacheOff":
+        "This map does not keep its basemaps on the device: without a network, only the data is shown",
     "storage.layers.originRefused.undeclared": "Origin not declared for offline preparation: {0}",
     "storage.layers.originRefused.notPrefetchable":
         "Origin declared without offline preparation: {0}",
@@ -84,10 +87,11 @@ const langStorageEn: StorageLangDict = {
     "storage.quota.unknown": "Unknown",
     "storage.layers.tilesCached": "Tiles cached",
     "storage.layers.tilesNotCached": "Tiles not downloaded",
-    "storage.layers.tileCacheDisabled": "Tile cache disabled",
+    "storage.layers.tileCacheDisabled":
+        "No basemap of this map can be kept: without a network, only the data is shown",
     "storage.layers.notAvailableOffline": "Not available offline",
     "storage.layers.onlineOnly": "Online only",
-    "storage.layers.noCacheConfig": "No cache configuration",
+    "storage.layers.noCacheConfig": "Not planned for offline use",
     "storage.layers.raster": "Raster",
     "storage.geometry.collection": "Collection",
     // Download-size warning banner (S7)
@@ -175,7 +179,7 @@ const langStorageEn: StorageLangDict = {
     "storage.download.stopped": "Download stopped",
     "storage.export.title": "Export local captures",
     "storage.export.hint": "Export the POIs you have added locally to a JSON file.",
-    "storage.export.pending": "POIs pending synchronisation",
+    "storage.export.pending": "Entries kept on this device",
     "storage.export.empty": "No local entry to export",
     "storage.export.unread":
         "The pending captures could not be read: how many there are is not known.",
@@ -189,7 +193,7 @@ const langStorageEn: StorageLangDict = {
     "storage.preflight.verdict.notReady": "Not ready: data is missing on this device",
     "storage.preflight.persistence.persistent": "Persistent storage granted by the browser",
     "storage.preflight.persistence.bestEffort":
-        "Storage not guaranteed: the browser may erase the data",
+        "The browser keeps this data, but may erase it if space runs out or after a long absence",
     "storage.preflight.persistence.refused":
         "The browser refuses storage: nothing can be kept on this device",
     "storage.preflight.persistence.unsupported": "Storage persistence unknown",

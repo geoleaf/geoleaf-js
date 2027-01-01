@@ -26,7 +26,14 @@ import {
 } from "../map-tools.js";
 import type { CatalogFunction } from "../menu/function-catalog.js";
 import type { PlacedFunction, PlacedItem, PlacedTab } from "../menu/resolve-menu.js";
-import { getPanelPane, openPane, preparePane, settlePane } from "../panel-panes.js";
+import {
+    getPaneCount,
+    getPanelPane,
+    openPane,
+    preparePane,
+    settlePane,
+    type PaneCount,
+} from "../panel-panes.js";
 import { dispatchToolbarAction } from "../toolbar-dispatch-seam.js";
 import { createAdopter } from "./adopter.js";
 import { createBottomBand, type BottomBand } from "./bottom-band.js";
@@ -49,11 +56,12 @@ import { watchKeyboard } from "./keyboard-inset.js";
 import { hasBarsAtFoot, isSheetLayout, type ShellLayout } from "./layout.js";
 import { createMapButtons, syncPositionButton, type ShellMapLike } from "./map-buttons.js";
 import { createPaneResizer } from "./pane-resizer.js";
+import type { RevealHost } from "./reveal-function.js";
 import { buildSettingsList } from "./settings-list.js";
 import { SHELL_ICONS, functionName, shellBlock, shellButton } from "./shell-dom.js";
 import { createSlidePane, type PaneSide, type SheetSize, type SlidePane } from "./slide-pane.js";
 import { createStatusBar, type StatusBar } from "./status-bar.js";
-import { createStrip, type StripEntry, type StripFlow } from "./strip.js";
+import { addCounts, createStrip, type StripEntry, type StripFlow } from "./strip.js";
 import { createSurfaceStack, type Surface } from "./surface-stack.js";
 import { createToolZone } from "./tool-zone.js";
 
@@ -273,6 +281,11 @@ export class ShellView {
         this._draw();
     }
 
+    /** Shows the numbers the closed panels put on their buttons. */
+    recount(): void {
+        this._sync();
+    }
+
     /** Opens a panel, never toggling. `false` when nobody has declared it. */
     openPanel(id: string): boolean {
         const selector = panelSelector(id);
@@ -330,6 +343,30 @@ export class ShellView {
     openPanelId(): string | null {
         const [left, bottom] = [this._left.current(), this._bottom.current()];
         return this._surfaces.last() === "bottom" ? (bottom ?? left) : (left ?? bottom);
+    }
+
+    /** Every panel shown: side pane, bottom pane, band. */
+    openPanelIds(): string[] {
+        return [this._left, this._bottom, this._band]
+            .map((pane) => pane.current())
+            .filter((id) => id !== null);
+    }
+
+    /** What `reveal-function.ts` reads and moves. */
+    revealHost(): RevealHost {
+        return {
+            frame: this._frame,
+            menu: () => readDrawnMenu(this._menu).menu,
+            isSheet: () => isSheetLayout(this._layout),
+            tab: () => this._tab()?.id,
+            pickTab: (id) => this._pickTab(id),
+            holderOf: (fn) => this._fields.holderOf(fn),
+            isBottomOpen: () => this._slides.bottom.isOpen(),
+            openBottom: (fn) => this._run(fn, this._bottomFunctions.home() ?? this._frame),
+            closeBottom: () => this._closeBottom(),
+            isBare: () => this._frame.classList.contains("gl-shell--bare"),
+            setBare: (isBare) => this._setBare(isBare),
+        };
     }
 
     /** Takes the interface off the page, and gives back every element it held. */
@@ -540,10 +577,17 @@ export class ShellView {
             ...(item.icon !== undefined && { icon: item.icon }),
             ...(item.iconMarkup !== undefined && { iconMarkup: item.iconMarkup }),
             isPressed,
+            count: () => getPaneCount(panelOf(item) ?? ""),
             ...(holder && { holder }),
             run: (button) => this._run(item, button),
         };
     };
+
+    /** What the functions of a closed tab have to say: open, their own buttons say it. */
+    private _tabCount(tab: PlacedTab): PaneCount | undefined {
+        if (tab.id === this._tab()?.id) return undefined;
+        return addCounts(tab.items.filter(isFunction).map((fn) => getPaneCount(panelOf(fn) ?? "")));
+    }
 
     private _tab(): PlacedTab | undefined {
         const { tabs, defaultTab } = this._drawn.menu;
@@ -569,6 +613,7 @@ export class ShellView {
                 label: functionName(tab),
                 icon: tab.icon ?? "map",
                 isPressed: () => tab.id === this._tab()?.id,
+                count: () => this._tabCount(tab),
                 run: () => this._pickTab(tab.id),
             }))
         );
@@ -614,7 +659,8 @@ export class ShellView {
     private _sync(): void {
         const { menu } = this._drawn;
         this._placeBand();
-        for (const strip of [this._functions, this._header.main, this._bottomFunctions]) {
+        const { tabs, main } = this._header;
+        for (const strip of [this._functions, tabs, main, this._bottomFunctions]) {
             strip.refresh();
         }
         this._header.sync({

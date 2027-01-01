@@ -78,7 +78,8 @@ than one made in thirty, in time and in energy.
    `set_menu` only when the user asks for other tabs, fewer buttons or other names, after
    `describe_params` with `file: "menu"`, which lists the functions.
 7. **For walks and hikes**, `set_circuits` turns the lines of a layer into circuits, whose card opens an
-   elevation profile. Add the `follow` action only when the user wants to be guided on the ground.
+   elevation profile. Add the `follow` action only when the user wants to be guided on the ground, and
+   `export` when they want a GPX file for a watch or another app.
 8. **For a map that moves through time** ("since 1950", "year by year", "a slideshow"),
    `recommend_sources` takes `years`, and `inspect_source` tells which columns hold dates. Then
    `set_timeline` dates every layer in one call: the map gets a bar with play, pause and a speed.

@@ -3,8 +3,8 @@
  *
  * Sends one sample per `GeoLeaf.Ws.send` on the configured channel, and never initialises the
  * connection: it belongs to the integrator and may already be serving realtime layers, so
- * calling `init` here would tear down someone else's socket to send a position. There is no
- * authentication on this path — the `websocket` plugin's `auth` field was never delivered.
+ * calling `init` here would tear down someone else's socket to send a position. Authentication
+ * is that of the connection: what the integrator gave `init` as `auth`, when its transport reads it.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -33,9 +33,9 @@ interface WsSurface {
  * false fact about where someone was. Recommend `queueOnDisconnect: false` on any connection
  * that carries this plugin.
  *
- * There is no authentication on this path. The `websocket` plugin's `auth` field is a
- * reservation that was never delivered. Wrap this transport in your own registered one if you
- * need a token.
+ * Authentication is that of the connection. The `socket.io` and `mqtt` transports of `websocket`
+ * hand over its `auth`; `native-ws` cannot, a browser putting no header on a WebSocket, and only
+ * sends the cookies of its origin.
  *
  * The sample is sent under the names `cfg` declares (`longitudeField`, `sendClientId`).
  *

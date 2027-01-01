@@ -1,6 +1,7 @@
 {
     "id": "bus_arrets",
     "label": "Arrêts Agglobus",
+    "searchable": { "fields": ["stop_name"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

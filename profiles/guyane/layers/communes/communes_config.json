@@ -1,6 +1,7 @@
 {
     "id": "communes",
     "label": "Communes",
+    "searchable": { "fields": ["nom"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

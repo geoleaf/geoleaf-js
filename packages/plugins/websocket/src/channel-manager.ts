@@ -38,9 +38,9 @@ export class ChannelManager {
 
     /** Hands a channel to the transport, each delivery being announced first. */
     private _wire(transport: IWsTransport, channel: string, handler: MessageHandler): void {
-        const unsub = transport.subscribe(channel, (payload) => {
+        const unsub = transport.subscribe(channel, (...message) => {
             this._onMessage?.();
-            handler(payload);
+            handler(...message);
         });
         this._unsubs.set(channel, unsub);
     }

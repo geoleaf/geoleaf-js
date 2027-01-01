@@ -154,6 +154,14 @@
     display: block;
 }
 
+.gl-table-export-dropdown__note {
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--gl-color-border-soft);
+    font-size: 0.75rem;
+    color: var(--gl-color-text-muted);
+    white-space: nowrap;
+}
+
 .gl-table-export-dropdown__item {
     display: block;
     width: 100%;

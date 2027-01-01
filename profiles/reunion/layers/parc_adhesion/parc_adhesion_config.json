@@ -1,6 +1,7 @@
 {
     "id": "parc_adhesion",
     "label": "Parc national — aire d'adhésion",
+    "searchable": { "fields": ["toponyme"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

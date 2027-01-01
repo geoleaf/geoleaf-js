@@ -45,6 +45,12 @@ interface WsChannelPayload {
     channel: string;
 }
 
+interface WsChannelRefusedPayload {
+    transport: TransportType;
+    channel: string;
+    message: string;
+}
+
 interface WsSendQueuedPayload {
     channel: string;
     queueLength: number;
@@ -103,6 +109,11 @@ export function emitChannelSubscribed(payload: WsChannelPayload): void {
 /** Channel unsubscribed. */
 export function emitChannelUnsubscribed(payload: WsChannelPayload): void {
     emit("geoleaf:ws:channel-unsubscribed", payload);
+}
+
+/** The server refused one channel; the connection and the others go on. */
+export function emitChannelRefused(payload: WsChannelRefusedPayload): void {
+    emit("geoleaf:ws:channel-refused", payload);
 }
 
 /** Message placed in the send queue while disconnected. */

@@ -47,7 +47,7 @@ import { StorageContract } from "../../shared/storage-contract.js";
  * @param basemap - The basemap of the row.
  * @returns the motive and its label, or `null`.
  */
-function _originRefusal(basemap: BasemapLike): { reason: string; label: string } | null {
+export function originRefusal(basemap: BasemapLike): { reason: string; label: string } | null {
     const declared = [basemap.url, basemap["style"]].find(
         (value): value is string => typeof value === "string" && value !== ""
     );
@@ -401,7 +401,7 @@ if (Log) {
 /** What decides how a basemap row reads: the tile cache switch, and the origin rule's refusal. */
 interface BasemapRowState {
     tileCacheEnabled: boolean;
-    refusal: ReturnType<typeof _originRefusal>;
+    refusal: ReturnType<typeof originRefusal>;
 }
 
 /** Whether nothing will be prepared for a basemap: tile cache off, or origin refused. */
@@ -505,7 +505,7 @@ function _basemapRowState(basemap: BasemapLike, isTileCacheOn: boolean): Basemap
     // The switched-off tile cache comes first: with it nothing is prepared at all.
     return {
         tileCacheEnabled: isTileCacheOn,
-        refusal: isTileCacheOn ? _originRefusal(basemap) : null,
+        refusal: isTileCacheOn ? originRefusal(basemap) : null,
     };
 }
 

@@ -222,7 +222,7 @@ describe("fenêtre simple — l'état en une phrase", () => {
         expect(state.textContent).toMatch(/9.05|09.05/);
         expect(shown(".gl-cache-simple__warning")).toBe(true);
         expect(document.querySelector(".gl-cache-simple__warning")?.textContent).toContain(
-            "Storage not guaranteed"
+            "The browser keeps this data"
         );
     });
 });

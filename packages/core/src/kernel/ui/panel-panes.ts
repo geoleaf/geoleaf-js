@@ -92,6 +92,34 @@ export interface PaneHost {
      * would exist in the registry and nowhere on screen, silently.
      */
     sync?(): void;
+    /** Shows the counts again, without rebuilding anything: see {@link setPaneCount}. */
+    recount?(): void;
+}
+
+/** What a panel has to say while it is closed: a number, and the words for a screen reader. */
+export interface PaneCount {
+    readonly count: number;
+    /** The number in a sentence: « 2 active filters ». */
+    readonly text: string;
+}
+
+const _counts = new Map<string, PaneCount>();
+
+/**
+ * Puts a number on the button that opens a panel, so that what it holds is known while it is closed.
+ *
+ * @param paneId - The panel.
+ * @param count - The number and its words; `null`, or a count of zero, takes it off.
+ */
+export function setPaneCount(paneId: string, count: PaneCount | null): void {
+    if (count && count.count > 0) _counts.set(paneId, count);
+    else if (!_counts.delete(paneId)) return;
+    for (const host of _hosts) host.recount?.();
+}
+
+/** The number on the button of a panel, if it has one. */
+export function getPaneCount(paneId: string): PaneCount | undefined {
+    return _counts.get(paneId);
 }
 
 const _panes = new Map<string, PanelPane>();
@@ -288,5 +316,6 @@ export function closePane(paneId?: string): void {
  */
 export function clearPanelPanes(): void {
     _panes.clear();
+    _counts.clear();
     _pendingOpen = null;
 }

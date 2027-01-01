@@ -25,7 +25,7 @@
 
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
 import { getFilterConfig } from "./config.js";
-import { applyActiveFilterToSources, applyFilterFromPanel } from "./apply.js";
+import { applyActiveFilterToSources, applyFilterFromPanel, sayActiveFilters } from "./apply.js";
 import { readActiveFilter, shownFieldIds } from "./panel/state.js";
 import { keepPending, readWholeFilter } from "./pending-state.js";
 import { expandActiveFilter } from "./taxonomy-options.js";
@@ -81,10 +81,12 @@ export function buildPublicApi(): FilterPublicApi {
             writeProximity(state, config);
             const taken = serializeActiveFilter(readActiveFilter(panel, config));
             keepPending(state, taken, shownFieldIds(panel));
-            const active = expandActiveFilter(deserializeActiveFilter(state, config));
+            const asked = deserializeActiveFilter(state, config);
+            const active = expandActiveFilter(asked);
             const stats = applyActiveFilterToSources(active);
             writePanelMatchStatus(panel, active.length > 0 ? stats : null);
             writePanelClear(panel, active.length > 0);
+            sayActiveFilters(asked.length);
             dispatchGeoLeafEvent("geoleaf:filters:applied", { reason: "filter" });
         },
 

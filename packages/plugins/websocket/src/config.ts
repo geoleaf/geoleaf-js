@@ -7,12 +7,16 @@
 
 /**
  * config.ts — WsPluginConfig definition, defaults, and validation.
- *
- * Auth type stubs (JwtAuth, CredentialsAuth) are re-exported from i-ws-transport.ts
- * for consumer convenience — no auth logic is implemented in v1.0.
  */
 
-import type { WsError, WsErrorCode } from "./transports/i-ws-transport.js";
+import type {
+    CredentialsAuth,
+    JwtAuth,
+    MqttOptions,
+    SocketIoOptions,
+    WsError,
+    WsErrorCode,
+} from "./transports/i-ws-transport.js";
 
 // ─── Sub-configs ──────────────────────────────────────────────────────────────
 
@@ -41,16 +45,21 @@ export interface HeartbeatConfig {
 /** Full plugin configuration passed to GeoLeaf.Ws.init(). */
 export interface WsPluginConfig {
     /**
-     * Transport key. Built-in: "native-ws".
+     * Transport key. Built-in: "native-ws", "socket.io", "mqtt".
      * Custom transports registered via registerTransport() are also valid.
      */
     transport: string;
-    /** WebSocket endpoint URL. Must be wss:// in production. */
+    /** Endpoint URL: wss://, or https:// for "socket.io". Plain ws:// or http:// in development only. */
     url: string;
-    /** Auth configuration. Not used by native-ws in v1.0 — reserved for extensibility. */
-    auth?:
-        | import("./transports/i-ws-transport.js").JwtAuth
-        | import("./transports/i-ws-transport.js").CredentialsAuth;
+    /**
+     * Auth configuration, given by the application at run time: never written in a profile. Used
+     * by "socket.io" and "mqtt"; "native-ws" says it ignores it.
+     */
+    auth?: JwtAuth | CredentialsAuth;
+    /** Options of "socket.io". */
+    socketIo?: SocketIoOptions;
+    /** Options of "mqtt". */
+    mqtt?: MqttOptions;
     /** Reconnection strategy. */
     reconnect?: ReconnectConfig;
     /** Heartbeat keep-alive. */
@@ -68,6 +77,8 @@ export interface ResolvedWsConfig {
     transport: string;
     url: string;
     auth?: WsPluginConfig["auth"];
+    socketIo?: SocketIoOptions;
+    mqtt?: MqttOptions;
     reconnect: Required<ReconnectConfig>;
     heartbeat: { enabled: boolean; intervalMs: number; timeoutMs: number };
     queueOnDisconnect: boolean;
@@ -80,6 +91,8 @@ export function applyDefaults(config: WsPluginConfig): ResolvedWsConfig {
         transport: config.transport,
         url: config.url,
         auth: config.auth,
+        ...(config.socketIo && { socketIo: config.socketIo }),
+        ...(config.mqtt && { mqtt: config.mqtt }),
         reconnect: {
             initialDelayMs: config.reconnect?.initialDelayMs ?? 1000,
             maxDelayMs: config.reconnect?.maxDelayMs ?? 30000,
@@ -96,6 +109,11 @@ export function applyDefaults(config: WsPluginConfig): ResolvedWsConfig {
 }
 
 // ─── Validation ───────────────────────────────────────────────────────────────
+
+/** Addresses that travel in clear. */
+const IN_CLEAR = /^(ws|http|mqtt|tcp):\/\//i;
+/** The only addresses a page reaches an MQTT server by. */
+const WEBSOCKET = /^wss?:\/\//i;
 
 /** Thrown when the provided WsPluginConfig fails validation. */
 export class WsConfigError extends Error {
@@ -114,7 +132,8 @@ export class WsConfigError extends Error {
  * of TransportRegistry at create() time.
  *
  * Rules:
- *   1. url starting with "ws://" when NODE_ENV === "production" → CONNECTION_REFUSED
+ *   1. url in clear ("ws://", "http://", "mqtt://") in production or on an https page, and any
+ *      address but a WebSocket's for "mqtt" → CONNECTION_REFUSED
  *   2. heartbeat enabled + timeoutMs >= intervalMs → CONNECTION_REFUSED
  */
 export function validateConfig(config: WsPluginConfig): void {
@@ -127,10 +146,19 @@ export function validateConfig(config: WsPluginConfig): void {
     // here, with the reason, instead.
     const httpsPage = typeof location !== "undefined" && location.protocol === "https:";
     const production = typeof process !== "undefined" && process.env["NODE_ENV"] === "production";
-    if ((production || httpsPage) && config.url?.startsWith("ws://")) {
+    if ((production || httpsPage) && IN_CLEAR.test(config.url)) {
         throw new WsConfigError(
             "CONNECTION_REFUSED",
-            "TLS required in production. Use wss:// URL.",
+            transport === "socket.io"
+                ? "TLS required in production. Use https:// URL."
+                : "TLS required in production. Use wss:// URL.",
+            transport
+        );
+    }
+    if (transport === "mqtt" && !WEBSOCKET.test(config.url)) {
+        throw new WsConfigError(
+            "CONNECTION_REFUSED",
+            "A page reaches an MQTT server through its WebSocket address. Use wss:// URL.",
             transport
         );
     }

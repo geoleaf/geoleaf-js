@@ -123,7 +123,10 @@ territoire et GBIF les place au centre de la Guyane, à Saül, loin de toute pla
 | **Fichiers**    | `layers/sentiers/data/sentiers-973.geojson` ; `layers/sites/data/sites-973.geojson`                                   |
 | **Attribution** | IGN — BD TOPO                                                                                                         |
 
-Transformation : sentiers simplifiés à 10 m ; un tracé dont les morceaux se suivent bout à bout est écrit d'un seul tenant (28 sur 38), sans changer un seul sommet. Sites : zones nommées de nature musée, écomusée,
+Transformation : sentiers simplifiés à 10 m ; un tracé dont les morceaux se suivent bout à bout est écrit d'un seul tenant (28 sur 38), sans changer un seul sommet ;
+ceux qui descendaient de plus de 30 m sont retournés pour partir du bas ; `longueur_km` et `montee_m` calculées sur le tracé
+simplifié et les tuiles Terrain Tiles (AWS Open Data), montée arrondie à 10 m ; un tracé à embranchements (6 sur 38)
+n'en a pas : elle dépend du chemin choisi. Sites : zones nommées de nature musée, écomusée,
 monument, vestige archéologique, parc zoologique, maison du parc, sentier de découverte, point de
 vue, parc de loisirs, baignade, camping, office de tourisme, et le Centre spatial ; ramenées à un
 point, barycentre de leurs polygones, **calculé hors du MCP** ; catégorie ajoutée pour la légende.

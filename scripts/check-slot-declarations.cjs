@@ -21,6 +21,8 @@
  *   SLOT-06  The published page `packages/core/docs/MENU_FUNCTIONS.md` and the list of the
  *            profile editors match the declarations, identifiers and ranks are unique, icons are in
  *            the closed list, and the 26 identifiers profiles may already write are all there.
+ *   SLOT-07  Every menu function, button of the interface, capability and plugin has a step in the
+ *            guided tour, or an exemption with its reason (`lib/tour-coverage.cjs`).
  *
  * It says "what you declared twice must match", never what to declare. Extraction is AST-based,
  * not regex: the blocks are multi-line object literals that a line-oriented grep misreads.
@@ -31,6 +33,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
 const { requireByDirName } = require("./lib/packages.cjs");
+const { checkTour } = require("./lib/tour-coverage.cjs");
 const menu = require("./gen-menu-functions.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -137,7 +140,12 @@ async function checkFunctions() {
             refuse("SLOT-06", `${path.relative(ROOT, file)} périmé : npm run gen:menu-functions`);
         }
     }
-    return `${byId.size} fonctions de menu, dont ${early.length} connues avant leur greffon`;
+    const tour = checkTour([...byId.keys()]);
+    for (const fault of tour.faults) refuse("SLOT-07", fault);
+    return (
+        `${byId.size} fonctions de menu, dont ${early.length} connues avant leur greffon ; ` +
+        `${tour.count} sujets de la visite guidée, tous traités ou exemptés`
+    );
 }
 
 void checkFunctions().then((functions) => {

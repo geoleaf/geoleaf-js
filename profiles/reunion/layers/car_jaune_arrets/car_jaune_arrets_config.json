@@ -1,6 +1,7 @@
 {
     "id": "car_jaune_arrets",
     "label": "Car Jaune — arrêts",
+    "searchable": { "fields": ["stop_name"] },
     "zIndex": 60,
     "styles": {
         "directory": "styles",

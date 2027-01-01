@@ -70,6 +70,9 @@ const ACTION_ID = "routing.destination";
 /** The `actionId` of the button that follows a line. */
 const CIRCUIT_ACTION_ID = "routing.circuit";
 
+/** The `actionId` of the button that exports a line. */
+const GPX_ACTION_ID = "routing.gpx";
+
 /**
  * The `actionId` a profile must declare on its `feature-info` action widget.
  *
@@ -91,6 +94,15 @@ export function actionId(): string {
  */
 export function circuitActionId(): string {
     return CIRCUIT_ACTION_ID;
+}
+
+/**
+ * The `actionId` a profile must declare for the button that exports a line as a GPX file.
+ *
+ * @returns The identifier.
+ */
+export function gpxActionId(): string {
+    return GPX_ACTION_ID;
 }
 
 /** Layers already reported by {@link departureOf}: said once, not at every click. */
@@ -156,13 +168,14 @@ function destinationFromAction(detail: ActionDetail): Waypoint | null {
 /**
  * Subscribes to one button.
  *
- * @param action The identifier of the button.
+ * @param button.action The identifier of the button.
+ * @param button.isCardKept `true` for a button that leaves the map, and the card, as they are.
  * @param read What the button hands over; `null` ignores the click, its card left open.
  * @param then Receives it.
  * @returns A function that unsubscribes.
  */
 function wireAction<T>(
-    action: string,
+    { action, isCardKept = false }: { action: string; isCardKept?: boolean },
     read: (detail: ActionDetail) => T | null,
     then: (value: T) => void
 ): () => void {
@@ -172,7 +185,7 @@ function wireAction<T>(
         if (value === null) return;
         // Close the surface FIRST: the panel that opens next takes focus, and closing a popup
         // after something else has claimed focus returns it to nowhere.
-        detail.close?.();
+        if (!isCardKept) detail.close?.();
         then(value);
     };
 
@@ -190,7 +203,18 @@ function wireAction<T>(
  * @returns A function that unsubscribes.
  */
 export function wireCircuitEntry(onCircuit: (target: CircuitTarget) => void): () => void {
-    return wireAction(CIRCUIT_ACTION_ID, (detail) => detail, onCircuit);
+    return wireAction({ action: CIRCUIT_ACTION_ID }, (detail) => detail, onCircuit);
+}
+
+/**
+ * Subscribes to the button that exports a line. Its card stays open: the next thing one does with a
+ * circuit just saved is often to follow it.
+ *
+ * @param onExport Called with the feature.
+ * @returns A function that unsubscribes.
+ */
+export function wireGpxEntry(onExport: (target: CircuitTarget) => void): () => void {
+    return wireAction({ action: GPX_ACTION_ID, isCardKept: true }, (detail) => detail, onExport);
 }
 
 /**
@@ -200,7 +224,7 @@ export function wireCircuitEntry(onCircuit: (target: CircuitTarget) => void): ()
  * @returns A function that unsubscribes.
  */
 export function wireEntryPoint(onDestination: (destination: Waypoint) => void): () => void {
-    return wireAction(ACTION_ID, destinationFromAction, onDestination);
+    return wireAction({ action: ACTION_ID }, destinationFromAction, onDestination);
 }
 
 /**
@@ -238,7 +262,7 @@ function labelFields(): readonly string[] {
  * @param properties The filtered property bag from the action event.
  * @returns The name, or `undefined` when no candidate is present and non-empty.
  */
-function resolveName(properties: Record<string, unknown> | undefined): string | undefined {
+export function resolveName(properties: Record<string, unknown> | undefined): string | undefined {
     for (const field of labelFields()) {
         const raw = properties?.[field];
         if (typeof raw === "string" && raw.length > 0) return raw;

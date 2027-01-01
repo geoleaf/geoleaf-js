@@ -328,19 +328,71 @@ describe("stale features are said", () => {
         }
     });
 
-    it("shows a feed that stopped answering, once in ten minutes", async () => {
-        const warning = vi.fn();
+    it("🛑 keeps a feed that stopped answering on screen until it answers", async () => {
+        const warning = vi.fn(() => document.body.appendChild(document.createElement("div")));
+        const dismiss = vi.fn((toast: HTMLElement) => toast.remove());
         const host = globalThis as { GeoLeaf?: Record<string, unknown> };
         const before = { ...host.GeoLeaf };
-        Object.assign(host.GeoLeaf ?? {}, { _UINotifications: { warning } });
+        Object.assign(host.GeoLeaf ?? {}, { _UINotifications: { warning, dismiss } });
         try {
-            const { sayOutage } = await import("../stale-announce.js");
+            const { endOutage, sayOutage } = await import("../stale-announce.js");
             sayOutage("out-1");
             sayOutage("out-1");
-            expect(warning).toHaveBeenCalledTimes(1);
             await vi.advanceTimersByTimeAsync(600_000);
             sayOutage("out-1");
+            expect(warning).toHaveBeenCalledTimes(1);
+            expect(warning).toHaveBeenCalledWith(expect.any(String), {
+                persistent: true,
+                dismissible: true,
+            });
+            expect(dismiss).not.toHaveBeenCalled();
+            endOutage("out-1");
+            expect(dismiss).toHaveBeenCalledTimes(1);
+            // Out again at once: said, then held to one a minute.
+            sayOutage("out-1");
             expect(warning).toHaveBeenCalledTimes(2);
+            endOutage("out-1");
+            sayOutage("out-1");
+            await vi.advanceTimersByTimeAsync(30_000);
+            expect(warning).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(30_000);
+            expect(warning).toHaveBeenCalledTimes(3);
+            endOutage("out-1");
+            sayOutage("out-1");
+            endOutage("out-1");
+            await vi.advanceTimersByTimeAsync(600_000);
+            expect(warning).toHaveBeenCalledTimes(3);
+        } finally {
+            host.GeoLeaf = before;
+        }
+    });
+
+    it("🛑 says when the last data came, with the day when it was not today", async () => {
+        const warning = vi.fn(() => document.createElement("div"));
+        const host = globalThis as { GeoLeaf?: Record<string, unknown> };
+        const before = { ...host.GeoLeaf };
+        const words = {
+            "realtime-layer.outage": "{layer}: out.",
+            "realtime-layer.outage.since": "Last: {time}.",
+        };
+        Object.assign(host.GeoLeaf ?? {}, {
+            _UINotifications: { warning, dismiss: vi.fn() },
+            I18n: {
+                getLabel: (key: keyof typeof words) => words[key] ?? key,
+                getActiveLang: () => "fr",
+            },
+        });
+        vi.setSystemTime(new Date(2027, 0, 2, 9, 30));
+        try {
+            const { sayOutage } = await import("../stale-announce.js");
+            sayOutage("since-1", new Date(2027, 0, 2, 9, 5).getTime());
+            sayOutage("since-2", new Date(2027, 0, 1, 23, 5).getTime());
+            sayOutage("since-3", null);
+            expect(warning.mock.calls.map(([text]: unknown[]) => text)).toEqual([
+                "since-1: out. Last: 09:05.",
+                expect.stringMatching(/^since-2: out\. Last: 01\/01\/2027.*23:05\.$/),
+                "since-3: out.",
+            ]);
         } finally {
             host.GeoLeaf = before;
         }

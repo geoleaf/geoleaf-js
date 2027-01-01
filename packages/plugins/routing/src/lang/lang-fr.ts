@@ -29,6 +29,7 @@ const langTemplateFr = {
     "routing.panel.clear": "Vider l'itinéraire",
     "routing.panel.compute": "Calculer",
     "routing.panel.startGuidance": "Démarrer le guidage",
+    "routing.panel.exportGpx": "Exporter en GPX",
     "routing.panel.empty": "Aucune étape. Ajoutez un point de départ et une destination.",
     "routing.step.origin": "Départ",
     "routing.step.destination": "Arrivée",
@@ -57,7 +58,12 @@ const langTemplateFr = {
         "Position pas encore connue. Réessayez ou saisissez un point de départ.",
     "routing.error.originUnavailable": "La géolocalisation n'est pas disponible ici.",
     "routing.action.destination": "Y aller",
-    "routing.action.circuit": "Commencer",
+    "routing.action.circuit": "Suivre le tracé",
+    "routing.action.gpx": "GPX",
+    "routing.gpx.noAltitude": "Fichier enregistré sans toutes ses altitudes.",
+    "routing.gpx.notFound":
+        "Ce circuit est introuvable sur la carte : il ne peut pas être exporté.",
+    "routing.gpx.failed": "L'export n'a pas pu être chargé. Vérifiez la connexion, puis réessayez.",
     "routing.circuit.start": "Départ : {0}",
     "routing.circuit.notFound":
         "Ce circuit est introuvable sur la carte : le guidage ne peut pas démarrer.",

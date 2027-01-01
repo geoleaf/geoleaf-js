@@ -58,6 +58,7 @@ first use of its function, `table.panel`, which the menu places at the foot of t
 - `exportFormats`: `string[]` — formats offered, in this order (default: `["geojson", "csv", "kml", "gpx", "excel"]`)
 - `csvSeparator`: `","` or `";"` (default: `","`)
 - `csvIncludeGeometry`: `boolean` — adds the geometry to the CSV (default: `false`)
+- `exportHeaders`: `"labels"` or `"fields"` — column titles of a CSV or Excel file: those of the table, or the names of the source (default: `"labels"`)
 
 #### Minimal example
 
@@ -367,7 +368,7 @@ GeoLeaf.Table.exportSelection("csv", { csvSeparator: ";" });
 ```
 
 `format` is `"geojson"` (default), `"csv"`, `"kml"`, `"gpx"` or `"excel"`. `options` takes
-`csvSeparator` (`","` or `";"`) and `csvIncludeGeometry`.
+`csvSeparator` (`","` or `";"`), `csvIncludeGeometry` and `exportHeaders` (`"labels"` or `"fields"`).
 
 **Events emitted:** `geoleaf:table:exportSelection` with `{ layerId, format, selectedIds, rows }`
 — `rows` are the exported features, as they go to the file.
@@ -375,6 +376,9 @@ GeoLeaf.Table.exportSelection("csv", { csvSeparator: ";" });
 The table writes the file itself: the event is there for a host that wants to follow the export,
 not to implement it. `GeoLeaf.Table.exportLayer(format?, options?)` does the same for the whole
 layer and emits `geoleaf:table:exportLayer` with `{ layerId, format, count }`.
+
+`GeoLeaf.Table.exportRows(format?, options?)` is what the "Export" button calls: the ticked rows, else every displayed
+row — filters and search included — with `geoleaf:table:exportRows` and the same payload.
 
 #### Example
 
@@ -460,6 +464,7 @@ The Table module emits the following events on `document`; the payload is in `ev
 | `geoleaf:table:zoomToSelection`    | `{ layerId, selectedIds }`               | Zoom to selection triggered                             |
 | `geoleaf:table:highlightSelection` | `{ layerId, selectedIds, active }`       | Highlight enabled/disabled                              |
 | `geoleaf:table:exportSelection`    | `{ layerId, format, selectedIds, rows }` | Selection exported                                      |
+| `geoleaf:table:exportRows`         | `{ layerId, format, count }`             | Displayed rows exported, without a selection            |
 | `geoleaf:table:exportLayer`        | `{ layerId, format, count }`             | Whole layer exported                                    |
 | `geoleaf:table:rowActivated`       | `{ layerId, featureId, properties }`     | Row double-clicked, or Enter pressed on the focused row |
 

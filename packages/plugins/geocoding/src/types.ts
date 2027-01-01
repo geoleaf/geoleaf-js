@@ -28,8 +28,9 @@ export interface GeocodingConfig {
      * - `"addok"` (default): French BAN, served by the Géoplateforme (IGN) — no API key required.
      * - `"nominatim"`: OpenStreetMap Nominatim — worldwide.
      * - `"photon"`: Photon by Komoot — worldwide, no API key.
-     * - `"layers"`: the features the map holds, in the layers declaring `searchable`
-     *   (`GeoLeaf.Layers.search`) — needs no network. Since 1.1.0.
+     * - `"layers"`: the features of every map of the profile, in the layers declaring `searchable`
+     *   (`GeoLeaf.Layers.searchAll`) — off-network, those the map holds. Since 1.1.0; the maps never
+     *   opened since 2.1.0.
      * - HTTPS URL string: custom endpoint returning a GeoJSON FeatureCollection.
      * - A name added with `GeoLeaf.Geocoding.registerProvider`.
      *
@@ -97,7 +98,7 @@ export interface GeocodingResult {
 
     /**
      * Layer of the feature this result names — set by the `layers` provider, absent for an
-     * address. A result carrying it is focused (`GeoLeaf.Layers.focus`) when selected.
+     * address. A result carrying it is shown on its map (`GeoLeaf.Layers.reveal`) when selected.
      */
     layerId?: string;
 
@@ -106,6 +107,9 @@ export interface GeocodingResult {
 
     /** Id of the feature, or `null` when it has none (it is then framed, not selected). */
     featureId?: string | null;
+
+    /** Theme to open to see that feature, when it is not on the map shown. */
+    themeId?: string;
 
     /**
      * Raw provider response item.

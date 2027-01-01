@@ -34,6 +34,8 @@ interface SetThemeOptions {
      * that sets a view of its own alongside the theme.
      */
     keepView?: boolean;
+    /** Says nothing once the theme is applied — for a caller that changes it on its own. */
+    quiet?: boolean;
 }
 
 /** Validated themes config returned by `ThemeLoader.loadThemesConfig`. */
@@ -124,6 +126,8 @@ const ThemeSelector = {
      * @param {Object} [options] - Activation options
      * @param {boolean} [options.keepView] - Leaves the camera where it is, even when the theme
      *   declares a view
+     * @param {boolean} [options.quiet] - Shows no « theme applied » message. A layer that does not
+     *   load is still said.
      * @returns {Promise<void>}
      */
     setTheme(themeId: string | null, options: SetThemeOptions = {}): Promise<void> {
@@ -144,9 +148,13 @@ const ThemeSelector = {
         // Set before the call: whoever hears `geoleaf:theme:applied` asks for the current theme.
         const previous = _state.currentTheme;
         _state.currentTheme = themeId;
+        const asked = {
+            ...(options.keepView === true && { keepView: true }),
+            ...(options.quiet === true && { quiet: true }),
+        };
         const applied =
-            options.keepView === true
-                ? ThemeApplierCore.applyTheme(theme as ThemeConfig, { keepView: true })
+            Object.keys(asked).length > 0
+                ? ThemeApplierCore.applyTheme(theme as ThemeConfig, asked)
                 : ThemeApplierCore.applyTheme(theme as ThemeConfig);
         return applied
             .then(() => {

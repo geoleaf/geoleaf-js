@@ -129,6 +129,11 @@ test("[offline] le sélecteur dit qu'un fond ne sera pas préparé, faute d'orig
     await expect(declared).toBeAttached({ timeout: 20000 });
     await expect(undeclared).toBeAttached({ timeout: 20000 });
 
+    // The one to have on screen before leaving is named, and it is not the refused one.
+    const toShow = page.locator(".gl-cache-zone__note", { hasText: String(DECLARED.label) });
+    await expect(toShow).toHaveCount(1);
+    await expect(toShow).not.toContainText(String(UNDECLARED.label));
+
     // --- the witness: the rule is READ, a declared origin stays offered -------------------------
     await expect(declared, "le fond d'une origine déclarée n'est plus proposé").toBeEnabled();
     await expect(declared).toBeChecked();

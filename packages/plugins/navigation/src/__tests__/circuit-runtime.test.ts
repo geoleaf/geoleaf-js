@@ -62,8 +62,10 @@ function follow(line: readonly Position[], kind: "circuit" | "route" = "circuit"
         removeEventListener: () => {},
     };
     const recompute = vi.fn(async () => ({ ok: false, reason: "refused" }) as never);
+    const turned = vi.fn();
     const runtime = createGuidanceRuntime({
         kind,
+        onTurnedRound: turned,
         config: CONFIG,
         recompute,
         decodeGeometry: () => line,
@@ -76,6 +78,7 @@ function follow(line: readonly Position[], kind: "circuit" | "route" = "circuit"
     return {
         runtime,
         recompute,
+        turned,
         views,
         /** One fix, a minute after the previous one, and the view it yields. */
         walk(east: number, north: number, heading: number | null = null): GuidanceView {
@@ -243,11 +246,36 @@ describe("🛑 commencer loin du circuit", () => {
         expect(session.views.at(-1)?.state).toBe("rerouting");
     });
 
-    it("rejoint par la fin, il reste zéro — et toujours pas d'arrivée", () => {
+    it("🛑 commencé au bout du tracé, il se suit dans l'autre sens, jusqu'à son départ", () => {
+        // A summit trail is often drawn from top to bottom, and is walked up.
         const session = follow([at(0, 0), at(2000, 0)]);
         const view = session.walk(1995, 5);
-        expect(view.circuit?.remaining).toBeLessThan(10);
+        expect(view.circuit?.remaining).toBeGreaterThan(1990);
         expect(view.state).toBe("navigating");
+        expect(session.turned).toHaveBeenCalledTimes(1);
+        expect(session.walk(1000, 0).circuit?.remaining).toBeCloseTo(1000, -1);
+        // The direction is settled: passing near the other end does not change it.
+        expect(session.walk(100, 0).circuit?.remaining).toBeCloseTo(100, -1);
+        expect(session.walk(5, 0).state).toBe("arrived");
+        expect(session.turned).toHaveBeenCalledTimes(1);
+    });
+
+    it("venu de loin, le sens se choisit en posant le pied sur le tracé", () => {
+        const session = follow([at(0, 0), at(2000, 0)]);
+        session.walk(2000, 900);
+        expect(session.turned).not.toHaveBeenCalled();
+        expect(session.walk(2000, 10).circuit?.remaining).toBeGreaterThan(1900);
+        expect(session.turned).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejoint à mi-chemin, ou sur une boucle, le sens du tracé est gardé", () => {
+        const midway = follow([at(0, 0), at(2000, 0)]);
+        midway.walk(1500, 0);
+        midway.walk(1990, 0);
+        expect(midway.turned).not.toHaveBeenCalled();
+        const loop = follow([...LOOP.slice(0, -1), at(0, 30)]);
+        loop.walk(0, 28);
+        expect(loop.turned).not.toHaveBeenCalled();
     });
 });
 

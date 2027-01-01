@@ -131,10 +131,10 @@ function _buildItem(
  * Creates an Export menu button and its menu of formats.
  *
  * @param label - Button label
- * @param dataAttr - data-table-btn value (empty string = no attribute = always enabled)
+ * @param dataAttr - data-table-btn value
  * @param formats - Allowed format keys to display
  * @param onFormat - Callback called with the chosen format string
- * @param requiresSelection - When true, button is disabled until rows are selected
+ * @param describe - What the file will hold, read each time the menu opens: « 12 rows »
  * @param cleanups - The panel's teardown registry, which every listener joins
  * @returns The group holding the trigger and its menu.
  */
@@ -143,7 +143,7 @@ export function createExportDropdown(
     dataAttr: string,
     formats: string[],
     onFormat: (fmt: string) => void,
-    requiresSelection: boolean,
+    describe: (() => string) | null,
     cleanups: EventCleanup[]
 ): HTMLElement {
     if (!_docListenerBound) {
@@ -166,16 +166,18 @@ export function createExportDropdown(
     caret.setAttribute("aria-hidden", "true");
     caret.textContent = " ▾";
     trigger.appendChild(caret);
-    if (requiresSelection) {
-        trigger.disabled = true;
-        trigger.dataset["tableBtn"] = dataAttr;
-    }
+    trigger.dataset["tableBtn"] = dataAttr;
 
     const dropdown = document.createElement("div");
     dropdown.className = "gl-table-export-dropdown";
     dropdown.id = menuId;
     dropdown.setAttribute("role", "menu");
     dropdown.setAttribute("aria-label", label);
+    // For the eye: a screen reader hears it in the name of the menu.
+    const note = document.createElement("div");
+    note.className = "gl-table-export-dropdown__note";
+    note.setAttribute("aria-hidden", "true");
+    if (describe) dropdown.appendChild(note);
     for (const fmt of formats) dropdown.appendChild(_buildItem(fmt, trigger, onFormat, cleanups));
 
     const triggerClick = (e: Event) => {
@@ -183,6 +185,10 @@ export function createExportDropdown(
         const wasOpen = group.classList.contains("gl-is-open");
         closeAllExportDropdowns();
         if (wasOpen) return;
+        if (describe) {
+            note.textContent = describe();
+            dropdown.setAttribute("aria-label", `${label}, ${note.textContent}`);
+        }
         _open(group, trigger, dropdown);
         _items(dropdown)[0]?.focus();
     };

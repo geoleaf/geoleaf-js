@@ -214,5 +214,14 @@
         "kind": "field",
         "package": "@geoleaf/core",
         "shown": "modules.pwa.installPrompt.enabled is true"
+    },
+    {
+        "id": "guided-tour.summary",
+        "name": "Guided tour",
+        "labelKey": "guided-tour.menu.open",
+        "zone": "settings",
+        "kind": "action",
+        "package": "@geoleaf-plugins/guided-tour",
+        "shown": "Unless modules.guided-tour.enabled is false"
     }
 ]

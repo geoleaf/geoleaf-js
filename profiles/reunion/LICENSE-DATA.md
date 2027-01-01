@@ -41,7 +41,10 @@ Les quatre couches se lisent en FlatGeobuf.
 | **Fichiers**    | `layers/randonnees/data/randonnees.geojson` ; `layers/hebergements/data/hebergements.geojson`                |
 | **Attribution** | IGN — BD TOPO®                                                                                               |
 
-Transformation : itinéraires simplifiés à 10 m. Hébergements (gîtes d'étape, refuges, abris, campings,
+Transformation : itinéraires simplifiés à 10 m ; les tracés d'un seul tenant qui descendaient
+de plus de 30 m, dont « Sommet du Piton des Neiges », retournés pour partir du bas ; `longueur_km` et `montee_m` calculées
+sur le tracé simplifié et les tuiles Terrain Tiles (AWS Open Data), montée arrondie à 10 m. Un tracé à embranchements (28 sur 136)
+n'a pas de montée : elle dépend du chemin choisi. Hébergements (gîtes d'étape, refuges, abris, campings,
 aires de bivouac) ramenés à un point, barycentre de leur anneau extérieur, **calculé hors du MCP** ;
 catégorie et sous-catégorie ajoutées pour la taxonomie du profil.
 

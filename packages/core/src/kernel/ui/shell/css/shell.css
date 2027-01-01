@@ -166,6 +166,22 @@
     text-align: left;
 }
 
+/* What a closed panel has to say: its filters are on, for one. */
+.gl-shell__count {
+    flex: none;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    /* The ring keeps it apart from the dark header, whose tabs are close to the accent. */
+    background: var(--gl-color-accent);
+    box-shadow: 0 0 0 1px currentcolor;
+    color: var(--gl-color-accent-contrast);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+}
+
 /* A list has the height for a long name. */
 .gl-shell__row > .gl-shell__name {
     white-space: normal;
@@ -808,6 +824,21 @@ body:not(.gl-immersive)
     line-height: 1.15;
     text-align: center;
     white-space: normal;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    :is(.gl-shell__ribbon, .gl-shell__nav)
+    .gl-shell__text {
+    position: relative;
+}
+
+/* The name is under the drawing: the number goes beside it. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    :is(.gl-shell__ribbon, .gl-shell__nav)
+    .gl-shell__count {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 8px);
 }
 
 [data-gl-layout="narrow"] .gl-shell__ribbon .gl-shell__line {

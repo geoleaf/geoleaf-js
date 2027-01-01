@@ -37,6 +37,8 @@ import {
     zoomToSelection,
     exportSelection,
     exportLayerAll,
+    exportRows,
+    rowsToExport,
 } from "./table-selection.js";
 import { mintFeatureIds } from "./feature-id.js";
 import { nextSortState } from "./sort.js";
@@ -278,6 +280,8 @@ const TableModule = {
         exportSelection(format, options),
     exportLayer: (format?: ExportFormat, options?: ExportOptions) =>
         exportLayerAll(format, options),
+    exportRows,
+    rowsToExport,
 };
 
 const Table = TableModule;

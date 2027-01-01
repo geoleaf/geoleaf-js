@@ -9,8 +9,9 @@ Routes are computed by the plugin's **itinerary panel**. Two ways open it: the f
 profile's "Route to here" action (see _Load it eagerly_ below). The interface shows the panel beside
 the map, or in the sheet of a phone. `GeoLeaf.Routing` exposes the rest: the providers
 (`registerProvider`, `getProvider`, `listProviders`), the composition of waypoints (`addWaypoint`,
-`removeWaypoint`, `moveWaypoint`, `clearWaypoints`, `isRoutable`, `maxWaypoints`), the reading of a
-computed route (`legSummaries`, `routeFeatures`) and its display (`publishRoute`, `clearRoute`).
+`removeWaypoint`, `moveWaypoint`, `clearWaypoints`, `isRoutable`, `maxWaypoints`), the itinerary of
+the panel (`getItinerary`, `setItinerary`), the reading of a computed route (`legSummaries`,
+`routeFeatures`) and its display (`publishRoute`, `clearRoute`).
 
 > **Note** — There is no `GeoLeaf.Routing.route()` yet: a route is computed by the panel, from the
 > provider the profile configures. A route you compute elsewhere is displayed with `publishRoute()`.
@@ -276,10 +277,10 @@ so choose it so that being read is acceptable.
 
 ---
 
-## Circuits — the two buttons of a line
+## Circuits — the three buttons of a line
 
-A trail, a tour, a patrol route: a line of one of your layers. Two `action` widgets on that layer
-make it usable, both gated on `routing`:
+A trail, a tour, a patrol route: a line of one of your layers. Three `action` widgets on that layer
+make it usable, all gated on `routing`:
 
 ```json
 {
@@ -299,11 +300,23 @@ make it usable, both gated on `routing`:
             },
             {
                 "field": "properties.name",
-                "label": "Start",
+                "label": "Follow the trail",
                 "widget": "action",
                 "options": {
                     "actionId": "routing.circuit",
                     "labelKey": "routing.action.circuit",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["name"]
+                },
+                "display": { "surfaces": ["sidepanel"] }
+            },
+            {
+                "field": "properties.name",
+                "label": "GPX",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.gpx",
+                    "labelKey": "routing.action.gpx",
                     "requiresPlugin": "routing",
                     "payloadFields": ["name"]
                 },
@@ -318,20 +331,25 @@ make it usable, both gated on `routing`:
   **start**, named as such, not the point that was clicked. On a point, nothing changes.
 - **`routing.circuit`** (`GeoLeaf.Routing.circuitActionId()`) starts
   [`@geoleaf-plugins/navigation`](https://www.npmjs.com/package/@geoleaf-plugins/navigation) ≥ 1.2.0
-  along the line itself. No engine is asked and no request is made, so it works out of coverage
-  once the layer and the plugin are on the device.
+  along the line itself. No engine is asked, so it works out of coverage once the layer and the plugin
+  are on the device. With `navigation` ≥ 2.1.0 and `elevation-profile` ≥ 2.1.0, the banner also shows the
+  climb left and the altitude; they need the elevation on the device, or a network.
 
-`labelKey` shows the two buttons in the language of the interface: the plugin carries both keys
+- **`routing.gpx`** (`GeoLeaf.Routing.gpxActionId()`, 3.2.0) saves the line as a GPX file, for a
+  watch or another app: see [Export to GPX](#export-to-gpx).
+
+`labelKey` shows the buttons in the language of the interface: the plugin carries the keys
 in its six languages. It needs `@geoleaf/core` 3.31.0; an older core shows `label`.
 
-⚠️ Write `"requiresPlugin": "routing"` on both, never `"navigation"`: the core tests whether a
+⚠️ Write `"requiresPlugin": "routing"` on all three, never `"navigation"`: the core tests whether a
 plugin is LOADED, and a guidance loaded on demand is not — the button would never appear. When
 guidance cannot start, the press says so.
 
 What it needs from your data:
 
-- **The direction of the circuit is the direction of its line.** Walking it the other way is not
-  handled.
+- **The direction of a loop is the direction of its line.** Any other circuit is followed from the end
+  the walker starts at; draw it from its trailhead all the same, as « Go there » aims at its first
+  point and the altitude profile reads it in that order.
 - **A line in several parts is sewn**, whatever their order and their direction, when their ends lie
   50 m apart or less. Each part is walked once, and the first part of the data gives the direction. A
   longer gap or a branch is refused with a message: guidance would cross what nobody traced. Where
@@ -343,6 +361,22 @@ What it needs from your data:
   falls back on the clicked point, and the circuit is refused.
 
 ---
+
+## Export to GPX
+
+Since 3.2.0, the itinerary panel has an "Export as GPX" button as soon as a route is shown, and a circuit can have
+one on its card (`routing.gpx`, above). Both write the same file:
+
+- **the track**, with every vertex of the line and none added; a circuit in several pieces is written in as many
+  segments, without a made-up line between them;
+- **the stops** of an itinerary, as named waypoints;
+- **the altitudes**, those of your data first, then those
+  [`@geoleaf-plugins/elevation-profile`](https://www.npmjs.com/package/@geoleaf-plugins/elevation-profile) computes when it
+  is loaded;
+- **the credits** of the engine and of the altitudes, in the description of the document.
+
+Without altitudes — no such plugin, no network, more than ten seconds of computing — the file is saved all the same, and a
+message says so. On an iPhone or an iPad the file goes through the share sheet.
 
 ## Relationship to `@geoleaf-plugins/navigation`
 

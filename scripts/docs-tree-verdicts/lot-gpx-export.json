@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "gpx-export",
+    "scope": [
+        "packages/libs/host-runtime/src/gpx.ts",
+        "packages/plugins/routing/src/gpx-file.ts",
+        "packages/plugins/routing/src/track-export.ts"
+    ],
+    "verdicts": {
+        "packages/libs/host-runtime/src/gpx.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Écriture GPX partagée : points, tracés, crédits ; une coordonnée n'est écrite que si elle est un nombre",
+            "confidence": "haute",
+            "rationale": "Sorti de `table` quand `routing` a eu la même chose à écrire. Octets tenus par `export-gpx-frozen.test.ts` du tableau"
+        },
+        "packages/plugins/routing/src/gpx-file.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Le fichier GPX d'un itinéraire ou d'un circuit : altitudes, crédits, nom, enregistrement ; chargé à la demande",
+            "confidence": "haute",
+            "rationale": "Morceau à part : un export est rare, et le démarrage du greffon est plafonné. Tenu par `src/__tests__/track-export.test.ts`"
+        },
+        "packages/plugins/routing/src/track-export.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Ce que le panneau et les fiches appellent pour exporter un tracé ; charge l'écriture à la demande",
+            "confidence": "haute",
+            "rationale": "La part qui doit être là au démarrage : trouver la ligne, préparer l'altitude sur iPhone. Tenu par `src/__tests__/track-export.test.ts`"
+        }
+    }
+}

@@ -98,7 +98,8 @@ export function writeOut(
     const out = new Map<string, JsonObject>();
     for (const [path, file] of draft.files) out.set(path, materialize(file, defaultsFor(path)));
     const profile = out.get(PROFILE_FILE) ?? {};
-    const { bundleFile: _stale, ...rest } = profile;
+    // Written by a build for the files it read: neither describes what is written here.
+    const { bundleFile: _stale, searchIndexFile: _index, ...rest } = profile;
     out.set(PROFILE_FILE, { ...rest, Files: filesManifest(draft, profile["Files"]) });
     return out;
 }

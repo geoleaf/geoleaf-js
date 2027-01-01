@@ -131,7 +131,7 @@ const {
     extractEagerChunks,
     deriveBootCriticalAssets,
 } = require("./lib/boot-assets.cjs");
-const { deriveLazyPluginAssets } = require("./lib/lazy-plugin-assets.cjs");
+const { deriveLazyPluginAssets, onlineOnlyMatcher } = require("./lib/lazy-plugin-assets.cjs");
 const { buildAppLangs, stampAppLangs } = require("./lib/app-langs.cjs");
 
 // Profile-data slimming at deployment time. The module lives apart because
@@ -140,6 +140,7 @@ const { buildAppLangs, stampAppLangs } = require("./lib/app-langs.cjs");
 const { slimGeoJSON } = require("./lib/geojson-slim.cjs");
 const { serverContractFiles, carriesServerContract } = require("./lib/server-contract.cjs");
 const { stripDevBackendBindings } = require("./lib/dev-backend.cjs");
+const { loadFgbReader } = require("./lib/search-index.cjs");
 const { BENCH_DIR } = require("./lib/bench-dir.cjs");
 
 // @security (audit L1) Disable the shell on POSIX (CI ubuntu + WSL, where the
@@ -306,15 +307,38 @@ function stripDevConnectorScript(html, variantLabel) {
 }
 
 /**
- * Cuts TILE DOWNLOAD in what gets exposed (12/08/2026): every `enableTileCache` flag of a
- * profile JSON is set to `false`.
+ * The only third-party origins a deliverable may download tiles from AHEAD of use.
+ *
+ * The IGN Géoplateforme: its terms of use (cartes.gouv.fr/cgu, read again on 01/01/2027) bound
+ * the request rate and the abuse of the service, and forbid neither a local copy nor a zone
+ * prepared for offline use. Adding an origin here means having read ITS terms: the raster
+ * basemaps of the demonstrations come from Esri and OpenTopoMap, which do not belong.
+ */
+const TILE_DOWNLOAD_ORIGINS = new Set(["https://data.geopf.fr"]);
+
+/**
+ * Whether an offline block only prepares tiles from origins whose terms were read.
+ *
+ * The engine refuses a third-party origin that is not declared `prefetch: true`
+ * (`data-origins.ts`): the declared ones are therefore the whole list to judge. A block that
+ * declares none has nothing to download from a third party, and nothing to keep the flag for.
+ *
+ * @param {any} dataOrigins The `dataOrigins` beside the `cache` that carries the flag.
+ * @returns {boolean} `true` when the flag may stay.
+ */
+function mayDownloadTiles(dataOrigins) {
+    const ahead = (Array.isArray(dataOrigins) ? dataOrigins : []).filter((o) => o?.prefetch);
+    return ahead.length > 0 && ahead.every((o) => TILE_DOWNLOAD_ORIGINS.has(o.origin));
+}
+
+/**
+ * Cuts TILE DOWNLOAD in what gets exposed, unless every origin it would fetch from is in
+ * `TILE_DOWNLOAD_ORIGINS`: the other `enableTileCache` flags of a profile JSON become `false`.
  *
  * 🛑 The motive is NOT the proof backend, and that is why this treatment has its own
- * function rather than a line in `dev-backend.cjs`: the demo profile's tiles come from
- * **third parties** — `server.arcgisonline.com`, `opentopomap.org`,
- * `basemaps.cartocdn.com` —, whose terms of use typically forbid bulk scraping. A
- * "download offline" button on a public page is exactly the gesture they ban, and the
- * sanction falls on the emitting origin.
+ * function rather than a line in `dev-backend.cjs`: tiles come from **third parties**, whose
+ * terms of use typically forbid bulk scraping. A "download offline" button on a public page is
+ * exactly the gesture they ban, and the sanction falls on the emitting origin.
  *
  * ⚠️ This veto only cuts the explicit download. The service worker's cache stays active,
  * and it must: it only writes responses **already returned from the network**
@@ -331,26 +355,28 @@ function stripDevConnectorScript(html, variantLabel) {
  * ⚠️ RECURSIVE pass: the flag lives at two depths — `.cache.enableTileCache` in
  * `config/plugins/offline.json`, and `.modules.offline.cache.enableTileCache` in
  * `profile-bundle.json`. Treating one without the other would leave the second alive, and
- * IT is what the loader reads — the same trap as the proof-backend bindings.
+ * IT is what the loader reads — the same trap as the proof-backend bindings. In both, the
+ * origins that decide are the `dataOrigins` beside `cache`; a flag found anywhere else is cut.
  *
  * At module level, and exported, because `verify-deploy-local-fresh.cjs` re-applies it to
- * the workstation variant's profiles: a shippable profile is the workstation one MINUS
- * this pass and `stripDevBackendBindings`, and that gate holds the equality with the
- * functions that produce the difference rather than with a description of it.
+ * the workstation variant's profiles, and the demonstration workflow to what it is about to
+ * serve: both hold the equality with the function that produces the difference rather than
+ * with a description of it.
  *
  * @param {any} node Root of the profile JSON (mutated in place).
  * @returns {number} Number of flags set to `false`.
  */
 function vetoTileDownload(node) {
     let n = 0;
-    const walk = (obj) => {
-        if (Array.isArray(obj)) return obj.forEach(walk);
+    const walk = (obj, allowed = false) => {
+        if (Array.isArray(obj)) return obj.forEach((item) => walk(item));
         if (!obj || typeof obj !== "object") return;
         for (const [k, val] of Object.entries(obj)) {
-            if (k === "enableTileCache" && val !== false) {
+            if (k === "enableTileCache") {
+                if (val === false || allowed) continue;
                 obj[k] = false;
                 n += 1;
-            } else walk(val);
+            } else walk(val, k === "cache" && mayDownloadTiles(obj.dataOrigins));
         }
     };
     walk(node);
@@ -1374,11 +1400,20 @@ function compileProfile(profileDest, profileId, moduleFlags, bundler, bundleLib)
     patchTaxonomySpriteUrl(path.join(profileDest, "config", "plugins", "taxonomy.json"));
 
     try {
-        const { bundleSize, layerCount } = bundler.bundleProfile(profileDest, profileId, bundleLib);
+        const { bundleSize, layerCount, search } = bundler.bundleProfile(
+            profileDest,
+            profileId,
+            bundleLib
+        );
         if (bundleSize > 0) {
             log.ok(
                 `profiles/${profileId}/profile-bundle.json — ${layerCount} layer configs, ${(bundleSize / 1024).toFixed(1)} KB`
             );
+        }
+        if (search?.file) {
+            const left =
+                search.skipped.length > 0 ? ` — left out: ${search.skipped.join(", ")}` : "";
+            log.ok(`profiles/${profileId}/${search.file} — ${search.objects} objects${left}`);
         }
     } catch (err) {
         log.warn(`profiles/${profileId}/ bundle skipped: ${err.message}`);
@@ -1486,7 +1521,7 @@ function filterProfilePluginConfigs(profileDest, profileId, moduleFlags) {
 /**
  * @param {typeof import("../packages/core/tools/sw-precache.mjs")} swPrecache The published
  *   pre-cache tool.
- * @param {typeof import("@geoleaf/profile-bundle")} bundleLib The profile bundle assembly,
+ * @param {Parameters<typeof import("./lib/bundle-profiles.cjs").bundleProfile>[2]} bundleLib The profile bundle assembly,
  *   shared with the studio.
  */
 function main({ fingerprint, patchServiceWorker }, bundleLib) {
@@ -2424,7 +2459,11 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
                 // Fetched by the worker only when the user prepares a zone for offline use
                 // (`PRECACHE_LAZY_PLUGINS`) — never at install. Motive and derivation:
                 // `lib/lazy-plugin-assets.cjs`.
-                const lazyAssets = deriveLazyPluginAssets({ outDir, bootAssets });
+                const lazyAssets = deriveLazyPluginAssets({
+                    outDir,
+                    bootAssets,
+                    isOnlineOnly: onlineOnlyMatcher(pluginFleet()),
+                });
 
                 // Written by the tool the package publishes (`@geoleaf/core/sw-precache`): one
                 // writer of the worker, for our deploys and for a host that builds its own. It
@@ -2632,8 +2671,8 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
             }
         }
 
-        // 9a bis — TILE DOWNLOAD is cut in what gets exposed (12/08/2026): that is
-        // `vetoTileDownload`, applied in the pass just below. Its rationale lives on the
+        // 9a bis — TILE DOWNLOAD is cut in what gets exposed, save from the origins whose terms
+        // allow it: that is `vetoTileDownload`, applied in the pass just below. Its rationale lives on the
         // function, at module level.
 
         // 9a — The PROOF backend does not leave for a client.
@@ -2819,8 +2858,15 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
 // from its built package. Everything else here stays synchronous.
 if (require.main === module) {
     const tool = path.join(distOf("@geoleaf/core"), "..", "tools", "sw-precache.mjs");
-    Promise.all([import(pathToFileURL(tool).href), import("@geoleaf/profile-bundle")])
-        .then(([swPrecache, bundleLib]) => main(swPrecache, bundleLib))
+    Promise.all([
+        import(pathToFileURL(tool).href),
+        import("@geoleaf/profile-bundle"),
+        import("flatgeobuf/geojson"),
+    ])
+        .then(async ([swPrecache, bundleLib, { deserialize }]) => {
+            const readFgb = await loadFgbReader(PROFILES, deserialize);
+            main(swPrecache, { ...bundleLib, readFgb });
+        })
         .catch((error) => {
             console.error(error);
             process.exit(1);

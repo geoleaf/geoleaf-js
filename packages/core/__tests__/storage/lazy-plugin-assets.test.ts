@@ -12,9 +12,16 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { deriveLazyPluginAssets, extractLazyPluginEntries } =
+const { deriveLazyPluginAssets, extractLazyPluginEntries, onlineOnlyMatcher } =
     require("../../../../scripts/lib/lazy-plugin-assets.cjs") as {
-        deriveLazyPluginAssets(args: { outDir: string; bootAssets: string[] }): string[];
+        deriveLazyPluginAssets(args: {
+            outDir: string;
+            bootAssets: string[];
+            isOnlineOnly?: (url: string) => boolean;
+        }): string[];
+        onlineOnlyMatcher(
+            plugins: { id: string; onlineOnlyChunks: string[] }[]
+        ): (url: string) => boolean;
         extractLazyPluginEntries(code: string): string[];
     };
 const { extractPluginChunks } = require("../../../../scripts/lib/boot-assets.cjs") as {
@@ -67,6 +74,36 @@ describe("a plugin loaded at boot that fetches its panel later", () => {
             "dist/geoleaf-p.panel-Y.js",
             "dist/geoleaf-p.extra-W.js",
         ]);
+    });
+});
+
+describe("a part that is of no use without a network", () => {
+    const files = {
+        "init.js": `gl.plugins.registerLazy("live", () => import("./dist/geoleaf-live.plugin.js"));`,
+        "dist/geoleaf-live.plugin.js": `import("./geoleaf-live.wire-A.js");import("./geoleaf-live.wired.part-B.js");`,
+        "dist/geoleaf-live.wire-A.js": `import"./geoleaf-live.lib-C.js";`,
+        "dist/geoleaf-live.wired.part-B.js": "",
+        "dist/geoleaf-live.lib-C.js": "",
+    };
+
+    it("is left out with what it alone imports, and no other of a close name", () => {
+        const isOnlineOnly = onlineOnlyMatcher([{ id: "live", onlineOnlyChunks: ["wire"] }]);
+        const out = deploy(files);
+        expect(deriveLazyPluginAssets({ outDir: out, bootAssets: [], isOnlineOnly })).toEqual([
+            "dist/geoleaf-live.plugin.js",
+            "dist/geoleaf-live.wired.part-B.js",
+        ]);
+        expect(deriveLazyPluginAssets({ outDir: out, bootAssets: [] })).toHaveLength(4);
+    });
+
+    it("is declared by the plugin of the real-time protocols", () => {
+        const { discoverPlugins } = require("../../../../scripts/lib/discover-plugins.cjs") as {
+            discoverPlugins(): { id: string; onlineOnlyChunks: string[] }[];
+        };
+        const isOnlineOnly = onlineOnlyMatcher(discoverPlugins());
+        expect(isOnlineOnly("dist/geoleaf-websocket.mqtt.transport-x.js")).toBe(true);
+        expect(isOnlineOnly("dist/geoleaf-websocket.socket-io.transport-x.js")).toBe(true);
+        expect(isOnlineOnly("dist/geoleaf-websocket.plugin.js?v=1")).toBe(false);
     });
 });
 

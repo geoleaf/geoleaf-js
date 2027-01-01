@@ -53,9 +53,13 @@ declare global {
         getCurrentTheme?: () => string | null | undefined;
         /**
          * Applies a theme by id (resolves once the theme is loaded and applied). A theme that
-         * declares a `view` moves the camera to it; `keepView` leaves the camera where it is.
+         * declares a `view` moves the camera to it; `keepView` leaves the camera where it is;
+         * `quiet` shows no message once it is applied.
          */
-        setTheme?: (themeId: string, options?: { keepView?: boolean }) => Promise<void>;
+        setTheme?: (
+            themeId: string,
+            options?: { keepView?: boolean; quiet?: boolean }
+        ) => Promise<void>;
         /** Forgets the themes: the next `init()` starts from nothing. */
         destroy?: GeoLeafThemeSelectorFacade["destroy"];
         /** The primary themes of the active profile. */
@@ -418,6 +422,9 @@ declare global {
          */
         getOpenPanel?: typeof import("./kernel/ui/shell/shell.js").getOpenShellPanel;
 
+        /** Every panel shown, when several are open together. */
+        getOpenPanels?: typeof import("./kernel/ui/shell/shell.js").getOpenShellPanels;
+
         /** Lays the interface around the map. Called again, it replaces the one there was. */
         initShell?: typeof import("./kernel/ui/shell/shell.js").initShell;
         /** Takes the interface off the page, and gives back every element it held. */
@@ -432,6 +439,10 @@ declare global {
         getOpenMapTool?: typeof import("./kernel/ui/map-tools.js").getOpenMapTool;
         /** Draws a menu to try it, or the profile's again when none is given. Nothing is saved. */
         setMenu?: typeof import("./kernel/ui/shell/shell.js").setShellMenu;
+        /** The functions the interface draws, in the order of the screen. Nothing moves. */
+        listFunctions?: typeof import("./kernel/ui/shell/shell.js").listShellFunctions;
+        /** Brings the button of a function on screen; `release()` puts things back. */
+        revealFunction?: typeof import("./kernel/ui/shell/shell.js").revealShellFunction;
 
         /**
          * Declares a panel to the interface, which shows it in a side pane, in the bottom pane or
@@ -929,7 +940,9 @@ declare global {
          * `GeoLeaf.Layers.isVisible()` on 2026-09-04 (`panel.ts`, `table-layer.ts`).
          */
         _LayerVisibilityManager?: {
-            getVisibilityState: (layerId: string) => { current?: boolean } | null;
+            getVisibilityState: (
+                layerId: string
+            ) => { current?: boolean; logicalState?: boolean } | null;
         };
         /**
          * `GeoLeaf.Sync` — the offline sync-handler registry seam (S14 Phase B).
@@ -1772,6 +1785,8 @@ declare global {
         RealtimeLayer?: GeoLeafPluginApi<"RealtimeLayer">;
         /** `@geoleaf-plugins/position-share` — user position broadcasting. */
         PositionShare?: GeoLeafPluginApi<"PositionShare">;
+        /** Guided tour — `GeoLeaf.GuidedTour`. */
+        GuidedTour?: GeoLeafPluginApi<"GuidedTour">;
         /** `@geoleaf-plugins/routing` — multi-stop route computation. */
         Routing?: GeoLeafPluginApi<"Routing">;
         /**

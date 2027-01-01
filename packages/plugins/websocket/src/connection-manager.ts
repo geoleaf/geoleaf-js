@@ -21,20 +21,42 @@
  * maxRetries: 0 = infinite retries (suitable for offline-first PWAs).
  */
 
-import type { IWsTransport, WsError, TransportState } from "./transports/i-ws-transport.js";
+import type {
+    IWsTransport,
+    JwtAuth,
+    TransportConfig,
+    TransportState,
+    WsError,
+} from "./transports/i-ws-transport.js";
 import type { ResolvedWsConfig } from "./config.js";
 import type { ChannelManager } from "./channel-manager.js";
 import type { SendQueue } from "./send-queue.js";
 import type { MetricsCollector } from "./metrics-collector.js";
 import type { HeartbeatManager } from "./heartbeat-manager.js";
 import {
+    emitChannelRefused,
     emitConnected,
     emitDisconnected,
     emitFailed,
+    emitHeartbeatTimeout,
     emitReconnecting,
     emitAuthRequired,
     emitMetricsUpdated,
 } from "./event-bus-bridge.js";
+
+/** A connection that has held this long had a token the server took: a later refusal is a new one. */
+const HELD_MS = 30_000;
+
+/** What the transports read of the configuration. */
+function transportConfigOf(config: ResolvedWsConfig): TransportConfig {
+    return {
+        url: config.url,
+        ...(config.auth !== undefined && { auth: config.auth }),
+        ...(config.socketIo && { socketIo: config.socketIo }),
+        ...(config.mqtt && { mqtt: config.mqtt }),
+        ...(config.heartbeat.enabled && { keepAliveMs: config.heartbeat.intervalMs }),
+    };
+}
 
 /**
  * Owns the connection lifecycle: the five-state machine, reconnection and backoff.
@@ -57,6 +79,10 @@ export class ConnectionManager {
     private _destroyed = false;
     /** True when the current connect() call is a reconnect attempt (not the initial connect). */
     private _isReconnect = false;
+    /** The token was renewed, and no connection has held since. */
+    private _hasRenewed = false;
+    private _isRenewing = false;
+    private _connectedSince: number | null = null;
 
     /** Current connection state. */
     get state(): TransportState {
@@ -87,6 +113,8 @@ export class ConnectionManager {
         transport.onConnected = () => this._onConnected();
         transport.onDisconnected = (reason) => this._onDisconnected(reason);
         transport.onError = (err) => this._onError(err);
+        transport.onChannelRefused = (channel, message) =>
+            emitChannelRefused({ transport: config.transport, channel, message });
     }
 
     /**
@@ -99,10 +127,7 @@ export class ConnectionManager {
 
         this._setState("connecting");
         try {
-            await this._transport.connect({
-                url: this._config.url,
-                ...(this._config.auth !== undefined && { auth: this._config.auth }),
-            });
+            await this._transport.connect(transportConfigOf(this._config));
         } catch (_err) {
             // Transport rejected — error will be routed via onError callback.
             // Guard: if onError was not called (e.g. transport threw synchronously),
@@ -121,6 +146,8 @@ export class ConnectionManager {
      */
     reconnect(): void {
         if (this._state === "connected" || this._state === "connecting") return;
+        if (this._isRenewing) return;
+        this._hasRenewed = false;
         this._attempt = 0;
         this._isReconnect = true;
         this._clearReconnectTimer();
@@ -160,6 +187,7 @@ export class ConnectionManager {
         const wasReconnect = this._isReconnect;
         this._attempt = 0;
         this._isReconnect = false;
+        this._connectedSince = performance.now();
         this._setState("connected");
 
         this._metrics?.touchConnected();
@@ -200,7 +228,12 @@ export class ConnectionManager {
         if (this._state === "disconnected" || this._state === "failed") return;
 
         this._heartbeat?.stop();
-        emitDisconnected({ transport: this._config?.transport ?? "native-ws", reason });
+        this._endConnection();
+        const transport = this._config?.transport ?? "native-ws";
+        if (reason === "heartbeat-timeout" && this._transport?.hasOwnHeartbeat) {
+            emitHeartbeatTimeout({ transport });
+        }
+        emitDisconnected({ transport, reason });
 
         this._setState("disconnected");
         this._scheduleReconnect();
@@ -210,19 +243,65 @@ export class ConnectionManager {
         if (this._destroyed) return;
 
         this._heartbeat?.stop();
+        this._endConnection();
 
-        // Auth errors → immediate FAILED, no retry
+        // Auth errors → one renewal of the token when there is a way to, else FAILED, no retry
         if (err.code === "AUTH_FAILED" || err.code === "AUTH_EXPIRED") {
             this._clearReconnectTimer();
-            this._setState("failed");
-            emitAuthRequired({ transport: err.transport });
-            emitFailed({ transport: err.transport, error: err });
+            void this._renewToken(err);
             return;
         }
 
         // Other errors — let reconnect logic handle
         this._setState("disconnected");
         this._scheduleReconnect();
+    }
+
+    // ─── Authentication ────────────────────────────────────────────────────────
+
+    /** Notes whether the connection that ends had held: its token was then a good one. */
+    private _endConnection(): void {
+        const since = this._connectedSince;
+        this._connectedSince = null;
+        if (since !== null && performance.now() - since >= HELD_MS) this._hasRenewed = false;
+    }
+
+    private _failAuth(error: WsError): void {
+        this._setState("failed");
+        emitAuthRequired({ transport: error.transport });
+        emitFailed({ transport: error.transport, error });
+    }
+
+    /** The token in use, when the transport reads it and it was not renewed already. */
+    private _renewableToken(): JwtAuth | null {
+        const auth = this._config?.auth;
+        const canRenew = Boolean(this._transport?.usesAuth) && !this._hasRenewed;
+        return canRenew && auth?.type === "jwt" ? auth : null;
+    }
+
+    /** Asks the application for a fresh token and connects with it, once per refusal. */
+    private async _renewToken(refused: WsError): Promise<void> {
+        const config = this._config;
+        const auth = this._renewableToken();
+        if (!config || !auth?.refreshCallback) {
+            this._failAuth(refused);
+            return;
+        }
+        this._hasRenewed = true;
+        this._isRenewing = true;
+        this._setState("reconnecting");
+        // Its error is the application's own, and may hold anything: it is not passed on.
+        const token = await Promise.resolve()
+            .then(auth.refreshCallback)
+            .catch(() => "");
+        this._isRenewing = false;
+        if (this._destroyed) return;
+        if (!token) {
+            this._failAuth({ ...refused, message: "The token could not be renewed." });
+            return;
+        }
+        this._config = { ...config, auth: { ...auth, token } };
+        void this.connect();
     }
 
     // ─── Reconnect backoff ─────────────────────────────────────────────────────

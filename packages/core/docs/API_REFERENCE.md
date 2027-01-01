@@ -451,26 +451,38 @@ A layer id is the one declared in the profile (`config/core/layers.json`).
 
 **Find and focus** — since 3.10.0
 
-| Method   | Signature                                           | Description                                                                                                                                     |
-| -------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search` | `(query, { limit?, layerIds? }?) => FeatureMatch[]` | Features found by reference in the layers declaring `searchable`, best first — **with no network**. Default limit 10.                           |
-| `focus`  | `(layerId, id, { zoom? }?) => boolean`              | Frames the feature — flies to a point (zoom 17 by default), fits a line or a polygon — and selects it. `false` when the layer does not hold it. |
+| Method                | Signature                                                    | Description                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search`              | `(query, { limit?, layerIds? }?) => FeatureMatch[]`          | Features found by reference in the layers declaring `searchable`, best first — **with no network**. Default limit 10.                           |
+| `searchAll` _(4.3.0)_ | `(query, { limit?, layerIds? }?) => Promise<FeatureMatch[]>` | The same in every theme of the profile, those never opened included. A match that is not on the map shown carries `themeId` and `detail`.       |
+| `reveal` _(4.3.0)_    | `(match) => Promise<boolean>`                                | Shows what a search found: frames it, opens its theme when it is on another one, selects it.                                                    |
+| `focus`               | `(layerId, id, { zoom? }?) => boolean`                       | Frames the feature — flies to a point (zoom 17 by default), fits a line or a polygon — and selects it. `false` when the layer does not hold it. |
 
 ```js
 const [hit] = GeoLeaf.Layers.search("PT-4472");
 if (hit?.featureId) GeoLeaf.Layers.focus(hit.layerId, hit.featureId);
+
+// Wherever it is: the theme that shows it is opened.
+const [elsewhere] = await GeoLeaf.Layers.searchAll("gare de Rennes");
+if (elsewhere) await GeoLeaf.Layers.reveal(elsewhere);
 ```
 
 A layer is searched only when its configuration declares `searchable: { fields: [...] }` — on each
 feature's id and on those properties. Accents, case and word order are ignored, with the text
 filter's own rule; an exact id comes first, then an exact value, then an id or value starting with
-the query, then every word found somewhere. A `FeatureMatch` carries `label`, `lat`, `lng` and, for a
+the query, then every word found somewhere, then the same without the words of the layer's label
+(« gare de Rennes » finds « Rennes » in « Gares de voyageurs »). A `FeatureMatch` carries `label`, `lat`, `lng` and, for a
 line or a polygon, `bounds` — the shape of an address-search result, so a search box or a route can
 take either — plus `layerId`, `layerLabel` and `featureId`.
 
-> **It reads what the map holds, and only that.** A layer read from the device store is held, so
+> **`search` reads what the map holds, and only that.** A layer read from the device store is held, so
 > the search works off-network for what was prepared. A layer never loaded (`active: false`, not
 > yet switched on) holds nothing, and a vector-tile layer keeps no feature: neither is found.
+
+> **`searchAll` adds the objects of the other themes**, from the index the build writes beside
+> `profile.json` (`search-index.json`, declared by `searchIndexFile`) and the page requests at the first
+> search. These results take half of the limit at most. Without an index, without a network, or past two seconds, it
+> answers as `search` does. `searchable.otherMaps: false` leaves a layer out of the index.
 
 > **One selection per map.** `focus` clears the previously focused feature, on whatever layer,
 > before selecting the next. Selection is a feature-state addressed by `properties.id`: a feature
@@ -839,6 +851,25 @@ Draws another menu than the profile's, without saving anything; called with noth
 profile's back. It returns `false` when the interface is not on the page. See
 [Compose the menu](MENU_GUIDE.md).
 
+### `listFunctions()` and `revealFunction(id)` — pointing at a button
+
+Since 4.3.0, `GeoLeaf.UI.listFunctions()` gives what the interface draws, in the order of the screen:
+`{ id, label, kind, place, tab? }`. `place` is `"main"`, `"tab"`, `"bottom"`, `"settings"`, or `"shell"`
+for a button of the interface itself. Nothing moves.
+
+`GeoLeaf.UI.getOpenPanels()` gives every panel shown, when several are open together; `getOpenPanel()` names one.
+
+`GeoLeaf.UI.revealFunction(id)` brings one of them on screen: it opens the tab, the "More" list, the
+settings or the bottom pane it is in. The promise gives its element and `release()`, which puts back what
+was opened, or `null` when it cannot be shown. A list opened this way stays open while the focus is
+elsewhere. Ask again rather than keep the element: a menu drawn again may replace it.
+
+```js
+const shown = await GeoLeaf?.UI?.revealFunction?.("core.layers");
+shown?.element.focus();
+shown?.release();
+```
+
 ### `setPaneSize(size)` — the height of the sheet
 
 On a phone, contents stand in a sheet. `GeoLeaf.UI.setPaneSize("peek" | "half" | "full")` sets its
@@ -859,10 +890,10 @@ await GeoLeaf.ThemeSelector.setTheme("nature");
 await GeoLeaf.ThemeSelector.setTheme("nature", { keepView: true });
 ```
 
-| Method            | Signature                                                              | Description                                                                                                                                                                          |
-| ----------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `setTheme`        | `(themeId: string, options?: { keepView?: boolean }) => Promise<void>` | Applies a theme; rejects when the selector is not initialised or the theme is unknown. A theme that declares a `view` frames the map on it; `keepView` leaves the camera where it is |
-| `getCurrentTheme` | `() => string \| null`                                                 | The active theme id, or `null` before a theme is applied                                                                                                                             |
+| Method            | Signature                                                                               | Description                                                                                                                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setTheme`        | `(themeId: string, options?: { keepView?: boolean; quiet?: boolean }) => Promise<void>` | Applies a theme; rejects when the selector is not initialised or the theme is unknown. A theme that declares a `view` frames the map on it; `keepView` leaves the camera where it is; `quiet` shows no message once it is applied |
+| `getCurrentTheme` | `() => string \| null`                                                                  | The active theme id, or `null` before a theme is applied                                                                                                                                                                          |
 
 A theme's `view` is declared in the profile (`themes[].view` — see the
 [profile reference](PROFILE_JSON_REFERENCE.md)).
@@ -1771,7 +1802,8 @@ if (!report.forgotten) {
 
 Plugins that register a step: `connector` (ends the session it holds), `position-share` (stops
 the emitter, erases its identifier), `measure` (erases the saved measures), `editor` (erases the
-drafts of open forms) and `elevation-profile` (erases the elevations it keeps on the device). A
+drafts of open forms), `elevation-profile` (erases the elevations it keeps on the device) and
+`guided-tour` (erases the answer to its question and the chapters seen). A
 plugin of your own registers its step at its evaluation:
 
 ```js

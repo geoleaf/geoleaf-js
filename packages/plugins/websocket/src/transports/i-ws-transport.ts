@@ -21,15 +21,20 @@ export type TransportState =
 
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
-/** Callback invoked when a message is received on a subscribed channel. */
-export type MessageHandler = (payload: unknown) => void;
+/**
+ * Callback invoked when a message is received on a subscribed channel.
+ *
+ * `topic` is where the message was published, given by the transports whose channel may cover
+ * several (`"mqtt"` and its wildcards): it often says which sensor speaks.
+ */
+export type MessageHandler = (payload: unknown, topic?: string) => void;
 
 // ─── Transport type ───────────────────────────────────────────────────────────
 
 /**
  * Open string type — allows consumers to register custom transports
  * via registerTransport() without being constrained to a closed union.
- * Built-in value: "native-ws".
+ * Built-in values: "native-ws", "socket.io", "mqtt".
  */
 export type TransportType = string;
 
@@ -41,21 +46,57 @@ export interface TransportConfig {
     url: string;
     /** Optional auth configuration (concrete shape depends on the transport). */
     auth?: JwtAuth | CredentialsAuth;
+    /** What only the `"socket.io"` transport reads. */
+    socketIo?: SocketIoOptions;
+    /** What only the `"mqtt"` transport reads. */
+    mqtt?: MqttOptions;
+    /** How often the connection is to prove it is alive, when the heartbeat is enabled. */
+    keepAliveMs?: number;
 }
 
-// ─── Auth stubs (types only — no logic in v1.0) ───────────────────────────────
+/** Options of the `"socket.io"` transport. */
+export interface SocketIoOptions {
+    /** Namespace of the server. Default: the path of `url`, `"/"` without one. */
+    namespace?: string;
+    /** Path the server listens on, behind a prefix for instance. Default: `"/socket.io"`. */
+    path?: string;
+    /** Starts with HTTP long polling, for a network that blocks WebSockets. Default: `false`. */
+    polling?: boolean;
+}
 
-/** JWT authentication stub — defined for extensibility, not active in v1.0. */
+/** Options of the `"mqtt"` transport. */
+export interface MqttOptions {
+    /** Name of this client for the server. Default: random, new at each connection. */
+    clientId?: string;
+    /** Name that goes with a `jwt` token, which travels as the password. Default: `"jwt"`. */
+    username?: string;
+    /** Quality of service of every channel, both ways. Default: `0`. */
+    qos?: 0 | 1 | 2;
+    /** Quality of service of the channels named here, written as they are subscribed. */
+    qosByTopic?: Readonly<Record<string, 0 | 1 | 2>>;
+    /** `4` for MQTT 3.1.1, `5` for MQTT 5. Default: `4`. */
+    protocolVersion?: 4 | 5;
+}
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+/**
+ * A token. `"socket.io"` sends it in the handshake, `"mqtt"` as the password. `"native-ws"` does
+ * not use it: a browser sets no header on a WebSocket.
+ */
 export interface JwtAuth {
     type: "jwt";
     token: string;
-    /** Default: "Authorization" */
+    /** For a custom transport. Default: "Authorization" */
     headerName?: string;
-    /** Called on transport error code 4401 — optional token refresh hook. */
+    /**
+     * Gives a fresh token when the server refuses this one. Called once per refusal: refused
+     * again with the new token, the connection fails.
+     */
     refreshCallback?: () => Promise<string>;
 }
 
-/** Credentials authentication stub — defined for extensibility, not active in v1.0. */
+/** A name and a password, used as {@link JwtAuth} is. */
 export interface CredentialsAuth {
     type: "credentials";
     username: string;
@@ -153,4 +194,16 @@ export interface IWsTransport {
 
     /** Fires on unrecoverable error (auth failure, invalid config). */
     onError: ((error: WsError) => void) | null;
+
+    /** Fires when the server refuses one channel. The connection and the others go on. */
+    onChannelRefused?: ((channel: string, message: string) => void) | null;
+
+    /** `true` when `connect()` sends `auth`: a refused token is then renewed. */
+    readonly usesAuth?: boolean;
+
+    /**
+     * `true` when the protocol watches over its own connection: `ping()` is not called, and the
+     * transport reports the loss through `onDisconnected("heartbeat-timeout")`.
+     */
+    readonly hasOwnHeartbeat?: boolean;
 }

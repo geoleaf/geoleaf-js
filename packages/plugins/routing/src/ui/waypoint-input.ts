@@ -204,6 +204,9 @@ export function createWaypointInput(
         results.replaceChildren(...hits.map((hit) => hitRow(hit, accept)));
         results.hidden = false;
         say(null);
+        // On a phone the sheet is short: the list opened under its edge, and the press on « Add »
+        // seemed to do nothing.
+        results.scrollIntoView?.({ block: "nearest" });
         // The list appears under the field, where the focus stays: nothing else says it is there.
         announce(labels.found(hits.length), { key: "routing:found" });
     }

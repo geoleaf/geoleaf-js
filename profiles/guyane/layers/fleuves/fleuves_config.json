@@ -1,6 +1,7 @@
 {
     "id": "fleuves",
     "label": "Grands fleuves",
+    "searchable": { "fields": ["toponyme"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

@@ -33,6 +33,32 @@ let _open: {
 
 let _idCounter = 0;
 
+/** How many callers keep the open list in place. */
+let _holds = 0;
+
+/**
+ * Keeps the list open when the focus or a click goes elsewhere: what explains one of its entries
+ * takes both. Escape, a choice and `closeChoicePopover()` still close it.
+ *
+ * @returns Gives the hold up, and closes the list once nobody holds it. Idempotent.
+ *
+ * @example
+ * ```ts
+ * const release = holdChoicePopover();
+ * release();
+ * ```
+ */
+export function holdChoicePopover(): () => void {
+    let isHeld = true;
+    _holds += 1;
+    return () => {
+        if (!isHeld) return;
+        isHeld = false;
+        _holds -= 1;
+        if (_holds === 0) closeChoicePopover();
+    };
+}
+
 /**
  * Closes the open list, if any, and tells its button so.
  *
@@ -134,11 +160,13 @@ export function toggleChoicePopover(button: HTMLElement, build: () => HTMLElemen
             button.focus(); // returning focus is what makes Escape usable by keyboard
             return;
         }
+        if (_holds > 0) return;
         const target = e.target as Node | null;
         if (target && (list.contains(target) || button.contains(target))) return;
         closeChoicePopover();
     };
     const onFocusOut = (e: FocusEvent) => {
+        if (_holds > 0) return;
         const next = e.relatedTarget as Node | null;
         if (next && (list.contains(next) || button.contains(next))) return;
         // Focus going nowhere (a click on a non-focusable spot) is the click handler's case.

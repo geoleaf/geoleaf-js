@@ -416,8 +416,8 @@ working without network: edits wait in a local queue and reach the server when i
 
 ### Demonstration profiles
 
-The repository ships five demonstration profiles — `monde` (the default), `reunion`, `guyane`,
-`metropole` and `europe` — to show the profile model at work on open public data: joined tables, time
+The repository ships five demonstration profiles — `metropole` (the default), `reunion`, `guyane`,
+`monde` and `europe` — to show the profile model at work on open public data: joined tables, time
 series, maps played date by date, live layers, relief, clusters, circuits, offline preparation. They are showcases, not the
 product's target; what each one shows is listed in [`profiles/README.md`](profiles/README.md).
 
@@ -435,7 +435,7 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
 {
     "debug": false,
     "data": {
-        "activeProfile": "monde",
+        "activeProfile": "metropole",
         "profilesBasePath": "../profiles", // relative to THIS file
     },
     "modules": {

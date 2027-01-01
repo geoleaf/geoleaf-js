@@ -146,6 +146,27 @@ export function getClusterExpansionZoom(
     return source.getClusterExpansionZoom(clusterId);
 }
 
+/**
+ * Gives the engine the size its container has now, when it has not read it yet.
+ *
+ * The engine learns a new size from an observer, after the current task. A pane that closes and a
+ * camera move asked in the same gesture therefore flew with the former width: the place arrived
+ * beside the middle, by half of the pane. Nothing is done, and no event fired, when the sizes agree.
+ *
+ * @param map - The native map.
+ * @returns The same map, ready to be moved.
+ */
+export function atCurrentSize(map: MaplibreMap): MaplibreMap {
+    const container = map.getContainer?.();
+    const canvas = map.getCanvas?.();
+    if (!container || !canvas || !container.clientWidth || !canvas.clientWidth) return map;
+    const isStale =
+        container.clientWidth !== canvas.clientWidth ||
+        container.clientHeight !== canvas.clientHeight;
+    if (isStale) map.resize();
+    return map;
+}
+
 /** Camera animation length for a keyboard step: none under reduced motion. */
 function _stepDuration(): number {
     return prefersReducedMotion() ? 0 : 150;

@@ -1,6 +1,7 @@
 {
     "id": "aeroports",
     "label": "Grands aéroports",
+    "searchable": { "fields": ["nom", "ville"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

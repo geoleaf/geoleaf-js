@@ -1,6 +1,7 @@
 {
     "id": "reserves",
     "label": "Réserves et protections",
+    "searchable": { "fields": ["toponyme"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

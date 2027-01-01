@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "search-every-map",
+    "scope": [
+        "packages/core/src/kernel/config/search-index-source.ts",
+        "packages/core/src/kernel/geojson/map-search.ts",
+        "scripts/lib/search-index.cjs"
+    ],
+    "verdicts": {
+        "packages/core/src/kernel/config/search-index-source.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "L'index de recherche du profil actif : son adresse, notée au chargement, et son contenu, demandé à la première recherche",
+            "confidence": "haute",
+            "rationale": "Lu par la recherche entre thèmes, renseigné par le chargeur de profil. Tenu par `map-search.test.ts`"
+        },
+        "packages/core/src/kernel/geojson/map-search.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La recherche dans tous les thèmes du profil (`Layers.searchAll`) et le geste qui montre un résultat sur le sien (`Layers.reveal`)",
+            "confidence": "haute",
+            "rationale": "Corps de deux membres publics. Tenu par `map-search.test.ts` et l'E2E 243"
+        },
+        "scripts/lib/search-index.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Écrit `search-index.json` à la construction : le nom et la place des objets de chaque couche cherchée",
+            "confidence": "haute",
+            "rationale": "Lu par `bundle-profiles.cjs`. Tenu par `search-index-build.guard.test.ts`, qui compare ses positions à celles du core"
+        }
+    }
+}

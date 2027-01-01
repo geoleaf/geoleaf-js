@@ -41,7 +41,8 @@
       {"key":"Files.featuresFile","type":"string","widget":"text","help":"Pointe le fichier features (spread au root mergé)","status":"used"},
       {"key":"Files.mappingFile","type":"string","widget":"text","help":"Câblé : pointe `mapping.json` (per-source)","status":"used"},
       {"key":"Files.modules","type":"object","widget":"json","help":"Manifeste des fichiers config plugin","status":"used"},
-      {"key":"bundleFile","type":"string","widget":"text","help":"Nom du bundle de configuration agrégé déposé à côté du manifeste","status":"used"}
+      {"key":"bundleFile","type":"string","widget":"text","help":"Nom du bundle de configuration agrégé déposé à côté du manifeste","status":"used"},
+      {"key":"searchIndexFile","type":"string","widget":"text","help":"Nom du fichier qui nomme les objets de chaque thème, demandé à la première recherche","status":"used"}
     ],
     "config/core/features.json": [
       {"key":"mapOptions.preserveDrawingBuffer","type":"boolean","widget":"checkbox","help":"Conserve le buffer canvas WebGL (capture/print/screenshot).","status":"used","default":false}
@@ -73,7 +74,7 @@
       {"key":"tabs","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
       {"key":"tabs[].id","type":"string","widget":"text","help":"Identifiant stable de l’onglet","status":"used"},
       {"key":"tabs[].label","type":"string","widget":"text","help":"Nom de l’onglet, dans la langue du profil","status":"used"},
-      {"key":"tabs[].icon","type":"string","widget":"dropdown","help":"Icône de l’onglet","status":"used","enum":["broadcast","clock","draw","elevation","export","filter","install","keyboard","language","layers","legend","link","list","map","measure","moon","note","offline","palette","pin","print","radius","route","search","settings","share","studio","table","timeline","tools","trash","user"]},
+      {"key":"tabs[].icon","type":"string","widget":"dropdown","help":"Icône de l’onglet","status":"used","enum":["broadcast","clock","draw","elevation","export","filter","help","install","keyboard","language","layers","legend","link","list","map","measure","moon","note","offline","palette","pin","print","radius","route","search","settings","share","studio","table","timeline","tools","trash","user"]},
       {"key":"tabs[].items","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
       {"key":"tabs[].items[].function","type":"string","widget":"text","help":"Fonction rangée à cette place","status":"used"},
       {"key":"tabs[].items[].label","type":"string","widget":"text","help":"Nom de remplacement de la fonction, dans la langue du profil","status":"used"},
@@ -82,7 +83,7 @@
       {"key":"main","type":"array","widget":"collection","help":"Fonctions à côté des onglets","status":"used","collection":"list"},
       {"key":"main[].function","type":"string","widget":"text","help":"La fonction placée à côté des onglets, de la forme `module.fonction`.","status":"used"},
       {"key":"main[].label","type":"string","widget":"text","help":"","status":"used"},
-      {"key":"main[].icon","type":"string","widget":"dropdown","help":"","status":"used","enum":["broadcast","clock","draw","elevation","export","filter","install","keyboard","language","layers","legend","link","list","map","measure","moon","note","offline","palette","pin","print","radius","route","search","settings","share","studio","table","timeline","tools","trash","user"]},
+      {"key":"main[].icon","type":"string","widget":"dropdown","help":"","status":"used","enum":["broadcast","clock","draw","elevation","export","filter","help","install","keyboard","language","layers","legend","link","list","map","measure","moon","note","offline","palette","pin","print","radius","route","search","settings","share","studio","table","timeline","tools","trash","user"]},
       {"key":"bottom","type":"array","widget":"collection","help":"Fonctions du volet du bas","status":"used","collection":"list"},
       {"key":"settings","type":"array","widget":"collection","help":"Fonctions du menu des réglages","status":"used","collection":"list"}
     ],
@@ -216,6 +217,7 @@
       {"key":"cluster","type":"boolean","widget":"checkbox","help":"Couches `plugin: \"flatgeobuf\"` seulement","status":"used","default":false},
       {"key":"colorMap","type":"array","widget":"json","help":"Couches `plugin: \"cog\"` seulement","status":"used"},
       {"key":"searchable.fields","type":"array","widget":"tags","help":"Rend la couche trouvable par `GeoLeaf.Layers.search` (et la barre de géocodage quand `provider` liste `\"layers\"`) sur l'identifiant et ces champs.","status":"used"},
+      {"key":"searchable.otherMaps","type":"boolean","widget":"checkbox","help":"`false` laisse la couche hors de l’index écrit à la construction (`search-index.json`) : ses objets ne se trouvent plus que sur une carte qui la montre.","status":"used","default":true},
       {"key":"edition.create","type":"boolean","widget":"checkbox","help":"Droit de CRÉER une entité.","status":"used"},
       {"key":"edition.update","type":"boolean","widget":"checkbox","help":"Droit de MODIFIER une entité existante.","status":"used"},
       {"key":"edition.delete","type":"boolean","widget":"checkbox","help":"Droit de SUPPRIMER","status":"used"},
@@ -707,6 +709,18 @@
       {"key":"position","type":"string","widget":"text","help":"Position du bouton.","status":"used","default":"topleft"}
     ]
     },
+    "guided-tour": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"`false` : ni question à la première visite, ni fonction dans les réglages, l'API ne fait rien","status":"used","default":true},
+      {"key":"steps[]","type":"array","widget":"json","help":"Ce que le profil change dans les étapes de la visite, dans l'ordre.","status":"used"},
+      {"key":"steps[].function","type":"string","widget":"text","help":"Fonction dont parlent les étapes visées, celle d'une application hôte comprise","status":"used"},
+      {"key":"steps[].action","type":"string","widget":"text","help":"`replace` met cette étape à la place de celles de la fonction, `add` la met après, `remove` les retire","status":"used"},
+      {"key":"steps[].title","type":"string","widget":"text","help":"Titre de l'étape, dans la langue du profil","status":"used"},
+      {"key":"steps[].text","type":"string","widget":"text","help":"Texte de l'étape, dans la langue du profil","status":"used"},
+      {"key":"steps[].chapter","type":"string","widget":"text","help":"Chapitre de l'étape quand aucun ne parle encore de la fonction","status":"used"}
+    ]
+    },
     "isochrone": {
       "origin": "plugin",
       "params": [
@@ -940,6 +954,7 @@
       {"key":"exportFormats","type":"array","widget":"json","help":"Formats offerts par le menu d'export, dans cet ordre.","status":"used","default":["geojson","csv","kml","gpx","excel"]},
       {"key":"csvSeparator","type":"string","widget":"text","help":"Séparateur de colonnes de l'export CSV.","status":"used","default":","},
       {"key":"csvIncludeGeometry","type":"boolean","widget":"checkbox","help":"Ajoute une colonne `__geometry` à l'export CSV.","status":"used","default":false},
+      {"key":"exportHeaders","type":"string","widget":"text","help":"Titres des colonnes en CSV et Excel : ceux du tableau, ou les noms de la source.","status":"used","default":"labels"},
       {"key":"virtualScrolling","type":"boolean","widget":"checkbox","help":"la virtualisation se décide sur un SEUIL de lignes, jamais sur cette clé.","status":"unknown"}
     ]
     },

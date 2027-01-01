@@ -20,6 +20,7 @@ const langTemplateIt: LangDict = {
         "{layer}: {count} entità rimossa, senza aggiornamento recente",
     "realtime-layer.outage":
         "{layer}: il flusso in diretta non risponde. I dati mostrati possono non essere aggiornati.",
+    "realtime-layer.outage.since": "Ultimi dati ricevuti: {time}.",
 };
 
 export default langTemplateIt;

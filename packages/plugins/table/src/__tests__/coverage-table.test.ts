@@ -417,7 +417,6 @@ describe("Coverage — table/export", () => {
             downloadFile("hello", "test.txt", "text/plain");
 
             expect(clickSpy).toHaveBeenCalled();
-            expect(URL.revokeObjectURL).toHaveBeenCalled();
             appendSpy.mockRestore();
             removeSpy.mockRestore();
         });

@@ -1,6 +1,7 @@
 {
     "id": "bus_lignes",
     "label": "Lignes Agglobus",
+    "searchable": { "fields": ["trajet"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

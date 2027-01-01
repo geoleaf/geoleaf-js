@@ -16,14 +16,9 @@
  * eviction: `remove`/`dim` silently no-op. Centralising the precedence here is what
  * keeps the two in lock-step.
  *
- * Precedence: explicit `idField` (when the property is present) → `id` → `_id` →
- * `_realtimeId`.
+ * Precedence: explicit `idField` (when the property is present) → the feature's own `id` → the
+ * `id`, `_id`, then `_realtimeId` properties.
  */
-
-/** Whether a feature property value equals the target id (string/number coercion only). */
-function idMatches(value: unknown, id: string): boolean {
-    return (typeof value === "string" || typeof value === "number") && String(value) === id;
-}
 
 /**
  * Resolve a feature's string id using the same precedence as the updater's writes.
@@ -63,17 +58,7 @@ export function resolveFeatureId(
 export function findFeatureIndex<
     T extends { id?: unknown; properties?: Record<string, unknown> | null },
 >(features: T[], id: string, idField: string | undefined): number {
-    return features.findIndex((f) => {
-        const props = f.properties;
-        if (idField && props && props[idField] !== undefined) {
-            return idMatches(props[idField], id);
-        }
-        // 🛑 `feature.id` FIRST, and its absence here was the duplicates: the decoder takes the
-        // identity from `feature.id`, this lookup read only `properties`, so not one of the
-        // features the boot drew was ever found — each refresh added beside them.
-        if (f.id !== undefined && f.id !== null) return idMatches(f.id, id);
-        if (!props) return false;
-        const fallback = props["id"] ?? props["_id"] ?? props["_realtimeId"] ?? "";
-        return idMatches(fallback, id);
-    });
+    // One rule for both: read only in `properties`, the identity the boot drew in `feature.id`
+    // was never found, and each refresh added its features beside them.
+    return features.findIndex((f) => resolveFeatureId(f.properties, idField, f.id) === id);
 }

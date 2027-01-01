@@ -4,14 +4,20 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: 8ac30354f
+date: 1er janvier 2027
 ---
 
 # mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (8ac30354f).** Libellé par défaut du bouton qui suit un sentier. Relu : `set_circuits`.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (0cfee5603).** L'aperçu sert `guided-tour` et répond d'avance à sa question de première visite, qui couvrirait les captures ; un site exporté la pose normalement.
+
+> ⚠️ **Ce que l'estampille du 01/01/2027 couvre (08dfcbb0b).** Version 0.8.0 : action `export` de `set_circuits`. Relu : le paragraphe de cet outil. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Mcp 0.7.1 : schémas et descripteur embarqués régénérés. Le code du serveur ne change pas.
 
@@ -100,7 +106,7 @@ couche qui porte ce nom et contient une entité redoit un crédit.
 
 `set_circuits` (`packages/mcp/src/tools/set-circuits.ts`) écrit la fiche d'une ligne à parcourir : le profil altimétrique par
 défaut, et le guidage le long du tracé sur demande (`follow`), qui allume `routing` et `navigation` sans moteur ni
-bouton d'itinéraire. Les boutons d'un circuit viennent
+bouton d'itinéraire, et l'export GPX (`export`, 0.8.0), qui n'allume que `routing`. Les boutons d'un circuit viennent
 d'une **liste fermée** (`packages/mcp/src/profile/circuit-fields.ts`) : un identifiant d'action mal
 écrit dessine un bouton qui ne fait rien. Chacun envoie le nom du circuit (`payloadFields`) : sans identifiant,
 c'est ce qui départage deux circuits superposés. Chaque fait porte son nom (« 450 m » seul ne dit pas de quoi), et la

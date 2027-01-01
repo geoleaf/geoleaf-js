@@ -88,7 +88,7 @@ describe("set_circuits", () => {
             ok: true,
             data: {
                 actions: ["profile", "follow"],
-                buttons: "Profile, Start — shown in the language of the map",
+                buttons: "Profile, Follow the trail — shown in the language of the map",
                 warnings: [],
             },
         });
@@ -105,6 +105,23 @@ describe("set_circuits", () => {
         expect(await json("config/plugins/navigation.json")).toEqual({});
         // No engine and no button for one: the guidance follows the line already drawn.
         expect(await json("config/plugins/routing.json")).toEqual({});
+    });
+
+    it("writes the GPX button, and switches on routing without the guidance", async () => {
+        await addTrails();
+        const out = await run({ actions: ["export", "profile"] });
+        expect(out, JSON.stringify(out)).toMatchObject({
+            ok: true,
+            data: { buttons: "Profile, GPX — shown in the language of the map", warnings: [] },
+        });
+        expect(await actionsOf()).toEqual(["elevation-profile.open", "routing.gpx"]);
+        expect(await json("config/plugins/routing.json")).toEqual({});
+        await expect(
+            readFile(join(root, "kourou/config/plugins/navigation.json"))
+        ).rejects.toThrow();
+        // Left out the next time, it goes like the others.
+        await run({ actions: ["profile"] });
+        expect(await actionsOf()).toEqual(["elevation-profile.open"]);
     });
 
     it("keeps the buttons in sight: four facts in the popup, each with its name", async () => {

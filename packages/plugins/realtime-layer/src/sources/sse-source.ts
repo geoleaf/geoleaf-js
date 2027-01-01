@@ -50,6 +50,10 @@ export class SseSource implements IRealtimeSource {
         this._outage.onOutage(handler);
     }
 
+    onRecovery(handler: () => void): void {
+        this._outage.onRecovery(handler);
+    }
+
     start(): boolean {
         if (this._es) return true;
         if (typeof EventSource === "undefined") {

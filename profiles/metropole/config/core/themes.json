@@ -939,6 +939,36 @@
             ]
         },
         {
+            "id": "tourisme-randonnee",
+            "label": "Randonnée dans les volcans d'Auvergne",
+            "type": "secondary",
+            "icon": "🥾",
+            "description": "Soixante-deux sentiers balisés autour de la Chaîne des Puys, relevés par l'IGN. La fiche d'un sentier donne sa longueur, son profil altimétrique, et permet de le suivre ou de l'emporter en GPX.",
+            "view": {
+                "bounds": [
+                    [45.61, 2.83],
+                    [45.91, 3.1]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "sentiers",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "campings",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
             "id": "tourisme-campings",
             "label": "Campings comptés sur la carte",
             "type": "secondary",

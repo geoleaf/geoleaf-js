@@ -38,7 +38,7 @@ export type ProfileFileKind =
     | "data"
     /** A file that travels with the profile untouched: licence, notes, QGIS style. */
     | "companion"
-    /** A compiled bundle — derived from the sources, never read as one. */
+    /** A compiled bundle, or the search index — derived from the sources, never read as one. */
     | "bundle"
     /** The profile's README — written again on every export, never kept from an opening. */
     | "generated";
@@ -49,8 +49,11 @@ const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.([a-z0-9]{1,8})$/;
 /** The name of a compiled bundle with its content hash; `profile-bundle.json` is the other one. */
 const HASHED_BUNDLE_NAME = /^profile-bundle\.[0-9a-f]{8,64}\.json$/;
 
+/** What a build of the deployable writes beside `profile.json`. */
+const DERIVED_NAMES: ReadonlySet<string> = new Set(["profile-bundle.json", "search-index.json"]);
+
 function isBundleName(name: string): boolean {
-    return name === "profile-bundle.json" || HASHED_BUNDLE_NAME.test(name);
+    return DERIVED_NAMES.has(name) || HASHED_BUNDLE_NAME.test(name);
 }
 
 /** The README an export writes at the root of the profile. */

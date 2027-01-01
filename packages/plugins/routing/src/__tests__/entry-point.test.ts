@@ -29,7 +29,7 @@ Reflect.set(globalThis, "GeoLeaf", {
     },
 });
 
-const { wireEntryPoint, wireCircuitEntry, actionId, circuitActionId } =
+const { wireEntryPoint, wireCircuitEntry, wireGpxEntry, actionId, circuitActionId, gpxActionId } =
     await import("../entry-point.js");
 const ACTION_ID = actionId();
 
@@ -247,5 +247,15 @@ describe("the button that follows a line", () => {
         off();
         fire({ actionId: circuitActionId() });
         expect(order).toHaveLength(2);
+    });
+
+    it("the button that saves a line leaves its card open", () => {
+        const saved: unknown[] = [];
+        const off = wireGpxEntry((t) => saved.push(t.featureId));
+        fire({ actionId: gpxActionId() });
+        fire({ actionId: circuitActionId() });
+        expect(saved).toEqual([42]);
+        expect(closed).toBe(0);
+        off();
     });
 });

@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { climbOf, slopeClassesOf, slopesOf } from "../climb-stats.js";
+import { climbsOf, slopeClassesOf, slopesOf } from "../climb-stats.js";
 import { vertexElevations } from "../geometry-elevation.js";
 import { resampleLine } from "../resample-line.js";
 import { walkingSeconds } from "../walking-time.js";
@@ -125,7 +125,36 @@ describe("resampleLine", () => {
     });
 });
 
-describe("climbOf", () => {
+/** The climbs of altitudes read every ten metres. */
+const climbsEvery10 = (elevations: readonly number[], reversal?: number) =>
+    climbsOf(
+        Float64Array.from(elevations, (_, i) => i * 10),
+        Float64Array.from(elevations),
+        reversal
+    );
+
+/** Its two sums. */
+const climbOf = (elevations: readonly number[], reversal?: number) => {
+    const { ascent, descent } = climbsEvery10(elevations, reversal);
+    return { ascent, descent };
+};
+
+describe("climbsOf", () => {
+    it("rend chaque montée du pied au sommet, et leur somme est le total", () => {
+        const { ascent, climbs } = climbsEvery10([100, 104, 101, 180, 176, 190, 120, 124, 160]);
+        expect(climbs).toEqual([
+            { from: 0, to: 50, ascent: 90 },
+            { from: 60, to: 80, ascent: 40 },
+        ]);
+        expect(climbs.reduce((sum, c) => sum + c.ascent, 0)).toBe(ascent);
+    });
+
+    it("le cumul ne redescend jamais, et finit au total", () => {
+        const { ascent, climbed } = climbsEvery10([100, 104, 101, 180, 176, 190, 120, 124, 160]);
+        expect([...climbed]).toEqual([0, 4, 4, 80, 80, 90, 90, 94, 130]);
+        expect(climbed.at(-1)).toBe(ascent);
+    });
+
     it("compte une rampe entière, dans les deux sens", () => {
         const up = Array.from({ length: 101 }, (_, i) => i * 3);
         expect(climbOf(up)).toEqual({ ascent: 300, descent: 0 });

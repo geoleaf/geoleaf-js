@@ -1,6 +1,7 @@
 {
     "id": "papang_stations",
     "label": "Téléphérique Papang — stations",
+    "searchable": { "fields": ["stop_name"] },
     "zIndex": 65,
     "styles": {
         "directory": "styles",

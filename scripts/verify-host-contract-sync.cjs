@@ -148,6 +148,7 @@ const ORACLE_EXEMPT = new Map([
     ["FileImport", "monté par @geoleaf-plugins/file-import"],
     ["FlatGeobuf", "monté par @geoleaf-plugins/flatgeobuf"],
     ["Geocoding", "monté par @geoleaf-plugins/geocoding"],
+    ["GuidedTour", "monté par @geoleaf-plugins/guided-tour"],
     [
         "Isochrone",
         "monté par @geoleaf-plugins/isochrone — paresseux (`registerLazy`), donc absent d'un boot core seul à double titre, comme Navigation",

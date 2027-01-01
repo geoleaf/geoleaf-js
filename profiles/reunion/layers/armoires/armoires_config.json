@@ -1,6 +1,7 @@
 {
     "id": "armoires",
     "label": "Armoires électriques",
+    "searchable": { "fields": ["id"] },
     "zIndex": 90,
     "geometry": "point",
     "interactiveShape": true,

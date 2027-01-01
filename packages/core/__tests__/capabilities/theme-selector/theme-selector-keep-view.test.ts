@@ -96,6 +96,14 @@ describe("ThemeSelector.setTheme — what the engine is handed", () => {
         });
     });
 
+    it("`quiet` when the caller wants no message", async () => {
+        await ThemeSelector.setTheme("sector", { quiet: true });
+
+        expect(applyTheme).toHaveBeenCalledWith(expect.objectContaining({ id: "sector" }), {
+            quiet: true,
+        });
+    });
+
     it.each([
         ["an empty options bag", {}],
         ["`keepView: false`", { keepView: false }],

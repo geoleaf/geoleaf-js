@@ -28,6 +28,7 @@ const labels: PanelLabels = {
     clear: "Vider",
     compute: "Calculer",
     startGuidance: "Démarrer",
+    exportGpx: "Exporter",
     missing: "à définir",
     empty: "Aucune étape.",
     origin: "Départ",
@@ -82,6 +83,7 @@ function open(initial: Waypoint[] = [], extra: Partial<PanelHandlers> = {}) {
         onUseMyPosition: vi.fn(),
         onPickOnMap: vi.fn(),
         onChange: vi.fn(),
+        onExport: vi.fn(),
         onClose: vi.fn(),
         ...extra,
     };
@@ -380,5 +382,29 @@ describe("a straight line is announced beside the total", () => {
         const { panel } = open([wp("A"), wp("B")]);
         panel.setRoute({ ...route(), directSections: wholes.map(section) });
         expect(q(".gl-routing-panel__message").textContent).toBe(expected);
+    });
+});
+
+describe("the export button", () => {
+    it("is there when a route is, and only then", () => {
+        const onExport = vi.fn();
+        const handlers = { onCompute: vi.fn(), onUseMyPosition: vi.fn(), onChange: vi.fn() };
+        const panel = openItineraryPanel(labels, { ...handlers, onPickOnMap: vi.fn(), onExport }, [
+            wp("A"),
+            wp("B"),
+        ]);
+        const buttons = [
+            ...document.querySelectorAll<HTMLButtonElement>(".gl-routing-panel__export"),
+        ];
+        const button = buttons[buttons.length - 1]!;
+        expect(button.hidden).toBe(true);
+        panel.setRoute(route());
+        expect(button.hidden).toBe(false);
+        button.click();
+        expect(onExport).toHaveBeenCalledTimes(1);
+        // The stops changed: the route drawn is gone, and its file with it.
+        panel.addWaypoint(wp("C"));
+        expect(button.hidden).toBe(true);
+        panel.destroy();
     });
 });

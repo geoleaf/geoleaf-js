@@ -179,7 +179,7 @@ describe("modules/table/panel", () => {
         TablePanel.updateToolbarButtons(0);
         expect(zoom.disabled).toBe(true);
         expect(highlight.disabled).toBe(true);
-        expect(exportBtn.disabled).toBe(true);
+        expect(exportBtn.disabled).toBe(false);
         TablePanel.updateToolbarButtons(2);
         expect(zoom.disabled).toBe(false);
         expect(highlight.disabled).toBe(false);

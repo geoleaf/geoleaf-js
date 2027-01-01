@@ -35,6 +35,11 @@
  *    drawing engine or exporter is itself an `import()`, and it is the part a user needs offline.
  *    Chunk imports carry no query string; they are kept bare, as the browser asks for them.
  *
+ * 4. Minus what a plugin declares useless without a network (`onlineOnlyChunks` of its
+ *    `package.json#geoleaf`): the library of a real-time protocol, more than 100 KB, would be
+ *    kept on every device that prepares a zone and could not serve there. What only such a file
+ *    imports is left out with it.
+ *
  * @module scripts/lib/lazy-plugin-assets
  */
 
@@ -94,17 +99,34 @@ function extractRelativeImports(code) {
 }
 
 /**
+ * Tells the files a plugin declares useless without a network.
+ *
+ * @param {Array<{id: string, onlineOnlyChunks: string[]}>} plugins The discovered plugins.
+ * @returns {(url: string) => boolean} Whether a deploy-relative URL is one of them.
+ */
+function onlineOnlyMatcher(plugins) {
+    const stems = plugins.flatMap(({ id, onlineOnlyChunks }) =>
+        onlineOnlyChunks.map((chunk) => `geoleaf-${id}.${chunk}`)
+    );
+    return (url) => {
+        const name = path.posix.basename(url.split("?")[0]);
+        return stems.some((stem) => name.startsWith(`${stem}-`) || name.startsWith(`${stem}.`));
+    };
+}
+
+/**
  * Every script the deploy loads on demand — plugins, whole or in part, and the modules the core
  * defers — minus what the boot pre-cache holds.
  *
- * @param {{ outDir: string, bootAssets: string[] }} args `outDir` — the deploy directory, after
- *   `init.js` is copied; `bootAssets` — the boot pre-cache, left out of this list (a plugin the
- *   variant loads at boot is already there).
+ * @param {{ outDir: string, bootAssets: string[], isOnlineOnly?: (url: string) => boolean }} args
+ *   `outDir` — the deploy directory, after `init.js` is copied; `bootAssets` — the boot pre-cache,
+ *   left out of this list (a plugin the variant loads at boot is already there); `isOnlineOnly` —
+ *   what is of no use without a network, from `onlineOnlyMatcher`.
  * @returns {string[]} Deploy-relative URLs, deduplicated.
  * @throws {Error} When `init.js` is missing, or a derived URL has no file behind it — a single
  *   404 would make the worker report the plugins as kept when one of them is not.
  */
-function deriveLazyPluginAssets({ outDir, bootAssets }) {
+function deriveLazyPluginAssets({ outDir, bootAssets, isOnlineOnly = () => false }) {
     const initFile = path.join(outDir, "init.js");
     if (!fs.existsSync(initFile)) {
         throw new Error(`deriveLazyPluginAssets: init.js not found in ${outDir}`);
@@ -118,7 +140,7 @@ function deriveLazyPluginAssets({ outDir, bootAssets }) {
     const missing = [];
     while (queue.length > 0) {
         const url = queue.shift();
-        if (seen.has(url)) continue;
+        if (seen.has(url) || isOnlineOnly(url)) continue;
         seen.add(url);
         const file = path.join(outDir, url.split("?")[0]);
         if (!fs.existsSync(file)) {
@@ -143,4 +165,5 @@ module.exports = {
     extractLazyPluginEntries,
     extractRelativeImports,
     extractStaticImports,
+    onlineOnlyMatcher,
 };

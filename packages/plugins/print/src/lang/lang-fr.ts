@@ -28,6 +28,8 @@ const langPrintFr = {
     // Printed on the sheet, not shown in the window.
     "print.legend.incomplete":
         "Légende incomplète, entrées sans place sur cette page : {count}. Choisissez un format plus grand ou masquez des couches.",
+    "print.outage": "{layer} : flux en direct interrompu, les données imprimées peuvent dater.",
+    "print.outageSince": "Dernières données : {time}.",
     "print.error.render": "Erreur lors du rendu de la carte.",
     "print.error.pdfWriter":
         "Le PDF n'a pas pu être créé : le module qui l'écrit n'est pas sur cet appareil. Réessayez avec du réseau, ou exportez en JPG.",

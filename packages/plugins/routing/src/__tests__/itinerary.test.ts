@@ -120,6 +120,7 @@ vi.mock("@geoleaf/host-runtime", () => ({
         },
     }),
     getUINotifications: () => _toasts,
+    savesThroughShareSheet: () => false,
     metresBetween: () => 1000,
     enterExclusiveMode: () => {},
     exitExclusiveMode: () => {},
@@ -140,7 +141,8 @@ vi.mock("@geoleaf/host-runtime", () => ({
 }));
 
 const { clearRouteCache } = await import("../route-cache.js");
-const { openPanel, destroyPanel, goTo } = await import("../itinerary.js");
+const { openPanel, destroyPanel, goTo, currentItinerary, replaceItinerary } =
+    await import("../itinerary.js");
 
 beforeEach(() => {
     // ⚠️ The route cache is MODULE STATE, like the panel. Without this reset,
@@ -393,6 +395,37 @@ describe("computing", () => {
         captured!.handlers.onCompute([]);
         await new Promise((r) => setTimeout(r, 0));
         expect(shown).toEqual(["no-layer"]);
+    });
+});
+
+describe("the itinerary, from outside the panel", () => {
+    const stops: Waypoint[] = [{ coordinates: [0, 0] }, { coordinates: [1, 1], name: "B" }];
+
+    it("replaces the stops, computes, and answers whether a route is there", async () => {
+        _published = { ok: true, layerId: "x", features: 1 };
+        _provider = {
+            id: "x",
+            route: async () => ({
+                ok: true,
+                route: { waypoints: stops, legs: [], geometry: "", distance: 1, duration: 1 },
+            }),
+        };
+        expect(await replaceItinerary(stops)).toBe(true);
+        expect(currentItinerary()).toEqual(stops);
+        expect(await replaceItinerary([])).toBe(false);
+        expect(currentItinerary()).toEqual([]);
+    });
+
+    it("answers `false` when the engine does not", async () => {
+        _provider = { id: "x", route: async () => ({ ok: false, reason: "timeout" }) };
+        expect(await replaceItinerary(stops)).toBe(false);
+        expect(currentItinerary()).toEqual(stops);
+    });
+
+    it("hands out a copy: changing it changes nothing here", async () => {
+        openPanel(stops);
+        (currentItinerary() as Waypoint[]).pop();
+        expect(currentItinerary()).toHaveLength(2);
     });
 });
 

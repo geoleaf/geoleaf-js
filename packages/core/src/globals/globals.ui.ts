@@ -97,6 +97,9 @@ import {
     setShellPaneSize,
     closeShellPanel,
     getOpenShellPanel,
+    getOpenShellPanels,
+    listShellFunctions,
+    revealShellFunction,
     setShellMenu,
 } from "../kernel/ui/shell/shell.js";
 import {
@@ -255,6 +258,9 @@ export function setupUIKernel(): void {
         closeMapTool,
         getOpenMapTool,
         setMenu: setShellMenu,
+        getOpenPanels: getOpenShellPanels,
+        listFunctions: listShellFunctions,
+        revealFunction: revealShellFunction,
     });
     // Driving the panel from the host. ⚠️ `openPanel` does NOT toggle, where a
     // click on the open tab closes it: that is the only difference between the

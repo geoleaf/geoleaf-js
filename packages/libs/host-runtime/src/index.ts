@@ -82,7 +82,18 @@ export {
     type IconOptions,
     type SvgShape,
 } from "./core-utils-seam.js";
-export { downloadBlob } from "./download.js";
+export { downloadBlob, savesThroughShareSheet } from "./download.js";
+// The one GPX writer, and what the table's KML shares with it: judged positions, escaped text.
+export {
+    escapeXml,
+    geometryParts,
+    writeGpx,
+    writtenPosition,
+    writtenPositions,
+    type GpxEntity,
+    type WrittenGeometry,
+    type WrittenPosition,
+} from "./gpx.js";
 // Where a profile's resources live — the plugins' one copy of the core rule (parity-tested).
 export { isAbsoluteHttpUrl, readProfilesBasePath, resolveProfileDataPath } from "./profile-urls.js";
 export {

@@ -22,10 +22,24 @@ const REVERSAL_M = 10;
 /** Distance a slope is measured over, in METRES. Shorter, it is the noise that is measured. */
 const SLOPE_SPAN_M = 60;
 
-/** Climb and descent, both positive, in METRES. */
-interface Climb {
+/** One climb of a line, from its foot to its top. */
+export interface Climb {
+    /** Distance from the start to its foot, in METRES. */
+    readonly from: number;
+    /** Distance from the start to its top, in METRES. */
+    readonly to: number;
+    /** Height between the two, in METRES. */
+    readonly ascent: number;
+}
+
+/** What a run of altitudes climbs and descends. Every figure is positive, in METRES. */
+interface ClimbStats {
     readonly ascent: number;
     readonly descent: number;
+    /** What is climbed from the start to each point: never decreases, ends at `ascent`. */
+    readonly climbed: Float64Array;
+    /** The climbs, in order: their ascents add up to `ascent`. */
+    readonly climbs: readonly Climb[];
 }
 
 /**
@@ -34,38 +48,73 @@ interface Climb {
  * It sums between turning points, and not step by step: a climb is counted from its foot to its
  * top, so the threshold drops the noise without shaving every real climb by its own height.
  *
- * @param elevations Altitudes in order, in METRES, without a hole.
+ * @param distances Distance from the start to each point, in METRES.
+ * @param elevations Altitude of each point, in METRES, without a hole.
  * @param reversal Smallest reversal counted, in METRES.
- * @returns The two sums.
+ * @returns The two sums, the climb up to each point, and the climbs one by one.
  * @example
- * climbOf([100, 102, 101, 150, 120]); // → { ascent: 50, descent: 30 }
+ * climbsOf(Float64Array.of(0, 9, 18, 27, 36), Float64Array.of(100, 102, 101, 150, 120));
+ * // → ascent 50, descent 30, climbs [{ from: 0, to: 27, ascent: 50 }]
  */
-export function climbOf(elevations: Iterable<number>, reversal = REVERSAL_M): Climb {
+export function climbsOf(
+    distances: Float64Array,
+    elevations: Float64Array,
+    reversal = REVERSAL_M
+): ClimbStats {
+    const climbed = new Float64Array(elevations.length);
+    const climbs: Climb[] = [];
+    const height = (i: number): number => valueAt(elevations, i);
     let ascent = 0;
     let descent = 0;
-    const [start = 0] = elevations;
-    let turn = start;
-    let low = turn;
-    let high = turn;
+    // Indices: of the last turning point, and of the extremes met since.
+    let turn = 0;
+    let low = 0;
+    let high = 0;
     let direction = 0;
-    for (const h of elevations) {
-        low = Math.min(low, h);
-        high = Math.max(high, h);
-        if (direction >= 0 && high - h >= reversal) {
-            ascent += high - turn;
+
+    /** Closes the climb from the last turning point to the highest one since. */
+    const climb = (): void => {
+        const rise = height(high) - height(turn);
+        if (rise <= 0) return;
+        // The highest reached so far, and not the altitude: a dip on the way up takes nothing back.
+        let top = 0;
+        for (let i = turn; i <= high; i++) {
+            top = Math.max(top, height(i) - height(turn));
+            climbed[i] = ascent + top;
+        }
+        ascent += rise;
+        climbs.push({
+            from: valueAt(distances, turn),
+            to: valueAt(distances, high),
+            ascent: rise,
+        });
+    };
+
+    elevations.forEach((h, i) => {
+        if (h < height(low)) low = i;
+        if (h > height(high)) high = i;
+        if (direction >= 0 && height(high) - h >= reversal) {
+            climb();
             turn = high;
             direction = -1;
-            low = h;
-        } else if (direction <= 0 && h - low >= reversal) {
-            descent += turn - low;
+            low = i;
+        } else if (direction <= 0 && h - height(low) >= reversal) {
+            descent += height(turn) - height(low);
             turn = low;
             direction = 1;
-            high = h;
+            high = i;
         }
-    }
-    if (direction > 0) ascent += high - turn;
-    if (direction < 0) descent += turn - low;
-    return { ascent, descent };
+    });
+    if (direction > 0) climb();
+    if (direction < 0) descent += height(turn) - height(low);
+
+    // Between two climbs, nothing is climbed.
+    let reached = 0;
+    climbed.forEach((metres, i) => {
+        reached = Math.max(reached, metres);
+        climbed[i] = reached;
+    });
+    return { ascent, descent, climbed, climbs };
 }
 
 /**

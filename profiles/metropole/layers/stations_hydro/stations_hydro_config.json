@@ -1,6 +1,7 @@
 {
     "id": "stations_hydro",
     "label": "Stations hydrométriques",
+    "searchable": { "fields": ["libelle_station", "commune"] },
     "zIndex": 72,
     "geometry": "point",
     "data": {

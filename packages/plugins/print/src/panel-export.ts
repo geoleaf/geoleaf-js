@@ -14,7 +14,7 @@ import { downloadBlob, getGeoLeaf } from "@geoleaf/host-runtime";
 import { createComposedCanvas } from "./layout-composer.js";
 import { exportFilename } from "./export-filename.js";
 import type { PrintConfig } from "./config.js";
-import type { PanelDom } from "./panel-dom.js";
+import { declaredExporter, type PanelDom } from "./panel-dom.js";
 import type { ComposeArgs } from "./page-args.js";
 import type { ComposedExportOpts, PageOrientation } from "./types.js";
 
@@ -108,7 +108,10 @@ async function _serverFallback(
         },
         {
             title: dom.titleInput.value,
-            description: dom.descArea.value,
+            // The server draws the sheet: what has to be said of a stopped feed goes in its text.
+            description: [...(args.composeOpts.notices ?? []), dom.descArea.value]
+                .filter(Boolean)
+                .join(" — "),
             includeLegend: dom.legend.input.checked,
             includeScale: dom.scale.input.checked,
             includeNorthArrow: dom.north.input.checked,
@@ -167,9 +170,7 @@ export async function downloadExport(
     format: string
 ): Promise<void> {
     // The extension the exporter DECLARED: everything that was not PDF was named `.jpg`.
-    const declared = (
-        getGeoLeaf()?.Print as { _getExporterMeta?(f: string): { extension?: string } } | undefined
-    )?._getExporterMeta?.(format)?.extension;
+    const declared = declaredExporter(format)?.extension;
     const extension = declared ?? (format === "pdf" ? "pdf" : "jpg");
     await downloadBlob(blob, exportFilename(state.dom.titleInput.value, extension));
 }

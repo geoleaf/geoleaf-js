@@ -118,9 +118,12 @@ export class HeartbeatManager {
         this._transportKey = transportKey;
     }
 
-    /** Start the heartbeat timer. No-op if disabled or already running. */
+    /**
+     * Start the heartbeat timer. No-op if disabled, already running, or when the protocol of the
+     * transport has its own.
+     */
     start(): void {
-        if (!this._config?.enabled) return;
+        if (!this._config?.enabled || this._transport?.hasOwnHeartbeat) return;
         if (this._running) return;
         this._running = true;
         this._scheduleNext();

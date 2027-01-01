@@ -27,7 +27,8 @@ import {
 import { legSummaries, type LegSummary } from "./legs.js";
 import { publishRoute, clearRoute, routeFeatures, type PublishOutcome } from "./publish.js";
 import type { EngineSettings, RouteResult, Waypoint } from "./model.js";
-import { actionId, circuitActionId } from "./entry-point.js";
+import { actionId, circuitActionId, gpxActionId } from "./entry-point.js";
+import { currentItinerary, replaceItinerary } from "./itinerary.js";
 import { setEngineSettings } from "./engine-settings.js";
 
 /** The object mounted on `GeoLeaf.Routing`. */
@@ -84,6 +85,15 @@ export interface RoutingPublicApi {
      * @since 1.2.0
      */
     circuitActionId(): string;
+    /**
+     * The `actionId` a profile must declare on the action widget of a LINE layer for its button to
+     * save the line as a GPX file, with its altitudes when they are known.
+     *
+     * Declare it with `requiresPlugin: "routing"`, on the popup, the side panel or both.
+     *
+     * @since 3.2.0
+     */
+    gpxActionId(): string;
 
     // ── composition ──
     /** Appends a waypoint, or refuses with the reason and the configured cap. */
@@ -98,6 +108,23 @@ export interface RoutingPublicApi {
     isRoutable(waypoints: readonly Waypoint[]): boolean;
     /** The configured cap on the number of waypoints. */
     maxWaypoints(): number;
+
+    // ── the itinerary of the panel ──
+    /** The stops of the itinerary now, in travel order; empty when there is none. */
+    getItinerary(): readonly Waypoint[];
+    /**
+     * Replaces the itinerary and computes its route, as « Calculate » does, without opening the
+     * panel. An empty list clears the itinerary and its line.
+     *
+     * @returns Whether a route answers this list. A failure is also told to the user, as from the
+     *   panel.
+     * @example
+     * await GeoLeaf.Routing.setItinerary([
+     *     { coordinates: [-1.5536, 47.2184], name: "Nantes" },
+     *     { coordinates: [-1.6778, 48.1173], name: "Rennes" },
+     * ]);
+     */
+    setItinerary(stops: readonly Waypoint[]): Promise<boolean>;
 
     // ── reading a computed route ──
     /** One summary per leg, paired with the points it runs between. */
@@ -133,6 +160,7 @@ export function buildPublicApi(): RoutingPublicApi {
         listProviders: (): string[] => registeredProviders(),
         actionId: (): string => actionId(),
         circuitActionId: (): string => circuitActionId(),
+        gpxActionId: (): string => gpxActionId(),
 
         addWaypoint: (waypoints, waypoint): CompositionResult => addWaypoint(waypoints, waypoint),
         removeWaypoint: (waypoints, index): CompositionResult => removeWaypoint(waypoints, index),
@@ -140,6 +168,9 @@ export function buildPublicApi(): RoutingPublicApi {
         clearWaypoints: (): CompositionResult => clearWaypoints(),
         isRoutable: (waypoints): boolean => isRoutable(waypoints),
         maxWaypoints: (): number => maxWaypoints(),
+
+        getItinerary: (): readonly Waypoint[] => currentItinerary(),
+        setItinerary: (stops): Promise<boolean> => replaceItinerary(stops),
 
         legSummaries: (route): LegSummary[] => legSummaries(route),
 

@@ -39,6 +39,7 @@ import { fitRouteIfOutOfView } from "./fit-route.js";
 import { isGuidanceReachable, loadGuidance } from "./guidance.js";
 import { closeGaps } from "./stop-gap.js";
 import { showStopPins } from "./stop-pins.js";
+import { exportItinerary } from "./track-export.js";
 import { isRoutable, maxWaypoints } from "./composition.js";
 
 /**
@@ -71,6 +72,25 @@ let lastRoute: RouteResult | null = null;
  * panel rebuilt or destroyed. A recompute answering after a bump describes nothing on screen.
  */
 let itineraryEpoch = 0;
+
+/** The stops of the itinerary now, in travel order. */
+export function currentItinerary(): readonly Waypoint[] {
+    return [...waypoints];
+}
+
+/**
+ * Replaces the whole itinerary and computes its route, without opening the panel.
+ *
+ * @param stops The stops, in travel order; an empty list clears the itinerary and its line.
+ * @returns Whether a route answers this list; `false` for a list that cannot be routed.
+ */
+export async function replaceItinerary(stops: readonly Waypoint[]): Promise<boolean> {
+    if (!isRoutingOffered()) return false;
+    ensurePanel().setWaypoints(stops);
+    if (!isRoutable(waypoints)) return false;
+    await compute(waypoints);
+    return lastRoute !== null;
+}
 
 /** The travel mode picked in the panel, `null` while the profile's own stands. */
 let pickedMode: TravelProfile | null = null;
@@ -261,6 +281,9 @@ export function ensurePanel(): ItineraryPanel {
         },
         onCompute: (next) => {
             void compute(next);
+        },
+        onExport: () => {
+            if (lastRoute) exportItinerary(lastRoute, waypoints);
         },
         onUseMyPosition: () => {
             void useMyPosition();
@@ -494,6 +517,7 @@ async function compute(next: readonly Waypoint[]): Promise<void> {
 function show(route: RouteResult): void {
     lastRoute = route;
     panel?.setRoute(route);
+    exportItinerary(route, waypoints, true);
     const published = publishRoute(route);
     // 🛑 A route that computed but could not be drawn is NOT a success to stay silent about: the
     // user asked for a line on a map and there is none. The panel says which of the two failed.

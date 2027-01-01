@@ -2,6 +2,7 @@
     "id": "default",
     "label": "Nombre d'hébergements",
     "description": "Nombre de gîtes, refuges et campings de la couche « Gîtes, refuges et campings » dans chaque commune, compté dans le navigateur.",
+    "scaleConfig": { "minScale": null, "maxScale": 100000 },
     "style": {
         "fillColor": "#bdc9e1",
         "fillOpacity": 0.35,

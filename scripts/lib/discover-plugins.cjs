@@ -59,7 +59,7 @@ const FLEET_FLOOR = 10;
  * Discovers the plugin fleet from the workspace registry and each plugin's descriptor.
  *
  * @returns {Array<{id: string, name: string, dist: string, bundle: string,
- *   lazyChunks: boolean, includeFlag: string|null}>} One entry per published plugin,
+ *   lazyChunks: boolean, includeFlag: string|null, onlineOnlyChunks: string[]}>} One entry per published plugin,
  *   sorted by directory name so the build log order is stable across runs.
  * @throws {Error} On a missing or malformed descriptor — a plugin the build cannot
  *   describe must stop the build, not ship half-configured.
@@ -95,6 +95,13 @@ function discoverPlugins() {
                     `${[...KNOWN_INCLUDE_FLAGS].join(", ")}.`
             );
         }
+        const onlineOnly = d.onlineOnlyChunks ?? [];
+        if (!Array.isArray(onlineOnly) || onlineOnly.some((c) => !/^[a-z0-9-]+$/.test(c))) {
+            throw new Error(
+                `discover-plugins: ${pkg.name} declares onlineOnlyChunks that is not a list of ` +
+                    `chunk names, without the plugin's name nor a hash.`
+            );
+        }
         return {
             id: dirName,
             name: pkg.name,
@@ -102,6 +109,7 @@ function discoverPlugins() {
             bundle: d.bundle,
             lazyChunks: d.lazyChunks,
             includeFlag: d.includeFlag,
+            onlineOnlyChunks: onlineOnly,
         };
     });
 

@@ -183,11 +183,13 @@ function _buildChecks(inputs: PanelDomInputs) {
     return { wrap, legend, scale, north, annot };
 }
 
-/** The label a registered exporter declared — read off `GeoLeaf.Print`, like the exporter. */
-function exporterLabel(format: string): string | undefined {
-    return (
-        getGeoLeaf()?.Print as { _getExporterMeta?(f: string): { label?: string } } | undefined
-    )?._getExporterMeta?.(format)?.label;
+/** What a registered exporter declared — read off `GeoLeaf.Print`, like the exporter. */
+export function declaredExporter(
+    format: string
+): { label?: string; extension?: string } | undefined {
+    const print = getGeoLeaf()?.Print as
+        { _getExporterMeta?(f: string): ReturnType<typeof declaredExporter> } | undefined;
+    return print?._getExporterMeta?.(format);
 }
 
 /** The scale of the page, as the panel says it. */
@@ -236,7 +238,9 @@ function _buildFooter(inputs: PanelDomInputs) {
         const key = `print.btn.${format}`;
         const label = getLabel(key);
         btn.textContent =
-            label && label !== key ? label : (exporterLabel(format) ?? format.toUpperCase());
+            label && label !== key
+                ? label
+                : (declaredExporter(format)?.label ?? format.toUpperCase());
         footerRight.appendChild(btn);
         return { format, btn };
     });

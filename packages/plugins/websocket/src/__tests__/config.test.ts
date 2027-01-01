@@ -6,7 +6,7 @@
  *   - Unknown transport → INVALID_TRANSPORT (via TransportRegistry)
  */
 
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { validateConfig, WsConfigError } from "../config.js";
 import { createTransport } from "../transports/transport-registry.js";
 import type { WsPluginConfig } from "../config.js";
@@ -110,5 +110,29 @@ describe("createTransport — INVALID_TRANSPORT", () => {
 
     it("succeeds for the built-in native-ws transport", () => {
         expect(() => createTransport("native-ws")).not.toThrow();
+    });
+});
+
+describe("validateConfig() — the addresses of each transport, on an https page", () => {
+    beforeEach(() => vi.stubGlobal("location", { protocol: "https:" }));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it.each([
+        ["native-ws", "ws://h", "wss://"],
+        ["socket.io", "http://h", "https://"],
+        ["socket.io", "WS://h", "https://"],
+        ["mqtt", "mqtt://h:1883", "wss://"],
+        ["mqtt", "ws://h", "wss://"],
+        ["mqtt", "mqtts://h:8883", "wss://"],
+    ])("%s refuses %s, and says %s", (transport, url, expected) => {
+        expect(() => validateConfig({ transport, url })).toThrow(`Use ${expected} URL`);
+    });
+
+    it.each([
+        ["socket.io", "https://h"],
+        ["socket.io", "wss://h"],
+        ["mqtt", "wss://h/mqtt"],
+    ])("%s takes %s", (transport, url) => {
+        expect(() => validateConfig({ transport, url })).not.toThrow();
     });
 });

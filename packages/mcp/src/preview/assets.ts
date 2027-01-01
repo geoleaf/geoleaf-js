@@ -28,6 +28,7 @@ export const SERVED_PLUGINS: readonly string[] = [
     "elevation-profile",
     "flatgeobuf",
     "geocoding",
+    "guided-tour",
     "isochrone",
     "measure",
     "navigation",

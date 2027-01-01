@@ -1,6 +1,7 @@
 {
     "id": "espaces_proteges",
     "label": "Espaces protégés",
+    "searchable": { "fields": ["toponyme"] },
     "styles": {
         "directory": "styles",
         "default": "default.json",

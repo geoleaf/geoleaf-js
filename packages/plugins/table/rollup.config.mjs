@@ -8,6 +8,10 @@ const pkg = readPackageJson(import.meta.url);
 
 export default {
     input: "src/entry.ts",
+    // The Excel writer shares helpers with the entry. Without this, Rollup leaves them IN the entry and
+    // the chunk imports it back by its bare name, which the page loads with a `?v=`: two addresses,
+    // two executions of the plugin.
+    preserveEntrySignatures: "strict",
     output: {
         // Code-splitting, like editor: the spreadsheet writer is an `import()` in `export.ts`, and
         // `inlineDynamicImports` folded it into the entry — every page that loaded the table paid
