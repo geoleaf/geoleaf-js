@@ -32,9 +32,21 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v4.2.0 <Badge type="tip" text="2026-12-31" />
+## Release v4.3.0 <Badge type="tip" text="2027-01-01" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/routing` and `@geoleaf-plugins/isochrone` 3.1.0,
+A minor release of `@geoleaf/core`, published with a new plugin, `@geoleaf-plugins/guided-tour` 1.0.0, with
+`@geoleaf-plugins/routing` 3.2.0, `@geoleaf-plugins/table` 2.2.0, `@geoleaf-plugins/websocket` 1.2.0, `@geoleaf/mcp` 0.8.0
+and updates of ten other plugins.
+
+- **Added** — a guided tour of the map, chapter by chapter, on what the open map has. ⚠️ Where the plugin is loaded, every
+  visitor is asked once whether to take it; `modules.guided-tour.enabled: false` takes it away.
+- **Added** — a route and a trail leave as a GPX file, with the credits, and the altitudes when they are known.
+- **Added** — following a trail tells the distance and the climb left.
+- **Added** — live layers over Socket.IO and MQTT.
+- **Changed** — ⚠️ a CSV or Excel file bears the titles of the table and the reader's time; a program that reads the
+  columns by their name sets `modules.table.exportHeaders: "fields"`.
+
+Release v4.2.0 (2026-12-31) — a minor release of `@geoleaf/core`, published with `@geoleaf-plugins/routing` and `@geoleaf-plugins/isochrone` 3.1.0,
 `@geoleaf-plugins/table` 2.1.0, `@geoleaf-plugins/websocket` 1.1.0, `@geoleaf/mcp` 0.7.1 and fixes in seven other plugins.
 
 - **Added** — isochrones computed by the IGN, for France with its overseas parts, without a key.

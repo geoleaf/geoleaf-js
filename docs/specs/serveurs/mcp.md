@@ -660,7 +660,7 @@ republie qu'une fois cette version sur npm, dépendance montée. Les étapes son
 jamais une source : le crédit de leur couche le dit sur la carte. La frise est proposée, jamais imposée.
 
 La compétence `make-a-map` nomme `set_fields`, `set_map` et `set_basemap`, et porte les consignes de
-sobriété en tours, depuis le plugin 0.1.3 ; le plugin 0.1.10 installe le serveur 0.7.1.
+sobriété en tours, depuis le plugin 0.1.3 ; le plugin 0.1.11 installe le serveur 0.8.0.
 
 **À chaque version du serveur**, après npm : monter la dépendance et la version du plugin (Claude
 garde l'ancienne copie si elle ne bouge pas), réécrire le verrou par
