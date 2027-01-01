@@ -32,9 +32,18 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v4.1.0 <Badge type="tip" text="2026-12-31" />
+## Release v4.2.0 <Badge type="tip" text="2026-12-31" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/routing` and
+A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/routing` and `@geoleaf-plugins/isochrone` 3.1.0,
+`@geoleaf-plugins/table` 2.1.0, `@geoleaf-plugins/websocket` 1.1.0, `@geoleaf/mcp` 0.7.1 and fixes in seven other plugins.
+
+- **Added** — isochrones computed by the IGN, for France with its overseas parts, without a key.
+- **Changed** — `GeoLeaf.Table.show()`, `open()` and `toggle()` build the panel when it is not there yet.
+- **Changed** — on a phone, the credit of a route is also read at the foot of the itinerary panel.
+- **Deprecated** — old profile keys without effect, or with a newer name; they leave in 5.0.
+- **Fixed** — an entity without coordinates is left out instead of being drawn at 0, 0.
+
+Release v4.1.0 (2026-12-31) — a minor release of `@geoleaf/core`, published with `@geoleaf-plugins/routing` and
 `@geoleaf-plugins/isochrone` 3.0.0, `@geoleaf/mcp` 0.7.0, `@geoleaf/field-renderer` 1.7.0 and fixes in eleven other plugins.
 
 - **Breaking, in two plugins** — `routing` and `isochrone` call no engine until the profile names one: add its
