@@ -32,9 +32,14 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v4.4.0 <Badge type="tip" text="2027-01-02" />
+## Release v4.4.1 <Badge type="tip" text="2027-01-02" />
 
-A security release: the outcome of a full audit of the code. It is a minor release of `@geoleaf/core`, published with
+A patch release of `@geoleaf/core`, published with `@geoleaf-plugins/table` 2.2.2, for those who use the map with a keyboard.
+
+- **Fixed** — a message no longer hides the control that has the focus: it goes just above it.
+- **Fixed** — going down a table of more than 150 rows keeps the current row in sight.
+
+Release v4.4.0 (2027-01-02) — a security release: the outcome of a full audit of the code. It is a minor release of `@geoleaf/core`, published with
 `@geoleaf/field-renderer` 1.8.0, `@geoleaf/mcp` 0.8.1 and every plugin. Updating is advised to everyone; read first what
 changes for an application already in place.
 
