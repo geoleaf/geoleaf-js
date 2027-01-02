@@ -4,9 +4,10 @@
  * config.ts is otherwise only exercised indirectly; these tests cover its
  * validation/clamp branches directly (S7 branch-coverage top-up).
  */
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { installMockGeoLeaf, uninstallMockGeoLeaf } from "./setup.js";
 import { getMeasureConfig } from "../config.js";
+import { clearStorage, flushPendingSave, initPersistence, scheduleSave } from "../persistence.js";
 
 afterEach(() => {
     uninstallMockGeoLeaf();
@@ -165,5 +166,46 @@ describe("getMeasureConfig — decimals", () => {
     it("drops a value no number can be written with", () => {
         installMockGeoLeaf({ measureConfig: { decimals: { distance: -1, area: "2" } } });
         expect(getMeasureConfig().decimals).toEqual({});
+    });
+});
+
+describe("getMeasureConfig — @security the storage key stays the plugin's own", () => {
+    const keyOf = (storageKey: unknown): string => {
+        installMockGeoLeaf({ measureConfig: { storageKey } as never });
+        return getMeasureConfig().storageKey;
+    };
+
+    it("a key of the page is neither written over nor erased", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        localStorage.setItem("host.session", "precious");
+        installMockGeoLeaf({ measureConfig: { persist: true, storageKey: "host.session" } });
+        const cfg = getMeasureConfig();
+        initPersistence(cfg);
+        scheduleSave(() => ({ type: "FeatureCollection", features: [] }));
+        flushPendingSave();
+        expect(localStorage.getItem("host.session")).toBe("precious");
+        expect(localStorage.getItem("geoleaf.measure.host.session")).toContain("FeatureCollection");
+        clearStorage(cfg);
+        expect(localStorage.getItem("geoleaf.measure.host.session")).toBeNull();
+        expect(localStorage.getItem("host.session")).toBe("precious");
+
+        getMeasureConfig();
+        expect(warn).toHaveBeenCalledOnce();
+        expect(String(warn.mock.calls[0]?.[0])).toContain("geoleaf.measure.host.session");
+        warn.mockRestore();
+        localStorage.clear();
+    });
+
+    it("keeps the default, and a key that already is the plugin's", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        expect(keyOf(undefined)).toBe("geoleaf.measure.fc");
+        expect(keyOf("geoleaf.measure.fc")).toBe("geoleaf.measure.fc");
+        expect(keyOf("geoleaf.measure.team-a")).toBe("geoleaf.measure.team-a");
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
+    it("reads an empty key, or one that is not a text, as the default", () => {
+        for (const key of ["", "  ", 42, null, {}]) expect(keyOf(key)).toBe("geoleaf.measure.fc");
     });
 });

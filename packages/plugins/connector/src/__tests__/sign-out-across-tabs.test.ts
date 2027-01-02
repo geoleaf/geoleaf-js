@@ -106,7 +106,15 @@ describe("« oublier cet appareil » — la part du connector", () => {
             },
         });
         const a = await tab();
+        (await import("../forget-sessions.js")).registerForgetSessions();
         const b = await tab();
+        const OTHER = "https://other.example.com";
+        const c = await tab({
+            ...CONFIG,
+            baseUrl: OTHER,
+            auth: { endpoint: `${OTHER}/auth`, requireSession: false },
+        });
+        await c.store.save(OTHER, "other-token", Date.now() + HOUR);
 
         const step = steps.get("connector");
         expect(step, "no step registered").toBeTypeOf("function");
@@ -116,6 +124,9 @@ describe("« oublier cet appareil » — la part du connector", () => {
         expect(idb._db.has(BASE)).toBe(false);
         expect(a.store.getTokenSync(BASE)).toBeNull();
         expect(b.store.getTokenSync(BASE)).toBeNull();
+        // A tab serving ANOTHER API of the device holds a session too.
+        expect(idb._db.size).toBe(0);
+        expect(c.store.getTokenSync(OTHER)).toBeNull();
     });
 });
 

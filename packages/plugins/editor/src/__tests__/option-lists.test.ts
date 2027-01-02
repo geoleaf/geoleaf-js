@@ -60,7 +60,7 @@ describe("a dropdown in an editor form reads the core's kept list", () => {
         initOptionLists();
         render();
         await settle();
-        expect(fetchMock).toHaveBeenCalledWith(URL_);
+        expect(fetchMock).toHaveBeenCalledWith(URL_, { signal: expect.any(AbortSignal) });
     });
 
     it("destroy hands the dropdowns back to the network", async () => {

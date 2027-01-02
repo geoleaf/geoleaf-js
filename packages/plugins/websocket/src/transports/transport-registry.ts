@@ -8,16 +8,16 @@
 /**
  * transport-registry.ts — Factory registry for IWsTransport implementations.
  *
- * Built-in transports: "native-ws" (NativeWsTransport), and "socket.io" and "mqtt", whose code
- * and library are fetched when a configuration names them.
+ * Built-in transports: "native-ws", "socket.io" and "mqtt". The code of each, its library included,
+ * is fetched when a configuration names it.
  * Consumers may register custom transports via registerTransport().
  * Unknown keys at create() time throw a WsConfigError with code INVALID_TRANSPORT.
  */
 
 import type { IWsTransport } from "./i-ws-transport.js";
 import { WsConfigError } from "../config.js";
+import { dropReport } from "../drop-report.js";
 import { DeferredTransport } from "./deferred-transport.js";
-import { NativeWsTransport } from "./native-ws.transport.js";
 
 /** Factory function signature for transport constructors: at once, or after a download. */
 type TransportFactory = () => IWsTransport | Promise<IWsTransport>;
@@ -44,7 +44,7 @@ export function createTransport(key: string): IWsTransport {
     if (!factory) {
         throw new WsConfigError(
             "INVALID_TRANSPORT",
-            `Unknown transport: "${key}". Register it via registerTransport() before calling init().`,
+            `Unknown transport: "${key}". Register it with registerTransport() before init().`,
             key
         );
     }
@@ -55,12 +55,15 @@ export function createTransport(key: string): IWsTransport {
 // ─── Register the built-in transports ─────────────────────────────────────────
 // The factories are registered at module evaluation time.
 
-registerTransport("native-ws", () => new NativeWsTransport());
+registerTransport("native-ws", async () => {
+    const { NativeWsTransport } = await import("./native-ws.transport.js");
+    return new NativeWsTransport(dropReport);
+});
 registerTransport("socket.io", async () => {
     const { SocketIoTransport } = await import("./socket-io.transport.js");
     return new SocketIoTransport();
 });
 registerTransport("mqtt", async () => {
     const { MqttTransport } = await import("./mqtt.transport.js");
-    return new MqttTransport();
+    return new MqttTransport(dropReport);
 });

@@ -232,7 +232,8 @@ GeoLeaf.Isochrone.registerProvider("my-engine", (endpoint, options) => ({
 
 A provider **must** declare the credit its data owes: one that declares none is refused, never
 given a default credit. A zone may carry its own `attribution`, when the answer says more than the
-provider's: the date of the data, for instance. `options` carries the query parameters given at runtime and the timeout
+provider's: the date of the data, for instance. A zone with a position that is not a number, or is
+off the Earth, makes the whole answer `malformed`. `options` carries the query parameters given at runtime and the timeout
 of the profile.
 
 ## License

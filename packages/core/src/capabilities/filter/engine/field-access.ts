@@ -15,6 +15,7 @@
 import { getNestedValue } from "./nested-value.js";
 import { haversine, normalizeTags } from "./filter-helpers.js";
 import type { FeatureLike } from "./types.js";
+import { asPrimitive } from "../../../utils/general/value-text.js";
 
 export { haversine, normalizeTags };
 
@@ -70,6 +71,6 @@ export function featureCentroid(feature: FeatureLike): { lat: number; lng: numbe
 
 /** Coerces a value to a finite number, or `null`. */
 function _numOrNull(v: unknown): number | null {
-    const n = Number(v);
+    const n = Number(asPrimitive(v));
     return Number.isFinite(n) ? n : null;
 }

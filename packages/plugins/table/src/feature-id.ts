@@ -37,14 +37,19 @@ const SYNTHETIC_PREFIX = "__gl_row_";
 const _FEATURE_ID_PROPS = ["id", "fid", "osm_id", "OBJECTID", "SITE_ID", "code", "IN1"];
 
 /**
- * Serializes a value to a stable string key without the lossy `[object Object]`
- * (JSON for objects/arrays, `String` otherwise). Shared with the exporter so
- * that DOM ids and `_featureIdMap` keys live in the same space.
+ * The text of a value of the data — the table's one conversion, for an identifier, a cell, a
+ * search, a sort and an export. Never throws: an object is written as JSON, or as nothing when it
+ * has none, and runs no `toString` or `valueOf` of its own. Either name can be a member of an
+ * ordinary JSON object, which `String()` refuses to convert.
  */
 export function _str(v: unknown): string {
     if (v == null) return "";
-    if (typeof v === "object") return JSON.stringify(v);
-    return String(v);
+    if (typeof v !== "object") return String(v);
+    try {
+        return JSON.stringify(v) || "";
+    } catch {
+        return "";
+    }
 }
 
 /**
@@ -56,7 +61,7 @@ export function _str(v: unknown): string {
  * longer be found (highlight / zoom / export-of-selection silently no-op).
  */
 export function resolveFeatureId(feature: FeatureIdentity, syntheticIndex: number): string {
-    if (feature.id != null && feature.id !== "") return String(feature.id);
+    if (feature.id != null && feature.id !== "") return _str(feature.id);
     const p = feature.properties;
     if (!p) return SYNTHETIC_PREFIX + syntheticIndex;
     for (const key of _FEATURE_ID_PROPS) {

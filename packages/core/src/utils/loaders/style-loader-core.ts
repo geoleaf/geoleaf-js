@@ -19,7 +19,9 @@
 import { Log } from "../log/index.js";
 import { StyleValidator } from "../validators/style-validator.js";
 import { getGeoLeaf } from "../general/geoleaf-global.js";
+import { readBounded, readProfileJson } from "../general/fetch-bounded.js";
 import { normalizeProfilesBasePath } from "../general/profiles-base-path.js";
+import { ResponseTooLargeError } from "../../kernel/geojson/response-ceiling.js";
 import { styleCache, styleDocumentStore } from "./style-cache.js";
 import { extractLabelConfig } from "./label-extractor.js";
 
@@ -52,8 +54,9 @@ async function _parseStyleJson(
     ctx: Record<string, unknown>
 ): Promise<unknown> {
     try {
-        return await response.json();
+        return await readProfileJson(response, stylePath);
     } catch (jsonError: unknown) {
+        if (jsonError instanceof ResponseTooLargeError) throw jsonError;
         const message = jsonError instanceof Error ? jsonError.message : String(jsonError);
         const stack = jsonError instanceof Error ? jsonError.stack : undefined;
         Log.error("[StyleLoader] ❌ JSON parse error:", stylePath);
@@ -230,17 +233,18 @@ export async function loadAndValidateStyle(
     }
 
     try {
-        const response = await fetch(stylePath);
-        if (!response.ok)
-            throw new Error(
-                `Unable to load style file: ${stylePath}\nHTTP ${response.status}: ${response.statusText}`
-            );
-        const styleData = await _parseStyleJson(response, stylePath, {
-            profileId,
-            layerId,
-            styleId,
-            stylePath,
-            httpStatus: response.status,
+        const styleData = await readBounded(stylePath, async (response) => {
+            if (!response.ok)
+                throw new Error(
+                    `Unable to load style file: ${stylePath}\nHTTP ${response.status}: ${response.statusText}`
+                );
+            return _parseStyleJson(response, stylePath, {
+                profileId,
+                layerId,
+                styleId,
+                stylePath,
+                httpStatus: response.status,
+            });
         });
         const result = _finalizeStyle(styleData, profileId, layerId, styleId, stylePath);
         styleCache.set(cacheKey, result);

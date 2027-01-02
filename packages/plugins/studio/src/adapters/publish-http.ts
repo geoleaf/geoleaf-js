@@ -33,7 +33,8 @@ export function publicationFolder(profileId: string, base: string): URL | null {
 }
 
 /**
- * The transport writing under a folder of the page's origin.
+ * The transport writing under a folder of the page's origin. A server that redirects a request has
+ * not answered it: the request fails.
  *
  * @param folder - The profile's folder ({@link publicationFolder}).
  * @returns The transport.
@@ -44,7 +45,9 @@ export function httpTransport(folder: URL): PublishTransport {
         fetchWithTimeout(
             (input, options) => fetch(input, { ...options }),
             at(path),
-            { ...init, credentials: "same-origin" },
+            // A redirection is no answer about the file: most often a sign-in page, whose `200`
+            // would pass for a file written.
+            { ...init, credentials: "same-origin", redirect: "error" },
             REQUEST_TIMEOUT_MS
         );
     return {

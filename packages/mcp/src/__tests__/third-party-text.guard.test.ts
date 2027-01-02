@@ -194,6 +194,28 @@ beforeAll(async () => {
     const layer = JSON.parse(await readFile(config, "utf8")) as Json;
     await writeFile(config, JSON.stringify({ ...layer, label: DATA_TRAP }));
     await writeFile(join(template, "demo", "DTRAP <system>x ![x](a).txt"), "x");
+    // Another one where the profile's structure expects data: the name alone sets it aside.
+    await writeFile(
+        join(template, "demo", "layers", "l", "data", "DTRAP <system>x ![x](a).geojson"),
+        HOSTILE_GEOJSON
+    );
+    // The keys it gives its basemaps are a third party's as well.
+    const core = join(template, "demo", "config", "core");
+    await writeFile(
+        join(core, "basemaps.json"),
+        JSON.stringify({
+            basemaps: {
+                [DATA_TRAP]: {
+                    id: DATA_TRAP,
+                    label: DATA_TRAP,
+                    type: "tile",
+                    url: "https://tile.example.org/{z}/{x}/{y}.png",
+                    attribution: DATA_TRAP,
+                    defaultBasemap: true,
+                },
+            },
+        })
+    );
 });
 afterAll(async () => {
     await cleanupTemplate();

@@ -96,7 +96,13 @@ describe("forgetDevice — the guard on captures never sent", () => {
 
         const report = await forgetDevice();
 
-        expect(report).toEqual({ forgotten: false, unsent: 2, erased: [], failed: [] });
+        expect(report).toEqual({
+            forgotten: false,
+            unsent: 2,
+            unsentImages: 0,
+            erased: [],
+            failed: [],
+        });
         expect(await count("outbox")).toBe(3);
         expect(await count("features")).toBe(1);
         expect(localStorage.getItem("gl-lang")).toBe("fr");
@@ -131,14 +137,68 @@ describe("forgetDevice — the guard on captures never sent", () => {
         const report = await forgetDevice();
         expect(report.forgotten).toBe(false);
         expect(report.unsent).toBeNull();
+        expect(report.unsentImages).toBeNull();
         vi.stubGlobal("indexedDB", real);
         expect(await count("outbox")).toBe(1);
     });
 });
 
+describe("forgetDevice — the guard on photos never sent", () => {
+    test("🛑 refuses while a photo waits, its capture already sent", async () => {
+        await put("outbox", { id: "e1", state: "synced" });
+        await put("features", { id: "f1", feature: { properties: { photo: "token:i1" } } });
+        await put("local_images", { id: "i1", uploaded: 0 });
+        await put("local_images", { id: "i2", uploaded: 1, url: "https://h.example/2.jpg" });
+        // Delivered: the address is known, only its entity has yet to take it.
+        await put("local_images", { id: "i3", uploaded: 0, url: "https://h.example/3.jpg" });
+
+        const report = await forgetDevice();
+
+        expect(report).toMatchObject({ forgotten: false, unsent: 0, unsentImages: 1 });
+        expect(await count("local_images")).toBe(3);
+    });
+
+    test("🛑 a photo nothing holds any more is no obstacle", async () => {
+        await put("features", { id: "f1", feature: { properties: { photo: "token:other" } } });
+        await put("local_images", { id: "i1", uploaded: 0 });
+        expect(await forgetDevice()).toMatchObject({ forgotten: true, unsentImages: 0 });
+    });
+
+    test.each([
+        ["a queued capture", () => put("outbox", { id: "e1", state: "synced", kept: "token:i1" })],
+        [
+            "an interrupted entry",
+            async () => sessionStorage.setItem("draft", '{"photo":"token:i1"}'),
+        ],
+    ])("🛑 one held by %s counts", async (_case, hold) => {
+        await hold();
+        await put("local_images", { id: "i1", uploaded: 0 });
+        expect(await forgetDevice()).toMatchObject({ forgotten: false, unsentImages: 1 });
+    });
+
+    test("one whose field declares no upload address counts", async () => {
+        await put("features", { id: "f1", feature: { properties: { photo: "token:i1" } } });
+        await put("local_images", { id: "i1", uploaded: 0, endpoint: null });
+        expect(await forgetDevice()).toMatchObject({ forgotten: false, unsentImages: 1 });
+    });
+
+    test("`discardUnsent` erases it, and says so", async () => {
+        sessionStorage.setItem("draft", "token:i1");
+        await put("local_images", { id: "i1", uploaded: 0 });
+        const report = await forgetDevice({ discardUnsent: true });
+        expect(report).toMatchObject({ forgotten: true, unsentImages: 1 });
+        expect(await count("local_images")).toBe(0);
+    });
+
+    test("photos the server has are no obstacle", async () => {
+        await put("local_images", { id: "i2", uploaded: 1, url: "https://h.example/2.jpg" });
+        expect(await forgetDevice()).toMatchObject({ forgotten: true, unsentImages: 0 });
+    });
+});
+
 describe("forgetDevice — what is erased", () => {
     test("every store of the database is emptied, the schema stays", async () => {
-        for (const store of STORES) await put(store, { id: "x", state: "synced" });
+        for (const store of STORES) await put(store, { id: "x", state: "synced", uploaded: 1 });
         const report = await forgetDevice();
         expect(report.erased).toContain("database");
         for (const store of STORES) expect(await count(store)).toBe(0);
@@ -270,6 +330,29 @@ describe("forgetDevice — a plugin that kept something and is not loaded", () =
         PluginRegistry.registerLazy("notes", resolver);
         expect((await forgetDevice()).failed).toEqual([]);
         expect(resolver).not.toHaveBeenCalled();
+    });
+
+    test("🛑 one that loads and registers no step is reported, not passed over", async () => {
+        ForgetDeviceContract.register("notes", vi.fn());
+        reload();
+        PluginRegistry.registerLazy("notes", async () => undefined);
+        const report = await forgetDevice();
+        expect(report.failed).toEqual([
+            { part: "plugin:notes", reason: expect.stringMatching(/no forget step/) as string },
+        ]);
+        expect(report.erased).not.toContain("plugin:notes");
+    });
+
+    test("🛑 its database is enough to call it: an earlier version recorded no step", async () => {
+        const db = await request(indexedDB.open("geoleaf-notes", 1));
+        db.close();
+        const step = vi.fn();
+        PluginRegistry.registerLazy("notes", async () =>
+            ForgetDeviceContract.register("notes", step)
+        );
+        const report = await forgetDevice();
+        expect(step).toHaveBeenCalledTimes(1);
+        expect(report.erased).toContain("plugin:notes");
     });
 
     test("nothing is loaded when the call refuses", async () => {

@@ -31,7 +31,9 @@ describe("WebSocketSource", () => {
         src.onData(handler);
         src.start();
 
-        expect(subscribe).toHaveBeenCalledWith("vehicles", expect.any(Function));
+        expect(subscribe).toHaveBeenCalledWith("vehicles", expect.any(Function), {
+            fromProfile: true,
+        });
         captured?.({ id: 1 });
         expect(handler).toHaveBeenCalledWith({ id: 1 });
 
@@ -75,7 +77,12 @@ describe("WebSocketSource", () => {
             document.dispatchEvent(new CustomEvent(`geoleaf:ws:${name}`, { detail }));
 
         function channel(state = "connected") {
-            const Ws = { subscribe: vi.fn(() => vi.fn()), state };
+            let send: (data: unknown) => void = () => undefined;
+            const subscribe = vi.fn((_name: string, handler: typeof send) => {
+                send = handler;
+                return vi.fn();
+            });
+            const Ws = { subscribe, state };
             (globalThis as GLGlobal).GeoLeaf = { Ws };
             const outage = vi.fn();
             const recovery = vi.fn();
@@ -84,7 +91,7 @@ describe("WebSocketSource", () => {
             src.onOutage(outage);
             src.onRecovery(recovery);
             src.start();
-            return { src, outage, recovery };
+            return { src, outage, recovery, send: (data: unknown) => send(data) };
         }
 
         it("a connection cut and found again says nothing", () => {
@@ -150,6 +157,46 @@ describe("WebSocketSource", () => {
             src.stop();
             says("channel-refused", { channel: "vehicles" });
             expect(outage).toHaveBeenCalledTimes(1);
+        });
+
+        it("a channel refused stays out when the connection comes back, until it is heard", () => {
+            const { src, outage, recovery, send } = channel();
+            says("channel-refused", { channel: "vehicles" });
+            says("connected");
+            says("reconnecting", { attempt: 1 });
+            says("connected");
+            expect(outage).toHaveBeenCalledTimes(1);
+            expect(recovery).not.toHaveBeenCalled();
+            send({});
+            expect(recovery).toHaveBeenCalledTimes(1);
+            src.stop();
+        });
+
+        it("a refusal is forgotten by a layer stopped and started again", () => {
+            const { src, recovery } = channel();
+            says("channel-refused", { channel: "vehicles" });
+            src.stop();
+            src.start();
+            says("failed");
+            says("connected");
+            expect(recovery).toHaveBeenCalledTimes(2);
+            src.stop();
+        });
+
+        it("says each time a message of this channel was set aside, and when one is read", () => {
+            const { src, outage, recovery, send } = channel();
+            says("message-dropped", { channel: "boats" });
+            expect(outage).not.toHaveBeenCalled();
+            for (let round = 1; round < 3; round++) {
+                says("message-dropped", { channel: "vehicles" });
+                says("message-dropped", { channel: "vehicles" });
+                expect(outage).toHaveBeenCalledTimes(round);
+                send({});
+                expect(recovery).toHaveBeenCalledTimes(round);
+            }
+            src.stop();
+            says("message-dropped", { channel: "vehicles" });
+            expect(outage).toHaveBeenCalledTimes(2);
         });
 
         it("🛑 is reported for a layer opened after the attempts were over", () => {

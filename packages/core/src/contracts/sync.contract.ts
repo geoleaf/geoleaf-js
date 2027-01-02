@@ -381,6 +381,12 @@ export interface OutboxEntry {
      * carries that person's unsent work. The database schema does not change.
      */
     readonly owner?: string;
+    /**
+     * The entity as the author of this entry left it. Present only on an entry that was SET ASIDE
+     * when another person edited the same entity: put back in the queue, it sends this instead of
+     * the stored entity, which now carries the other person's edit.
+     */
+    readonly ownFeature?: unknown;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -293,6 +293,7 @@ const langStudioEn: LangDict = {
         "Conversion: this TopoJSON has too many vertices once its arcs are expanded (more than {max}).",
     "studio.convert.more": "Conversion: other warnings: {n}.",
     "studio.import.badSvg": "This file is not readable SVG.",
+    "studio.import.svgNotUtf8": "This SVG is not in UTF-8. Save it in UTF-8, then import it again.",
     "studio.import.svgCleaned":
         "Active elements (scripts, event handlers, external links) were removed from the SVG.",
     "studio.data.current": "Current source",

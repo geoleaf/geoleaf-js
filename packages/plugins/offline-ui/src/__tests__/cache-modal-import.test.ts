@@ -174,7 +174,10 @@ describe("resolveProfileLayers (Bug B)", () => {
             { leadingSlash: true }
         );
 
-        expect(fetchMock).toHaveBeenCalledWith("/profiles/france-rail/layers.json");
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/profiles/france-rail/layers.json",
+            expect.anything()
+        );
         expect(res).toEqual([{ id: "gares", configFile: "c.json" }]);
     });
 

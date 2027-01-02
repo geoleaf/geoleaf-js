@@ -25,6 +25,8 @@ const langTemplateFr = {
         "Le canal temps réel n'est pas connecté : la position ne peut pas être partagée.",
     "position-share.error.notConfigured":
         "La configuration du partage de position est incomplète : la position ne peut pas être partagée.",
+    "position-share.error.originRefused":
+        "L'application n'autorise pas cette destination : aucune position n'y est envoyée.",
     "position-share.error.refused": "Le serveur a refusé la position : le partage est arrêté.",
     "position-share.panel.note": "Un bandeau reste affiché tant que le partage est actif.",
 };

@@ -123,7 +123,7 @@ function isEnabled(): boolean;
 
 ### `search(query, limit?)`
 
-Searches programmatically — no UI required — across the configured provider(s). Resolves to an array of results (empty on no match or network error; never rejects). `limit` defaults to `resultLimit`.
+Searches programmatically — no UI required — across the configured provider(s). Resolves to an array of results (empty on no match or network error; never rejects). Each service has 8 seconds to answer: past them, the results of the others are returned. An answer over 5 MiB from a built-in service or a custom endpoint is set aside. A result whose position does not exist (a latitude over 90 degrees) is left out. `limit` defaults to `resultLimit`.
 
 ```typescript
 interface GeocodingResult {
@@ -150,11 +150,11 @@ function selectResult(result: GeocodingResult): void;
 
 ### `registerProvider(name, factory)` _(1.1.0)_
 
-Makes a search service available under `name`, for `modules.geocoding.provider` to list. Registering an existing name replaces it. A provider's `search(query, limit)` resolves to results shaped like `GeocodingResult`; `network: false` lets it be asked off-network. Throws when `name` is empty or `factory` is not a function.
+Makes a search service available under `name`, for `modules.geocoding.provider` to list. Registering an existing name replaces it. A provider's `search(query, limit, signal)` resolves to results shaped like `GeocodingResult`, within 8 seconds: past them, or when it rejects, its answer is empty. Hand `signal` to `fetch`: it is aborted when the time is over, and when the user types something else; `network: false` lets it be asked off-network. Throws when `name` is empty or `factory` is not a function.
 
 ```typescript
 interface GeocodingProvider {
-    search(query: string, limit: number): Promise<GeocodingResult[]>;
+    search(query: string, limit: number, signal?: AbortSignal): Promise<GeocodingResult[]>;
     readonly network?: boolean;
 }
 

@@ -27,6 +27,7 @@ import {
     parseJsonBody,
     HttpFetchError,
 } from "@geoleaf/host-runtime";
+import { identityText } from "../feature-id.js";
 import { _getLabel } from "../internal.js";
 import {
     PersistenceError,
@@ -50,7 +51,12 @@ export function restHeaders(authHeader?: string | null, force?: boolean): Record
     });
 }
 
-/** Runs a fetch with an AbortController timeout. Maps abort → timeout error. */
+/**
+ * Runs a write with an AbortController timeout. Maps abort → timeout error.
+ *
+ * A redirection is not followed, and fails as a network error: the address was judged, the one a
+ * redirection names was not, and a `307` or a `308` would hand it the whole capture.
+ */
 export async function restFetch(
     doFetch: typeof fetch,
     timeoutMs: number,
@@ -58,7 +64,7 @@ export async function restFetch(
     init: RequestInit
 ): Promise<Response> {
     try {
-        return await fetchWithTimeout(doFetch, url, init, timeoutMs);
+        return await fetchWithTimeout(doFetch, url, { ...init, redirect: "error" }, timeoutMs);
     } catch (err) {
         if (err instanceof HttpFetchError) {
             if (err.kind === "timeout") {
@@ -90,7 +96,7 @@ export async function parseJson(res: Response): Promise<unknown> {
 export function toSaved(body: unknown, feature: EditorFeature, layerId: string): SavedFeature {
     const b = (body ?? {}) as Partial<SavedFeature> & { id?: string | number };
     return {
-        id: b.id != null ? String(b.id) : (feature.id ?? ""),
+        id: b.id != null ? identityText(b.id) : (feature.id ?? ""),
         layerId: b.layerId ?? layerId,
         geometry: b.geometry ?? feature.geometry,
         properties: b.properties ?? feature.properties,

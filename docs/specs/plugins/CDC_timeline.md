@@ -4,8 +4,8 @@ title: timeline — la frise temporelle
 plugin_id: timeline
 package: "@geoleaf-plugins/timeline"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: d0740aa80
-date: 28 décembre 2026
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # timeline — la frise temporelle
@@ -105,6 +105,9 @@ dessinée entière. Les mêmes refus sont dans les schémas (`profiles/schemas/`
 **Une date vaut pour toute la période qu'elle nomme** (`time-value.ts`) : `2010` est l'année. Le début d'un
 pas de l'axe tombe dans la période d'une entité, ou l'inverse : des couches annuelles et mensuelles
 s'accordent. Une date sans fuseau est en temps universel.
+
+**Une entité sans date lisible n'est pas montrée**, et la console en donne le nombre avec un exemple. Une valeur
+qui n'est ni un texte ni un nombre en fait partie : elle n'arrête ni sa couche, ni la frise.
 
 **Une date peut s'écrire à partir de maintenant** : `now`, `now-P7D`, `now+PT6H`, dans tout bloc `time` et dans
 `start`, `end` et `initialDate`. Elle se lit une fois, à l'ouverture, et tombe au début du pas en temps universel.

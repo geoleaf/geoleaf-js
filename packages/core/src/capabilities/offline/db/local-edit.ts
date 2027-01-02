@@ -32,6 +32,17 @@
  * | `update`          | `delete`         | becomes `delete`                                     |
  * | none              | any              | a new entry                                          |
  *
+ * 🛑 **Two people's work never merges.** The payload being the one `features` record, an edit
+ * made over somebody else's waiting capture would leave under THEIR name with this person's
+ * values, and a deletion would cancel a creation that is not theirs. While a capture of the
+ * entity is HELD for somebody else (`session-rule.ts`), nothing is written and the tally says so
+ * (`heldByAnother`): the edit waits for that capture to leave, or to be discarded.
+ *
+ * A capture of somebody else that is SET ASIDE blocks nothing: no session sends it, so waiting for
+ * it would close the entity for good. The edit is stacked beside it as its own entry, and the
+ * entry set aside takes with it the entity as its author left it (`OutboxEntry.ownFeature`): put
+ * back in the queue, it sends that, never the other person's values.
+ *
  * 🛑 **Cancellation ALSO erases the `features` record.** An entity created offline then
  * deleted offline never existed server-side: keeping its trace would produce a
  * `DELETE` on an identity the server never saw.
@@ -47,6 +58,7 @@
 import { Log } from "../../../utils/log/index.js";
 import { SessionReaderContract } from "../../../kernel/shared/session-reader-seam.js";
 import { belongsToActiveProfile, coreActiveProfileId } from "../config-seam.js";
+import { isHeldForAnother } from "../session-rule.js";
 import { editedMark } from "./device-record.js";
 import type {
     FeatureRecord,
@@ -92,6 +104,8 @@ export interface LocalEditTally {
     readonly coalescedInto: string | null;
     /** True when a pending `create` and a `delete` cancelled each other. */
     readonly annulled: boolean;
+    /** `true` when NOTHING was written: a capture of this entity made by somebody else waits. */
+    readonly heldByAnother?: true;
 }
 
 /** Public surface of the module. */
@@ -169,8 +183,9 @@ function mintEntryId(input: LocalEditInput, now: number): string {
  */
 function _rearmAbsorber(outbox: IDBObjectStore, absorber: OutboxEntry & { seq: number }): void {
     const spent = absorber.state !== "pending" || (absorber.attempts ?? 0) > 0;
-    if (!spent && !absorber.nextAttemptAt) return;
-    const { quarantineStatus: _refusal, ...kept } = absorber;
+    if (!spent && !absorber.nextAttemptAt && absorber.ownFeature === undefined) return;
+    // `ownFeature` goes too: the record now holds what this entry must send.
+    const { quarantineStatus: _refusal, ownFeature: _former, ...kept } = absorber;
     outbox.put({ ...kept, state: "pending", attempts: 0, nextAttemptAt: 0 });
 }
 
@@ -332,6 +347,31 @@ export function mergeEdit(current: unknown, incoming: unknown): unknown {
     return merged;
 }
 
+/**
+ * Leaves each set-aside capture of somebody else with the entity as its author left it.
+ *
+ * The queue carries no payload, so the edit about to be written would otherwise become what that
+ * capture sends the day it is put back in the queue, under its author's name. Written once: a
+ * second edit by the same newcomer finds it there.
+ *
+ * @param outbox - The queue store, inside the caller's transaction.
+ * @param entries - Everything the queue holds for this entity.
+ * @param edit - The entity `before` the edit, `undefined` when none is held, and the `owner` who
+ *   makes it, `null` when nobody could be named.
+ */
+function keepOwnFeature(
+    outbox: IDBObjectStore,
+    entries: readonly (OutboxEntry & { seq: number })[],
+    { before, owner }: { readonly before: unknown; readonly owner: string | null }
+): void {
+    if (owner === null || before === undefined) return;
+    for (const entry of entries) {
+        const isTheirs = entry.owner !== undefined && entry.owner !== owner;
+        if (!isTheirs || entry.state !== "quarantined" || entry.ownFeature !== undefined) continue;
+        outbox.put({ ...entry, ownFeature: before });
+    }
+}
+
 /** The two stores an edit lands in, inside one transaction. */
 interface EditStores {
     readonly features: IDBObjectStore;
@@ -370,6 +410,7 @@ function landEdit(
         coalescedInto: null,
         annulled: false,
     };
+    if (entries.some((e) => isHeldForAnother(e, owner))) return { ...tally, heldByAnother: true };
     // ⚠️ Only an entry of the ACTIVE profile absorbs this edit: merged into another
     // profile's entry, the edit would leave under that profile, towards its target.
     const mergeable = entries.filter((e) => COALESCIBLE.has(e.state) && belongsToActiveProfile(e));
@@ -409,6 +450,7 @@ function landEdit(
         ...(device ? { device } : {}),
     };
     features.put(record);
+    keepOwnFeature(outbox, entries, { before: current?.feature, owner });
 
     // A mergeable entry makes stacking unnecessary — the payload being the record, it is
     // already up to date.

@@ -53,6 +53,10 @@ or basemap address is kept as it stands in the profile, since the profile will p
 studio warns when one is typed. Where IndexedDB is unavailable (a private
 window in some browsers), the studio works and keeps the draft as long as the page lives.
 
+`GeoLeaf.Storage.forgetDevice()` erases the draft and its data files, whether the studio was opened
+on the page or not; an open studio is closed first, in the other tabs too, and what it had not
+saved is lost. A browser that refuses is reported in `failed`.
+
 ## Taking a profile out of the studio
 
 **Validate** judges the profile as it will be written: each file against the profile schemas
@@ -82,6 +86,8 @@ attaches). **The server alone decides who may write**, and it must:
   the companion `.md`, `.txt` and `.qml` files, and a `.svg` or `.png` image beside a layer's
   configuration, such as a raster layer's legend), and refuses any other path before sending;
 - refuse those methods to anyone not allowed to change the application's profiles;
+- answer on the address itself: a redirection (to a sign-in page, to another host) counts as a
+  failed request, never as a file written;
 - serve `profile.json` with `Cache-Control: no-cache`, so a reload sees the publication.
 
 The order makes a cut at any request harmless: data files first — a file the published profile

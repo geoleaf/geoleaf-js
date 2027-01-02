@@ -45,6 +45,16 @@ describe("createRestAdapter — save (POST)", () => {
         expect(saved.layerId).toBe("layerA");
     });
 
+    it("an identity the server writes as an object does not turn a saved entity into a failure", async () => {
+        const body = '{"id":{"toString":1,"valueOf":1}}';
+        const adapter = createRestAdapter({
+            baseUrl: "https://api.test/",
+            timeoutMs: 5000,
+            fetchImpl: vi.fn().mockResolvedValue(res(201, body)) as unknown as typeof fetch,
+        });
+        expect((await adapter.save(FEATURE, "layerA")).id).toBe('{"toString":1,"valueOf":1}');
+    });
+
     it("omits Authorization when authHeader is null", async () => {
         const fetchImpl = vi.fn().mockResolvedValue(res(200, "{}"));
         const adapter = createRestAdapter({

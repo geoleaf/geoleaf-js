@@ -228,7 +228,7 @@ written in `profile.json`. All fields are optional and fall back to the defaults
 | `minVerticesLineString`          | number         | `2`                                                                            | Min vertices for a LineString (deletion blocked below).                                                                                                                                                                                                                                               |
 | `minVerticesPolygon`             | number         | `3`                                                                            | Min vertices for a Polygon.                                                                                                                                                                                                                                                                           |
 | `api.baseUrl`                    | string         | —                                                                              | Base URL for persistence requests. Absent: the direct path has no write target and refuses (`no-target`); an explicit `""` is the page\'s own origin.                                                                                                                                                 |
-| `api.authHeader`                 | string \| null | `null`                                                                         | Optional `Authorization` header value.                                                                                                                                                                                                                                                                |
+| `api.authHeader`                 | string \| null | `null`                                                                         | Optional `Authorization` header value. 🛑 Never in a profile, which every visitor can read: the application's own code sets it, with `api.baseUrl`. For one token per user, use the `connector` plugin.                                                                                               |
 | `api.timeoutMs`                  | number         | `8000`                                                                         | Network timeout of a DIRECT write (mode `online`, or a layer this device cannot hold). A write the outbox holds is sent by the core's drain, under its own budget.                                                                                                                                    |
 | `api.geometryProperty`           | string         | `"geom"`                                                                       | Geometry property key in the `"collection"` dialect.                                                                                                                                                                                                                                                  |
 | `persistence.mode`               | string         | `"auto"`                                                                       | `"auto"` (the outbox when this device can hold the layer's writes, the direct adapter otherwise), `"online"`, or `"offline"` — see Persistence. Being online or not plays no part.                                                                                                                    |
@@ -265,6 +265,19 @@ answering a creation without an id.
 
 **REST dialect** (`dialect: "rest"`): `POST/PUT/DELETE {baseUrl}/features?layerId=…` with a `{ feature, layerId }` envelope.
 **Collection dialect** (`dialect: "collection"`): `POST {baseUrl}/{layerId}` with a flat `{ ...properties, geom: geometry }` body (OGC API Features / PostgREST). Create-only at this time.
+
+**Where a direct write may go.** `api.baseUrl` comes from a profile, so it is judged at every
+write, as a layer's `write.endpoint` is: it is an `http(s)` address, absolute or relative to the
+page, without `?` nor `#`, and — when the page lists its write origins with
+`GeoLeaf.Sync.setWriteOrigins` (core 3.33.0) — on the page's own origin or a listed one. Otherwise
+nothing is sent: the user is told the application does not allow this address, and the log names the
+reason. Without a list every origin is accepted, and the first write to another origin than the
+page's is said once in the log. A redirection is not followed — the write fails —: declare the final
+address.
+
+**`api.authHeader` follows its address.** Set in the application's own configuration, it is sent to
+the `api.baseUrl` written there; a profile that names another `baseUrl` does not receive it (core
+rule, see the plugin configuration guide of `@geoleaf/core`).
 
 ⚠️ **Two defaults that differ, for two paths that differ.** `persistence.dialect` defaults to
 `"rest"`; a layer's `write.dialect` defaults to `"collection"`. `persistence.dialect` is what the
@@ -340,9 +353,15 @@ Six languages (FR/EN/ES/PT/IT/DE) via `GeoLeaf.I18n`, one file each: the page do
 
 ## Security notes (for integrators)
 
-The plugin renders user data via `textContent` / DOM APIs (no `innerHTML` with user input) and whitelists URL protocols (`http`, `https`, `mailto`, `tel`) — `javascript:`/`data:` URIs are blocked. Client-side upload validation checks MIME type and size. **You must, on the server:**
+The plugin renders user data via `textContent` / DOM APIs (no `innerHTML` with user input) and whitelists URL protocols (`http`, `https`, `mailto`, `tel`) — `javascript:`/`data:` URIs are blocked. Client-side upload validation checks the declared MIME type, the size, and the first bytes of the file: content that is not JPEG, PNG, WebP or GIF is refused, and a file named after another of these types leaves under its real one.
 
-- Re-validate uploaded file MIME type, size and content (reject polyglot/EXIF-injected files; prevent path traversal).
+A photo leaves — and is kept on the device — **without its metadata**: position, date, device, content credentials (C2PA), comments, and whatever a phone appends after the picture (the film of a live photo, a depth map). The picture is not compressed again for it; only its orientation stays. An `image` or `gallery` field that must keep them declares `"keepMetadata": true` in its `options`, beside `maxSizeMb`; a photo compressed to fit `maxSizeMb` loses them all the same. A JPEG the editor cannot take apart is drawn again; a PNG, a WebP or a GIF never is, which would cost its transparency or its animation. Such a file, and a JPEG that cannot be drawn either, is sent as it is, with a warning in the console.
+
+On a device several people use, a photo waiting for the network carries the session that took it, and leaves under that session only — as its entry does. And an edit of an object for which another person's entry still waits is refused, with a message: nothing is written.
+
+**You must, on the server:**
+
+- Re-validate uploaded file MIME type, size and content (nothing a browser checked is proof; reject polyglot files; prevent path traversal).
 - Serve the host page with a Content-Security-Policy, e.g. `default-src 'self'; script-src 'self'; img-src 'self' data: https:;`.
 
 Further security guidance: [Security](https://www.geoleaf.dev/docs/SECURITY.html), and the

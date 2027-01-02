@@ -18,6 +18,7 @@ import {
     resolveBaseUrl as _secResolveBaseUrl,
 } from "../../kernel/security/index.js";
 import { errorMessage } from "../errors/error-message.js";
+import { isEmailShape } from "./email-shape.js";
 
 // ── Types ──
 
@@ -267,8 +268,7 @@ function validateEmail(
         return { valid: false, error: error.message };
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!isEmailShape(email)) {
         const error = new Errors.ValidationError("Invalid email format", { email });
         if (throwOnError) throw error;
         return { valid: false, error: error.message };

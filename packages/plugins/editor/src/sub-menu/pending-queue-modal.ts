@@ -125,7 +125,9 @@ function _row(entry: EditorQueueEntry): HTMLElement {
     // The layer's LABEL, as the profile names it — « sites_rosario » is an identifier.
     layer.textContent = _layerLabel(entry.layerId) || "—";
     const state = _el("span", "gl-editor-queue-detail__state");
-    const stateText = _stateLabel(entry.state);
+    const stateText = entry.heldForOwner
+        ? _getLabel("editor.sync.detail.held")
+        : _stateLabel(entry.state);
     // A refusal is said while the entry still waits: « to be retried » alone read as a server
     // that was merely away.
     const isRefused = entry.state === "failed" && typeof entry.quarantineStatus === "number";
@@ -217,6 +219,25 @@ function _quarantineSection(
 }
 
 /**
+ * The captures held for another person's session, each with its discard.
+ *
+ * Nobody present can send them, and nobody else can edit their objects meanwhile: without this
+ * gesture, an author who never signs in again closed them for good.
+ *
+ * @returns The group, or `null` when nothing is held, or nothing can discard.
+ */
+function _heldGroup(entries: EditorQueueEntry[], opts: PendingQueueActions): HTMLElement | null {
+    const held = entries.filter((entry) => entry.heldForOwner);
+    if (held.length === 0 || !opts.onDiscard) return null;
+    const block = _el("div", "gl-editor-queue-detail__group");
+    const label = _el("span", "gl-editor-queue-detail__group-label");
+    label.textContent = `${_getLabel("editor.sync.detail.held")} (${held.length})`;
+    block.appendChild(label);
+    for (const entry of held) block.appendChild(_discardControl(entry, opts));
+    return block;
+}
+
+/**
  * The discard control of one entry: a button that asks, then a button that does.
  *
  * ⚠️ **Two clicks, and the second one is a DIFFERENT button.** A confirm swapped onto the
@@ -239,7 +260,9 @@ function _discardControl(entry: EditorQueueEntry, opts: PendingQueueActions): HT
         if (wrap.querySelector(".gl-editor-queue-detail__discard-confirm")) return;
         const warn = _el("span", "gl-editor-queue-detail__discard-warn");
         wrap.appendChild(warn);
-        warn.textContent = _getLabel("editor.sync.detail.discard.confirm");
+        warn.textContent = entry.heldForOwner
+            ? _getLabel("editor.sync.detail.discardHeld.confirm")
+            : _getLabel("editor.sync.detail.discard.confirm");
         const yes = _el(
             "button",
             "gl-form-modal__btn gl-form-modal__btn-delete gl-editor-queue-detail__discard-confirm"
@@ -299,6 +322,8 @@ export function openPendingQueueModal(
                 dialog.appendChild(list);
                 const quarantine = _quarantineSection(entries, opts);
                 if (quarantine) dialog.appendChild(quarantine);
+                const held = _heldGroup(entries, opts);
+                if (held) dialog.appendChild(held);
             }
 
             const footer = _el("div", "gl-form-modal__footer");
@@ -306,7 +331,7 @@ export function openPendingQueueModal(
             // « Réessayer maintenant » replays what is pending or failed. Beside a set-aside
             // group alone, it stood next to that group's « Tout réessayer » and did nothing for
             // it: offered only when something it can replay is listed.
-            if (entries.some((e) => e.state !== "quarantined")) {
+            if (entries.some((e) => e.state !== "quarantined" && !e.heldForOwner)) {
                 btnRetry = _btn("editor.sync.detail.retry", "save");
                 footer.appendChild(btnRetry);
             }

@@ -31,6 +31,44 @@ export class CogRefusedError extends Error {
     }
 }
 
+/** Least bytes the description of a file may take, whatever `maxBytes` the caller gave. */
+const MIN_FIELD_BYTES = 16 * 1024 * 1024;
+
+/**
+ * Bounds what the fields of a file may make the library ask the host for.
+ *
+ * A field names how many values it holds, and the library asks for that many at once: the largest
+ * count a file can write is a range of 32 GB, and nothing the host answers is checked before it is
+ * held. The bytes of every field read are counted, before each request.
+ *
+ * @param tiff The file, just opened.
+ * @param maxBytes Most bytes the load allows.
+ * @returns To call once the sizes of the blocks are judged: blocks are no longer added up, since
+ *   the library may ask for one again for each band, and only one request alone is bounded.
+ */
+export function boundFieldReads(tiff: GeoTIFF, maxBytes: number): () => void {
+    const { source } = tiff;
+    const ceiling = Math.max(maxBytes, MIN_FIELD_BYTES);
+    const read = source.fetch.bind(source);
+    let total = 0;
+    let isCounting = true;
+    source.fetch = (slices, signal) => {
+        for (const { length } of slices) {
+            const asked = (isCounting ? (total += length) : 0) || length;
+            // Written so that a length that is no number is refused too.
+            if (asked <= ceiling) continue;
+            throw new CogRefusedError(
+                "too-large",
+                `its fields announce more than ${ceiling} bytes; raise \`maxBytes\`.`
+            );
+        }
+        return read(slices, signal);
+    };
+    return () => {
+        isCounting = false;
+    };
+}
+
 /** Most images (full resolution, overviews, masks) one file may chain. */
 const MAX_IMAGES = 128;
 

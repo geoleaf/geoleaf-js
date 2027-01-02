@@ -391,7 +391,6 @@ function _armBeforeSessionRead(config: ConnectorConfig): void {
     armSessionResume(config.baseUrl);
     // The pre-departure check learns the session from this plugin when it holds it.
     registerSessionReader(() => _currentConfig);
-    _registerForgetStep();
 }
 
 /**
@@ -639,22 +638,6 @@ export async function getSession(): Promise<ConnectorSession | null> {
 export async function logout(): Promise<void> {
     const config = _currentConfig;
     if (config && !config.getToken) await signOut(config);
-}
-
-/**
- * Registers this plugin's part of "forget this device": the host's
- * `GeoLeaf.Storage.forgetDevice()` ends the session it holds — erased here and in the other
- * tabs, revoked under `"pair"`. The façade is read through a narrow shape; a core that
- * predates the member registers nothing.
- */
-function _registerForgetStep(): void {
-    (
-        globalThis as {
-            GeoLeaf?: {
-                Storage?: { registerForgetStep?: (id: string, step: () => unknown) => void };
-            };
-        }
-    ).GeoLeaf?.Storage?.registerForgetStep?.("connector", () => logout());
 }
 
 /**

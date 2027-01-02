@@ -87,7 +87,13 @@ type EditRefusal =
     /** A create without an entity, or a modification without an identity. */
     | "malformedEdit"
     /** A create without a position — the one state the product makes unreachable. */
-    | "geometryRequired";
+    | "geometryRequired"
+    /**
+     * A capture of this entity waits for the session of ANOTHER person: the two cannot be kept
+     * apart, so this one is not taken. It can be made again once the other left or was discarded
+     * (`discardQuarantined`). One the drain set aside does not refuse anything.
+     */
+    | "heldByAnotherSession";
 
 /** A local edit, as an edit plugin submits it. */
 interface EditInput {
@@ -335,6 +341,10 @@ export async function applyEdit(input: EditInput): Promise<EditReport> {
 
     const tally = await _writeLocally(db, input, localId);
     if (!tally) return { ...nothing, refused: "engineUnavailable" };
+
+    if (tally.heldByAnother) {
+        return { ...nothing, localId: tally.localId, refused: "heldByAnotherSession" };
+    }
 
     // The key the store resolved the identity to — see `db/local-edit.ts#resolveEntity`.
     const heldAs = tally.localId;

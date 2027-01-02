@@ -11,6 +11,7 @@
  *
  * ⚠️ The documents are judged as TEXT: the test DOM refuses a CDATA section containing `<`.
  */
+import Papa from "papaparse";
 import { describe, it, expect } from "vitest";
 import { buildCSV, buildGPX, buildKML } from "../export.js";
 import { buildExcelBuffer } from "../lazy/export-excel.js";
@@ -29,7 +30,7 @@ function rows(csv: string): string[] {
 }
 
 describe("buildCSV — a cell is never a formula", () => {
-    it.each(["=1+1", "+cmd|' /C calc'!A0", "-2+3", "@SUM(A1:A2)", "\tX", "\rX"])(
+    it.each(["=1+1", "-", "-1.2.3", "+cmd|' /C calc'!A0", "-2+3", "@SUM(A1:A2)", "\tX", "\rX"])(
         "writes %j behind an apostrophe",
         (value) => {
             const [row] = rows(buildCSV([feature({ a: value })]));
@@ -55,6 +56,108 @@ describe("buildCSV — a cell is never a formula", () => {
     it("leaves ordinary text and a negative-looking label that is not at the start alone", () => {
         const [row] = rows(buildCSV([feature({ a: "Ligne 4 - nord", b: "a=b" })]));
         expect(row).toBe("Ligne 4 - nord,a=b");
+    });
+});
+
+describe("buildCSV — a number is judged whole, its decimal comma included", () => {
+    it.each([
+        '-1,5+HYPERLINK("https://evil.test";"x")',
+        "-1,5+cmd|' /C calc'!A0",
+        "-1,5*2",
+        "+1,2-3",
+        "-1,5;-2,5",
+    ])("writes %j behind an apostrophe", (value) => {
+        const csv = buildCSV([feature({ a: value })]).replace(/^\uFEFF/, "");
+        expect(Papa.parse<string[]>(csv, { delimiter: "," }).data[1]).toEqual([`'${value}`]);
+    });
+
+    it.each(["x;-1,5+cmd|' /C calc'!A0", "x\n-1,5*2", "x\t+1,2-3"])(
+        "inside a cell too: %j",
+        (value) => {
+            const [row] = rows(buildCSV([feature({ a: value })], { csvSeparator: ";" }));
+            expect(row).toMatch(/x[;\n\t]'[+-]/);
+        }
+    );
+
+    it.each(["+33612345678", "-12,5e3", "-,5", "claire@example.org"])(
+        "leaves %j intact",
+        (value) => {
+            const [row] = rows(buildCSV([feature({ a: value })], { csvSeparator: ";" }));
+            expect(row).toBe(value);
+        }
+    );
+});
+
+describe("buildCSV — whatever separator the file is read with", () => {
+    const RUNNABLE = /^[=+@-]/;
+    const CELLS = [
+        "a;=1+1",
+        "a,=1+1",
+        "a\t@SUM(A1)",
+        "a|+cmd",
+        "a\n-2+cmd|' /C calc'!A0",
+        'a;"=1+1;b',
+        "a;;=1+1",
+    ];
+
+    it.each([",", ";"] as const)("no cell is a formula — written with %s", (csvSeparator) => {
+        const properties = Object.fromEntries(CELLS.map((cell, i) => [`c${i}`, cell]));
+        const csv = buildCSV([feature(properties)], { csvSeparator }).replace(/^\uFEFF/, "");
+        for (const delimiter of [",", ";", "\t", "|"]) {
+            const { data } = Papa.parse<string[]>(csv, { delimiter });
+            const runnable = data.flat().filter((cell) => RUNNABLE.test(cell.replace(/^"+/, "")));
+            expect(runnable, JSON.stringify(delimiter)).toEqual([]);
+        }
+    });
+
+    it.each([
+        "a; -b",
+        "x, y - z",
+        "1,-5",
+        "1;-2,5",
+        "a|b",
+        "a@b.c; d@e.f",
+        "[[1,-5.2],[-3,4]]",
+        "x|-y",
+        "Nord,-Sud",
+        "À voir :\n- l'église, le port\n- 3 musées",
+    ])("leaves %j as it is", (value) => {
+        const csv = buildCSV([feature({ a: value, z: 1 })]).replace(/^\uFEFF/, "");
+        expect(Papa.parse<string[]>(csv, { delimiter: "," }).data[1]).toEqual([value, "1"]);
+    });
+
+    it.each(["- A1+B2", "- cmd|x", "- SUM(A1)", "- a@b", "- a=b", "-y*2", "-y(1)", "+y", "- a!b"])(
+        "takes a dash for a list mark only before plain words: %j",
+        (part) => {
+            const csv = buildCSV([feature({ a: `x\n${part}` })]).replace(/^\uFEFF/, "");
+            expect(Papa.parse<string[]>(csv, { delimiter: "," }).data[1]).toEqual([`x\n'${part}`]);
+        }
+    );
+
+    it("is written in the time its length takes", () => {
+        const start = performance.now();
+        buildCSV([feature({ a: "-" + "1".repeat(200_000) + "x", b: ";".repeat(200_000) })]);
+        buildCSV([
+            feature({ a: ";-" + "1".repeat(200_000) + "x", b: "\n- " + "a ".repeat(100_000) }),
+        ]);
+        buildCSV([feature({ a: ",-1;".repeat(50_000), b: "\n- a,".repeat(50_000) })]);
+        buildCSV([feature({ a: '"'.repeat(200_000), b: "-1" + " ".repeat(200_000) + "x" })]);
+        expect(performance.now() - start).toBeLessThan(1000);
+    });
+});
+
+describe("an XML document — no character the format forbids", () => {
+    // Built from codes: the characters themselves have no place in a source file.
+    const forbidden = [0x00, 0x01, 0x1f, 0xfffe, 0xffff, 0xd800, 0xdc00]
+        .map((code) => String.fromCharCode(code))
+        .join("x");
+    const kept = `é\t\u{1F333}`;
+    const isForbidden = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
+
+    it("KML: its description drops them, and keeps the text around", () => {
+        const kml = buildKML([feature({ [`k${forbidden}`]: kept + forbidden })], "layer", ["1"]);
+        expect(isForbidden.test(kml)).toBe(false);
+        expect(kml).toContain(kept);
     });
 });
 

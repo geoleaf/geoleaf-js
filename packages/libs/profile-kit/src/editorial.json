@@ -66,6 +66,8 @@
         "layers/<id>/<id>_config.json:attributes.fields[].options.fetchOptions": "Adresse d'une liste JSON `[{ value, label }]`, d'où viennent les choix proposés.",
         "layers/<id>/<id>_config.json:attributes.fields[].edit.options.fetchOptions": "Adresse d'une liste JSON `[{ value, label }]`, d'où viennent les choix proposés.",
         "layers/<id>/<id>_config.json:attributes.fields[].options.maxSizeMb": "Taille visée après compression, en Mo : une image plus lourde est réduite pour tenir dessous.",
-        "layers/<id>/<id>_config.json:attributes.fields[].edit.options.maxSizeMb": "Taille visée après compression, en Mo : une image plus lourde est réduite pour tenir dessous."
+        "layers/<id>/<id>_config.json:attributes.fields[].edit.options.maxSizeMb": "Taille visée après compression, en Mo : une image plus lourde est réduite pour tenir dessous.",
+        "layers/<id>/<id>_config.json:attributes.fields[].options.keepMetadata": "Champ `image` ou `gallery` : envoie la photo avec sa position, sa date et l'appareil. Ces données sont retirées par défaut.",
+        "layers/<id>/<id>_config.json:attributes.fields[].edit.options.keepMetadata": "Champ `image` ou `gallery` : envoie la photo avec sa position, sa date et l'appareil. Ces données sont retirées par défaut."
     }
 }

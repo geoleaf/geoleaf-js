@@ -21,6 +21,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { FieldConfig, RenderCtx } from "../contract.js";
 import { galleryComponent } from "../types/gallery.js";
 import { setImagePreviewResolver, setImageUploadStrategy } from "../types/field-media.js";
+import { png } from "./helpers/photo-fixtures.js";
 
 const CTX: RenderCtx = { lang: "fr" };
 const CTX_RO: RenderCtx = { lang: "fr", readOnly: true };
@@ -31,7 +32,7 @@ function field(overrides: Partial<FieldConfig> = {}): FieldConfig {
 
 /** An image file acceptable to `_validateFile` (MIME in the whitelist). */
 function imageFile(name = "a.png", type = "image/png", size = 1024): File {
-    const f = new File([new Uint8Array(1)], name, { type });
+    const f = new File([png()], name, { type });
     // `File` does not let you set `size`; we redefine it to drive the size guard.
     Object.defineProperty(f, "size", { value: size });
     return f;
@@ -489,6 +490,22 @@ describe("gallery.formRender — ajout de fichiers", () => {
         dropFiles(el, [imageFile("ok.png")]);
 
         expect(el.querySelector<HTMLElement>(".gl-form-error")!.hidden).toBe(true);
+    });
+
+    it("🛑 le contenu est jugé et nettoyé, comme pour une image seule", async () => {
+        const strategy = vi.fn().mockResolvedValue("gl-img:i1");
+        setImageUploadStrategy(strategy);
+        const el = galleryComponent.formRender!([], field(), vi.fn(), CTX);
+        const note = [...new TextEncoder().encode("prise chez moi")];
+
+        dropFiles(el, [
+            new File(["<html></html>"], "page.png", { type: "image/png" }),
+            new File([png([["tEXt", note]])], "a.png", { type: "image/png" }),
+        ]);
+
+        await vi.waitFor(() => expect(strategy).toHaveBeenCalledTimes(1));
+        expect(await (strategy.mock.calls[0]?.[0] as File).text()).not.toContain("prise chez moi");
+        setImageUploadStrategy(null);
     });
 
     it("l'emplacement d'ajout accepte aussi un dépôt direct", async () => {

@@ -18,11 +18,13 @@ import { checkFgbHeader, type FgbHeaderRefusal } from "./fgb-header-check.js";
 export const DEFAULT_MAX_BYTES = 52428800;
 
 /** Why a FlatGeobuf file was refused. */
-export type FgbRefusalCode = FgbHeaderRefusal | "too-large" | "range-ignored";
+export type FgbRefusalCode =
+    FgbHeaderRefusal | "too-large" | "range-ignored" | "malformed-geometry" | "too-many-vertices";
 
 /**
  * Thrown when a FlatGeobuf file is refused before or while it is read: a header no reader
- * survives, more bytes than the load allows, or a host that does not serve byte ranges.
+ * survives, more bytes than the load allows, a host that does not serve byte ranges, or a geometry
+ * that is malformed or unfolds past the vertices a load may hold.
  */
 export class FgbRefusedError extends Error {
     /** What was wrong. */
@@ -146,8 +148,8 @@ async function readAtMost(
 
 /**
  * The byte-range client handed to the FlatGeobuf reader in place of its own: every range is
- * counted against one budget, a host that ignores `Range` is refused, and the header is judged on
- * the bytes the reader is about to parse.
+ * taken out of one budget before it is asked for, a host that ignores `Range` is refused, and the
+ * header is judged on the bytes the reader is about to parse.
  */
 export class GuardedRangeClient {
     private remaining: number;
@@ -185,19 +187,28 @@ export class GuardedRangeClient {
         const asked = length <= this.remaining ? length : requiredLength;
         if (asked > this.remaining) throw tooLarge(this.maxBytes);
 
+        // Taken before the request: the reader asks for several ranges at once.
+        this.remaining -= asked;
+        let read: ArrayBuffer | null;
         const watch = watchSilence(this.url, this.signal);
         try {
-            return await this.readRange({ begin, asked, requiredLength }, watch);
+            read = await this.readRange({ begin, asked, requiredLength }, watch);
         } finally {
             watch.end();
         }
+        this.remaining += asked - (read?.byteLength ?? 0);
+        return read ?? this.getRange(begin, requiredLength, "");
     }
 
-    /** Asks for one range and reads it, as long as the server sends something. */
+    /**
+     * Asks for one range and reads it, as long as the server sends something.
+     *
+     * @returns The bytes, or `null` when the read-ahead alone ran past the end of the file.
+     */
     private async readRange(
         { begin, asked, requiredLength }: Record<"begin" | "asked" | "requiredLength", number>,
         watch: SilenceWatch
-    ): Promise<ArrayBuffer> {
+    ): Promise<ArrayBuffer | null> {
         const response = await fetch(this.url, {
             headers: { Range: `bytes=${begin}-${begin + asked - 1}` },
             signal: watch.signal,
@@ -205,7 +216,7 @@ export class GuardedRangeClient {
         watch.heard();
         if (response.status === 416 && requiredLength > 0 && requiredLength < asked) {
             await response.body?.cancel();
-            return this.getRange(begin, requiredLength, "");
+            return null;
         }
         if (!response.ok) {
             throw new Error(`[GeoLeaf.FlatGeobuf] HTTP ${response.status} from "${this.url}"`);
@@ -217,7 +228,6 @@ export class GuardedRangeClient {
         }
 
         const bytes = await readAtMost(response, asked, watch.heard);
-        this.remaining -= bytes.length;
         if (begin === 0) {
             const check = checkFgbHeader(bytes);
             if (check.status === "refused") throw headerError(check.reason);

@@ -110,18 +110,24 @@ function _coordinate(text: string | undefined): number {
     );
 }
 
+/** The header row read with one separator. */
+function _headerOf(csv: string, delimiter: string): string[] {
+    const options = { preview: 1, skipEmptyLines: true, delimiter };
+    return Papa.parse<string[]>(csv, options).data[0] ?? [];
+}
+
 /** The separator whose header row names geographic columns; PapaParse's own guess when none does. */
 function _delimiterOf(csv: string): string {
-    const named = DELIMITERS.find((delimiter) => {
-        const [header] = Papa.parse<string[]>(csv, {
-            preview: 1,
-            skipEmptyLines: true,
-            delimiter,
-        }).data;
-        return header !== undefined && _detectGeoColumns(header) !== null;
-    });
-    return named ?? "";
+    return DELIMITERS.find((d) => _detectGeoColumns(_headerOf(csv, d)) !== null) ?? "";
 }
+
+// ─── Size ─────────────────────────────────────────────────────────────────────
+
+/** Most columns a file may have. */
+const MAX_COLUMNS = 2000;
+
+/** Most cells a file may have, rows times columns. */
+const MAX_CELLS = 5_000_000;
 
 /** A data row: its values by column, and the ones that had no column to go to. */
 type CsvRow = Record<string, string> & { __parsed_extra?: string[] };
@@ -140,6 +146,29 @@ function _usesDecimalComma(rows: readonly CsvRow[], geoCols: GeoColumns): boolea
             return value?.includes(",") === true && Number.isFinite(_decimal(value));
         })
     );
+}
+
+/**
+ * Reads the rows, no further than `MAX_CELLS` cells.
+ *
+ * @throws RangeError when the file has more columns or more cells than that.
+ */
+function _parseRows(csv: string): Papa.ParseResult<CsvRow> {
+    const delimiter = _delimiterOf(csv);
+    const columns = _headerOf(csv, delimiter).length;
+    if (columns > MAX_COLUMNS) throw new RangeError(`more than ${MAX_COLUMNS} columns`);
+    const maxRows = Math.floor(MAX_CELLS / Math.max(1, columns));
+    const parsed = Papa.parse<CsvRow>(csv, {
+        header: true,
+        delimiter,
+        skipEmptyLines: true,
+        dynamicTyping: false, // Keep as strings for explicit parsing
+        preview: maxRows + 1,
+    });
+    if (parsed.meta.truncated || parsed.data.length > maxRows) {
+        throw new RangeError(`more than ${MAX_CELLS} cells (rows × columns)`);
+    }
+    return parsed;
 }
 
 // ─── Main converter ───────────────────────────────────────────────────────────
@@ -209,13 +238,30 @@ function _isCode(text: string): boolean {
  * value a number would shorten is enough. Judged value by value, `01053` stayed a text beside a
  * `75056` read as a number, and a join on the column found neither all nor none.
  */
-function _codeColumns(rows: readonly CsvRow[], columns: readonly string[]): Set<string> {
-    return new Set(columns.filter((name) => rows.some((row) => _isCode(row[name] ?? ""))));
+function _codeColumns(rows: readonly CsvRow[], columns: ReadonlySet<string>): Set<string> {
+    const codes = new Set<string>();
+    for (const row of rows) {
+        for (const [name, value] of _attributesOf(row, columns)) {
+            if (!codes.has(name) && _isCode(value)) codes.add(name);
+        }
+    }
+    return codes;
+}
+
+/**
+ * The attributes a row really carries. Walking the row, not the columns: a short row costs what
+ * it holds, however wide the header is.
+ */
+function _attributesOf(row: CsvRow, columns: ReadonlySet<string>): [string, string][] {
+    // The values that had no column come as a list, under a name of PapaParse's own.
+    return Object.entries<string | string[]>(row).filter(
+        (entry): entry is [string, string] => columns.has(entry[0]) && typeof entry[1] === "string"
+    );
 }
 
 /** How the attributes of a file are read: judged once, on all its rows. */
 interface AttributeReading {
-    attributeColumns: readonly string[];
+    attributeColumns: ReadonlySet<string>;
     codeColumns: ReadonlySet<string>;
     hasDecimalComma: boolean;
 }
@@ -229,9 +275,8 @@ function _buildRowProperties(
     { attributeColumns, codeColumns, hasDecimalComma }: AttributeReading
 ): Record<string, unknown> {
     const properties: Record<string, unknown> = {};
-    for (const key of attributeColumns) {
-        const val = row[key];
-        if (val === undefined || val === null || val === "") continue;
+    for (const [key, val] of _attributesOf(row, attributeColumns)) {
+        if (val === "") continue;
         if (codeColumns.has(key)) {
             properties[key] = val;
             continue;
@@ -252,7 +297,8 @@ function _buildRowProperties(
  * Never throws. A row whose latitude or longitude is not a number inside the globe is skipped
  * with a warning, and so is a row with more values than columns: written with commas for both
  * the columns and the decimals, its coordinates cannot be told apart. At most `MAX_WARNINGS` warnings are
- * returned, then one line counting the others.
+ * returned, then one line counting the others. A file of more than `MAX_COLUMNS` columns, or
+ * `MAX_CELLS` cells, gives an empty collection and a warning.
  */
 export const csvConverter: IFileConverter = {
     formatName: "CSV",
@@ -267,12 +313,7 @@ export const csvConverter: IFileConverter = {
         const warnings = boundedIssues();
 
         try {
-            const parsed = Papa.parse<CsvRow>(csvString, {
-                header: true,
-                delimiter: _delimiterOf(csvString),
-                skipEmptyLines: true,
-                dynamicTyping: false, // Keep as strings for explicit parsing
-            });
+            const parsed = _parseRows(csvString);
 
             for (const err of parsed.errors) {
                 // A row too long is judged below, by what it does to its coordinates; and the
@@ -291,7 +332,7 @@ export const csvConverter: IFileConverter = {
             if (!geoCols) return refused("noGeoColumns");
 
             const geoColumnNames = _collectGeoColumnNames(geoCols);
-            const attributeColumns = headers.filter((name) => !geoColumnNames.has(name));
+            const attributeColumns = new Set(headers.filter((name) => !geoColumnNames.has(name)));
             const reading = {
                 attributeColumns,
                 codeColumns: _codeColumns(parsed.data, attributeColumns),

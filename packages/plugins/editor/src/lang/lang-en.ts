@@ -79,6 +79,9 @@ const lang_en: LangDict = {
     "editor.sync.detail.state.quarantined": "Set aside",
     "editor.sync.detail.quarantined.title": "Captures set aside",
     "editor.sync.detail.requeueAll": "Retry all",
+    "editor.sync.detail.held": "Another person's entry, waiting for them to sign in again",
+    "editor.sync.detail.discardHeld.confirm":
+        "This entry is another person's work: it will be lost, never sent.",
     "editor.sync.detail.discard": "Discard",
     "editor.sync.detail.discard.confirm": "This capture will never be sent.",
     "editor.sync.detail.discard.yes": "Discard permanently",
@@ -87,11 +90,15 @@ const lang_en: LangDict = {
     "editor.error.networkTimeout": "Network request timed out.",
     "editor.error.editionNotPermitted": "This layer does not allow this operation.",
     "editor.error.noWriteTarget": "This layer declares no write address: nothing was sent.",
+    "editor.error.writeTargetRefused":
+        "The application does not allow this write address: nothing was sent.",
     "editor.error.operationNotSupported":
         "The server does not support this operation. Contact your administrator.",
     "editor.error.server": "Server error. Please try again.",
     "editor.error.storageUnavailable":
         "Offline storage is not ready: nothing was saved. Your entry is still in the form; try again in a moment.",
+    "editor.error.heldByAnotherSession":
+        "Another person's entry on this object is waiting for them to sign in again: nothing was saved. Try again once it has been sent, or discard it from the list of pending operations.",
     "editor.error.permissionDenied": "Permission denied.",
     "editor.error.conflict": "Version conflict detected.",
     "editor.error.minVertices": "Minimum vertex count reached.",

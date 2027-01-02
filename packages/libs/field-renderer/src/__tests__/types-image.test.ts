@@ -14,6 +14,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { FieldConfig, RenderCtx } from "../contract.js";
 import { imageComponent } from "../types/image.js";
 import { setImagePreviewResolver, setImageUploadStrategy } from "../types/field-media.js";
+import { png } from "./helpers/photo-fixtures.js";
 
 const CTX: RenderCtx = { lang: "fr" };
 const CTX_RO: RenderCtx = { lang: "fr", readOnly: true };
@@ -23,7 +24,7 @@ function field(overrides: Partial<FieldConfig> = {}): FieldConfig {
 }
 
 function imageFile(name = "a.png", type = "image/png", size = 1024): File {
-    const f = new File([new Uint8Array(1)], name, { type });
+    const f = new File([png()], name, { type });
     Object.defineProperty(f, "size", { value: size });
     return f;
 }
@@ -344,6 +345,40 @@ describe("image.formRender — chargement", () => {
         const el2 = imageComponent.formRender!("", field(), onChange, CTX);
         pickFile(el2, imageFile("enorme.png", "image/png", 26 * 1024 * 1024));
         expect(el2.querySelector<HTMLElement>(".gl-form-error")!.hidden).toBe(false);
+    });
+
+    it("🛑 un contenu qui n'est pas une image est refusé, et rien n'est envoyé", async () => {
+        const strategy = vi.fn().mockResolvedValue("gl-img:i1");
+        setImageUploadStrategy(strategy);
+        const onChange = vi.fn();
+        const el = imageComponent.formRender!("", field(), onChange, CTX);
+
+        pickFile(el, new File(["<html></html>"], "page.png", { type: "image/png" }));
+
+        const error = el.querySelector<HTMLElement>(".gl-form-error");
+        await vi.waitFor(() => expect(error?.hidden).toBe(false));
+        // By name: an earlier test's compression may land late, on this strategy.
+        const sent = strategy.mock.calls.map(([file]) => (file as File).name);
+        expect(sent).not.toContain("page.png");
+        expect(onChange).not.toHaveBeenCalled();
+        setImageUploadStrategy(null);
+    });
+
+    it.each([
+        [undefined, false],
+        [true, true],
+    ])("`keepMetadata: %s` — le commentaire du fichier part : %s", async (keepMetadata, isKept) => {
+        const strategy = vi.fn().mockResolvedValue("gl-img:i1");
+        setImageUploadStrategy(strategy);
+        const el = imageComponent.formRender!("", field({ keepMetadata }), vi.fn(), CTX);
+        const note = [...new TextEncoder().encode("prise chez moi")];
+
+        pickFile(el, new File([png([["tEXt", note]])], "a.png", { type: "image/png" }));
+
+        await vi.waitFor(() => expect(strategy).toHaveBeenCalled());
+        const sent = strategy.mock.calls[0]?.[0] as File;
+        expect((await sent.text()).includes("prise chez moi")).toBe(isKept);
+        setImageUploadStrategy(null);
     });
 
     it("avec endpoint : pousse l'URL du serveur et retire l'état d'envoi", async () => {

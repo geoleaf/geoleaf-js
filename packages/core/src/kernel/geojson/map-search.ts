@@ -41,6 +41,7 @@ import { normalizeText } from "../../utils/general/normalize-text.js";
 import { Log } from "../../utils/log/index.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
 import type { FeatureMatch, LayerSearchOptions } from "../../contracts/layer-data.contract.js";
+import { valueText } from "../../utils/general/value-text.js";
 
 /** How long a search waits for the index, in ms: past it, it answers with what the map holds. */
 const INDEX_WAIT = 2000;
@@ -233,7 +234,7 @@ export async function searchEveryMap(
 function storedFeature({ layerId, featureId }: FeatureMatch): GeoJSONFeature | undefined {
     if (featureId === null || featureId === undefined) return undefined;
     return GeoJSONShared.getLayerById(layerId)?.features?.find(
-        (f) => String(readFeaturePropId(f) ?? f.id) === featureId
+        (f) => valueText(readFeaturePropId(f) ?? f.id) === featureId
     );
 }
 

@@ -176,7 +176,9 @@ declare global {
          * set aside (`state: "quarantined"`) also says why: `quarantine` is the motive,
          * `quarantineStatus` the HTTP status of the refusal when a server caused it. Only the
          * active profile's edits, unless `allProfiles: true` — then each says whose it is
-         * (`profileId`, absent on an edit captured before core 3.18.0).
+         * (`profileId`, absent on an edit captured before core 3.18.0). `heldForOwner` marks an
+         * edit that waits for the session of the person who made it, somebody else holding the
+         * one open now.
          */
         listPendingEdits?(options?: { readonly allProfiles?: boolean }): Promise<
             Array<{
@@ -190,6 +192,7 @@ declare global {
                 quarantine?: import("./contracts/sync.contract.js").QuarantineReason;
                 quarantineStatus?: number;
                 profileId?: string;
+                heldForOwner?: true;
             }>
         >;
         /*
@@ -215,6 +218,8 @@ declare global {
         getLocalImage?: GeoLeafStorageEngine["getLocalImage"];
         /** The images whose upload is still owed. */
         getPendingImages?: GeoLeafStorageEngine["getPendingImages"];
+        /** Whether a stored image may leave under the session open now. */
+        mayUploadImage?: GeoLeafStorageEngine["mayUploadImage"];
         /** Records the outcome of an upload — `status` is an object, never a string. */
         updateImageUploadStatus?: GeoLeafStorageEngine["updateImageUploadStatus"];
         /** Records which entity a stored image belongs to. */
@@ -1468,7 +1473,10 @@ declare global {
             requeueQuarantined?: (typeof import("./kernel/storage/facade.js").Storage)["requeueQuarantined"];
             /** Same rule, for every set-aside entry — or for those of one motive only. */
             requeueAll?: (typeof import("./kernel/storage/facade.js").Storage)["requeueAll"];
-            /** Destroys one set-aside entry, confirmed by the `localId` the caller listed. */
+            /**
+             * Destroys one entry set aside, or held for another person's session, confirmed by the
+             * `localId` the caller listed.
+             */
             discardQuarantined?: (typeof import("./kernel/storage/facade.js").Storage)["discardQuarantined"];
             /** The set-aside motives a requeue can lift. */
             requeueableReasons?: (typeof import("./kernel/storage/facade.js").Storage)["requeueableReasons"];

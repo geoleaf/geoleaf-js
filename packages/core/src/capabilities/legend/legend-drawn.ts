@@ -17,6 +17,7 @@
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { STYLE_OPERATORS } from "../../kernel/shared/index.js";
 import { styleRuleFieldKey } from "../../utils/general/style-rule-field.js";
+import { valueText } from "../../utils/general/value-text.js";
 import type { StyleRule } from "./types.js";
 import type { TaxonomyCategory } from "../taxonomy/types.js";
 import { resolveMarker, type ResolvedMarker } from "../taxonomy/marker-paint.js";
@@ -69,16 +70,11 @@ function _isMet(condition: Condition, feature: DrawnFeature): boolean {
     const test = STYLE_OPERATORS[operator];
     const actual = _valueOf(condition, feature);
     if (!test) return false;
-    if (_ON_TEXT.test(operator)) return test(_text(actual), _text(expected));
+    if (_ON_TEXT.test(operator)) return test(valueText(actual), valueText(expected));
     // A list is a set of values, compared by identity, or a pair of bounds, of one type.
     const isIn = Array.isArray(expected) && expected.includes(actual);
     const like: unknown = Array.isArray(expected) ? expected[0] : expected;
     return test(isIn || typeof actual === typeof like ? actual : Number.NaN, expected);
-}
-
-/** A value as the operators on texts read it. */
-function _text(value: unknown): string {
-    return String(value ?? "");
 }
 
 /** `true` for an order asked on texts: the engine has one, the shared operators do not. */

@@ -90,6 +90,13 @@ GeoJSON feature properties are only **read** in the core pipeline (validated by
 The "styles" row above covers the only path where they are copied.
 :::
 
+### What a profile does not receive, nor reach
+
+| Vector                                                           | Protection                                                                                                                                                                  | Test file                           |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| **The host's credentials, when a profile names another address** | `withoutMovedCredentials()` in `mergeModulesBag()`: a credential of the application's `modules.<id>` block is not kept for an address the profile changes or adds elsewhere | `config/credential-address.test.ts` |
+| **The files a profile names**                                    | `isConfinedProfilePath()`: no climb, absolute path, backslash or control character, written plainly or percent-encoded                                                      | `config/profile-authority.test.ts`  |
+
 ---
 
 ## 2. Security module API

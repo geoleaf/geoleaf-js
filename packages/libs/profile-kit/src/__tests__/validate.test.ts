@@ -145,6 +145,8 @@ describe("checkAddresses", () => {
                     f: "https://tiles.example.org/t.png",
                     g: "wss://feed.example.org/live?Authorization=s3cr3t",
                     h: "https://tiles.example.org/t.png?monkey=1",
+                    i: "//tiles.example.org/t.png?apikey=s3cr3t",
+                    j: "//tiles.example.org/t.png",
                 },
             })
         );
@@ -155,6 +157,7 @@ describe("checkAddresses", () => {
             ["warning", "studio.check.http", "/d"],
             ["warning", "studio.check.key", "/e"],
             ["warning", "studio.check.key", "/g"],
+            ["warning", "studio.check.key", "/i"],
         ]);
         expect(JSON.stringify(found)).not.toContain("s3cr3t");
     });

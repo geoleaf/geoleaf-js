@@ -143,8 +143,11 @@ export function checkAddresses(files: ReadonlyMap<string, JsonObject>): Finding[
                 out.push(find("error", "studio.check.scheme", path, keys));
             else if (/^http:\/\//i.test(text)) {
                 out.push(find("warning", "studio.check.http", path, keys, maskUrl(text.trim())));
-            } else if (/^(?:https|wss):\/\//i.test(text) && carriesKey(text.trim())) {
-                out.push(find("warning", "studio.check.key", path, keys, maskUrl(text.trim())));
+            } else if (/^(?:https:|wss:)?\/\//i.test(text)) {
+                // `//host/…` takes the page's scheme: it is judged as the address it becomes.
+                const address = text.trim().replace(/^\/\//, "https://");
+                if (carriesKey(address))
+                    out.push(find("warning", "studio.check.key", path, keys, maskUrl(address)));
             }
         }
     }

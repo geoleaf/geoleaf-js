@@ -16,6 +16,7 @@
 
 import { Log } from "@geoleaf/host-runtime";
 
+import { deleteStudioDb, tellForgotten } from "./adapters/forget-draft.js";
 import { getPluginConfig } from "./config.js";
 
 type StudioApp = typeof import("./app/studio-app.js");
@@ -68,4 +69,28 @@ export async function endStudio(): Promise<void> {
     if (!loading) return;
     const app = await loading;
     await app.endStudio();
+}
+
+/**
+ * Erases what the studio keeps on the device — the step the plugin registers for the host's
+ * `GeoLeaf.Storage.forgetDevice()`.
+ *
+ * An open studio is ended FIRST: it holds the draft in memory and writes it as it leaves, which
+ * would put back what was just erased. What it was showing is lost, as asked. The other tabs are
+ * told next: a studio open there closes too, its draft unwritten.
+ *
+ * @returns Resolves once the draft and its data files are gone. Rejects when the browser refuses.
+ */
+export async function forgetStudio(): Promise<void> {
+    try {
+        await endStudio();
+    } catch (error) {
+        Log.warn("[GeoLeaf.Studio] the studio could not be ended before its draft went:", error);
+    }
+    try {
+        tellForgotten();
+    } catch (error) {
+        Log.warn("[GeoLeaf.Studio] the other tabs could not be told the draft is gone:", error);
+    }
+    await deleteStudioDb();
 }

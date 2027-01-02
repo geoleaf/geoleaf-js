@@ -22,13 +22,14 @@ import type { IRealtimeSource } from "./sources/i-realtime-source.js";
 import type { RealtimeConfig } from "./config.js";
 import { validateRealtimeConfig, resolveTargetLayerId } from "./config.js";
 import { createSource, loadSource } from "./source-factory.js";
-import { JsonDecoder } from "./decoders/json-decoder.js";
+import type { JsonDecoder } from "./decoders/json-decoder.js";
 // NB: GtfsRtDecoder is NOT imported statically — it pulls in
 // `gtfs-realtime-bindings` → `protobufjs` → `long`, whose module-init probes
 // WebAssembly (a benign, fully-caught CSP `wasm-eval` violation under a strict
 // `script-src`). A static import would run that probe at boot for every page,
 // even those with no GTFS-RT layer. It is loaded on demand in `_startEntry`.
-import { applyUpdates } from "./layer-updater.js";
+import type { applyUpdates } from "./layer-updater.js";
+import { forgetOrigins, forgetWarnings, isOnEarth, isOverBytes, warnOnce } from "./feed-limits.js";
 import { startTracking, stopTracking, getStaleCount, withAnnouncer } from "./stale-tracking.js";
 import { resolveProfileUrl } from "./url-resolver.js";
 import { log } from "./log.js";
@@ -117,8 +118,8 @@ interface ActiveEntry {
 // ── Decoder registry ──────────────────────────────────────────────────────────
 
 const _decoderRegistry = new Map<string, IDecoder>();
-_decoderRegistry.set("json", new JsonDecoder());
-// gtfs-rt is instantiated on first use — it needs the layer's mapping hints
+// "json" and "gtfs-rt" are not in here at first: their code comes with the first layer that names
+// them. One registered by the application under either name is used in their place.
 
 // ── Active layer entries ──────────────────────────────────────────────────────
 
@@ -201,7 +202,10 @@ export function stop(layerId: string): void {
     // Stale state is keyed on the TARGET layer (where features land), not the
     // config's own layer — release it under the same key startTracking used, or
     // the timestamp map for the target leaks after stop.
-    stopTracking(resolveTargetLayerId(entry.config, layerId));
+    const targetId = resolveTargetLayerId(entry.config, layerId);
+    stopTracking(targetId);
+    forgetWarnings(layerId);
+    forgetWarnings(targetId);
     _active.delete(layerId);
 }
 
@@ -301,6 +305,7 @@ function _stopUnloaded(GeoJSON: GeoJSONApi): void {
         _autoStarted.delete(id);
         _answered.delete(id);
     }
+    forgetOrigins((id) => GeoJSON.getLayerData(id) !== null);
 }
 
 /**
@@ -343,19 +348,53 @@ export function syncLayer(layerId: string): void {
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
-function _startEntry(layerId: string, config: RealtimeConfig): void {
+/** What writes the updates into a layer, once {@link _loadFeed} brought it. */
+let _apply: typeof applyUpdates | null = null;
+
+/** The JSON decoder, once {@link _loadFeed} brought it. */
+let _Json: typeof JsonDecoder | null = null;
+
+/**
+ * Brings what a feed runs on: its source, its JSON decoder, what writes into the layer. None is in the
+ * plugin's entry, which every page downloads, live layer or not.
+ *
+ * @returns A promise to await before {@link _wire}, or `null` when all is there.
+ */
+function _loadFeed(config: RealtimeConfig): Promise<unknown> | null {
+    const missing: Array<Promise<void>> = [];
     const source = loadSource(config.source);
-    if (source) {
-        _startOnceLoaded(layerId, source, config);
+    if (source) missing.push(source);
+    if (!_apply) {
+        missing.push(
+            import("./layer-updater.js").then((loaded) => {
+                _apply = loaded.applyUpdates;
+            })
+        );
+    }
+    if (!_Json && config.decoder === "json") {
+        missing.push(
+            import("./decoders/json-decoder.js").then((loaded) => {
+                _Json = loaded.JsonDecoder;
+            })
+        );
+    }
+    return missing.length > 0 ? Promise.all(missing) : null;
+}
+
+function _startEntry(layerId: string, config: RealtimeConfig): void {
+    const code = _loadFeed(config);
+    if (code) {
+        _startOnceLoaded(layerId, code, config);
         return;
     }
     // A layer that declares its key gets a JSON decoder of its own: the shared one cannot know
     // which property each layer names.
-    if (config.decoder === "json" && config.idField) {
-        _wire(layerId, config, new JsonDecoder({ idField: config.idField }));
+    const { decoder: name, idField } = config;
+    if (name === "json" && _Json && (idField || !_decoderRegistry.has(name))) {
+        _wire(layerId, config, new _Json(idField ? { idField } : {}));
         return;
     }
-    const cached = _decoderRegistry.get(config.decoder);
+    const cached = _decoderRegistry.get(name);
     if (cached) {
         _wire(layerId, config, cached);
         return;
@@ -385,7 +424,7 @@ function _startEntry(layerId: string, config: RealtimeConfig): void {
  * all. When the code does not come — the network was down —, the feed is suspended: it resumes
  * with the network, or at the next look at the layers.
  */
-function _startOnceLoaded(layerId: string, code: Promise<void>, config: RealtimeConfig): void {
+function _startOnceLoaded(layerId: string, code: Promise<unknown>, config: RealtimeConfig): void {
     _starting.add(layerId);
     code.then(
         () => {
@@ -427,6 +466,9 @@ function _isEmptySet(raw: unknown): boolean {
  *
  * An answer without a feature is an answer: the last one left the feed's window, and `replace`
  * takes it off the map. A frame the decoder made nothing of is not.
+ *
+ * An entity whose position does not exist is set aside, whatever decoder read it. When none is
+ * left the frame says nothing: `replace` would otherwise empty the layer for a faulty sensor.
  */
 function _decodeFrame(
     layerId: string,
@@ -441,7 +483,10 @@ function _decodeFrame(
         return null;
     }
     if (!Array.isArray(updates) || (updates.length === 0 && !_isEmptySet(raw))) return null;
-    return updates;
+    const placed = updates.filter(({ geometry }) => !geometry || isOnEarth(geometry));
+    if (placed.length === updates.length) return updates;
+    warnOnce(layerId, "position", "entities whose position does not exist were set aside.");
+    return placed.length > 0 ? placed : null;
 }
 
 /** Wire a resolved source + decoder into the active registry and start streaming. */
@@ -469,10 +514,11 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
     // a silent no-op whenever a mapping redirects to another layer.
     const targetLayerId = resolveTargetLayerId(config, layerId);
 
-    source.onOutage?.(() => {
+    const sayOutage = (): void => {
         entry.isOut = true;
         withAnnouncer((say) => say.sayOutage(layerId, entry.lastUpdateAt));
-    });
+    };
+    source.onOutage?.(sayOutage);
     const endOutage = (): void => {
         if (entry.isOut) withAnnouncer((say) => say.endOutage(layerId));
         entry.isOut = false;
@@ -488,6 +534,14 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
             _answered.delete(layerId);
             return;
         }
+        const maxBytes = config.maxMessageBytes ?? Infinity;
+        if (isOverBytes(rawData, maxBytes)) {
+            const text = `a message over ${maxBytes} bytes (maxMessageBytes) was set aside.`;
+            warnOnce(layerId, "size", text);
+            // What the feed says no longer reaches the map: an outage, for who looks at it.
+            if (!isFallback && !entry.isOut) sayOutage();
+            return;
+        }
         const updates = _decodeFrame(layerId, decoder, rawData);
         if (!updates) return;
         if (!isFallback) {
@@ -495,7 +549,7 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
             entry.lastUpdateAt = Date.now();
             endOutage();
         }
-        applyUpdates(layerId, updates, config, targetLayerId);
+        _apply?.(layerId, updates, config, targetLayerId);
     });
 
     if (config.staleTimeoutMs) {

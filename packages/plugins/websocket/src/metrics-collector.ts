@@ -14,6 +14,17 @@
 
 import type { WsMetrics } from "./transports/i-ws-transport.js";
 
+/** What is measured before anything happens. */
+const none = (): WsMetrics => ({
+    connectedAt: null,
+    reconnectCount: 0,
+    messagesSent: 0,
+    messagesReceived: 0,
+    lastPingMs: null,
+    activeChannels: [],
+    queueLength: 0,
+});
+
 /**
  * Counts connections and messages, and hands out immutable snapshots.
  *
@@ -21,47 +32,41 @@ import type { WsMetrics } from "./transports/i-ws-transport.js";
  * holding a snapshot sees a fixed instant rather than a value that drifts under it.
  */
 export class MetricsCollector {
-    private _connectedAt: string | null = null;
-    private _reconnectCount = 0;
-    private _messagesSent = 0;
-    private _messagesReceived = 0;
-    private _lastPingMs: number | null = null;
-    private _activeChannels: string[] = [];
-    private _queueLength = 0;
+    private _now = none();
 
     /** Record a successful connection. */
     touchConnected(): void {
-        this._connectedAt = new Date().toISOString();
+        this._now.connectedAt = new Date().toISOString();
     }
 
     /** Increment reconnect counter. */
     touchReconnect(): void {
-        this._reconnectCount++;
+        this._now.reconnectCount++;
     }
 
     /** Increment sent messages counter. */
     touchMessageSent(): void {
-        this._messagesSent++;
+        this._now.messagesSent++;
     }
 
     /** Increment received messages counter. */
     touchMessageReceived(): void {
-        this._messagesReceived++;
+        this._now.messagesReceived++;
     }
 
     /** Record the last round-trip ping latency in ms. */
     touchPingMs(ms: number): void {
-        this._lastPingMs = ms;
+        this._now.lastPingMs = ms;
     }
 
     /** Update the active channel list (snapshot of current subscriptions). */
     setActiveChannels(channels: string[]): void {
-        this._activeChannels = channels.slice();
+        this._now.activeChannels = channels.slice();
     }
 
     /** Update the current send queue length. */
     setQueueLength(length: number): void {
-        this._queueLength = length;
+        this._now.queueLength = length;
     }
 
     /**
@@ -69,25 +74,11 @@ export class MetricsCollector {
      * Always returns a valid WsMetrics object — safe to call before init().
      */
     getSnapshot(): WsMetrics {
-        return {
-            connectedAt: this._connectedAt,
-            reconnectCount: this._reconnectCount,
-            messagesSent: this._messagesSent,
-            messagesReceived: this._messagesReceived,
-            lastPingMs: this._lastPingMs,
-            activeChannels: this._activeChannels.slice(),
-            queueLength: this._queueLength,
-        };
+        return { ...this._now, activeChannels: this._now.activeChannels.slice() };
     }
 
     /** Reset all metrics to their initial values. */
     reset(): void {
-        this._connectedAt = null;
-        this._reconnectCount = 0;
-        this._messagesSent = 0;
-        this._messagesReceived = 0;
-        this._lastPingMs = null;
-        this._activeChannels = [];
-        this._queueLength = 0;
+        this._now = none();
     }
 }

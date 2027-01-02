@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/elevation-profile",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf plugin: elevation profile of a line — altitudes, climb, slopes and walking time, read in elevation tiles when the line has none",

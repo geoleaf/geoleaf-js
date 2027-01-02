@@ -17,14 +17,16 @@ function makeConfig(overrides: Partial<RealtimeConfig> = {}): RealtimeConfig {
 }
 
 beforeAll(async () => {
-    // Before the pushed sources are brought: asked for, they are refused by name.
+    // Before the sources are brought: asked for, they are refused by name.
+    expect(() => createSource(makeConfig(), "early")).toThrow(/not loaded/);
     const pushed = makeConfig({ source: "sse", url: "https://example.com/stream" });
     expect(() => createSource(pushed, "early")).toThrow(/not loaded/);
     await loadSource("sse");
+    await loadSource("polling");
 });
 
 describe("loadSource", () => {
-    it("brings nothing for a polled feed, nor twice for a pushed one", () => {
+    it("brings nothing twice", () => {
         expect(loadSource("polling")).toBeNull();
         expect(loadSource("websocket")).toBeNull();
     });

@@ -43,8 +43,8 @@
 import { Log } from "../../../utils/log/index.js";
 import { StorageContract } from "../../../kernel/shared/index.js";
 import { DrainHooksContract } from "../../../kernel/shared/drain-hooks-seam.js";
-import { SessionReaderContract } from "../../../kernel/shared/session-reader-seam.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
+import { valueText } from "../../../utils/general/value-text.js";
 import {
     belongsToActiveProfile,
     coreActiveProfileId,
@@ -57,7 +57,7 @@ import { markerOf, readServerVersion, recordConflict } from "./conflict-store.js
 import { clearRestoredStatus } from "../poi-restore/poi-restore.js";
 import { isUnsafeKey } from "../../../utils/general/object-path-guard.js";
 import { authMark, type MarkedRequestInit } from "./write-auth-mark.js";
-import { filteredUrl, judgeWriteAddress } from "./write-address.js";
+import { filteredUrl, judgeWriteAddress, redirectRule } from "./write-address.js";
 import { drainReport, logDrain, newDrainTally, notifyReplaced } from "./push-drain-tally.js";
 import type { DrainTally } from "./push-drain-tally.js";
 import type {
@@ -67,10 +67,9 @@ import type {
     VersionMarker,
     WriteAuth,
 } from "../../../contracts/sync.contract.js";
+import { leavesUnderItsOwner, sessionAbsent } from "../session-rule.js";
 import { drainNow, joinDrain } from "./drain-lock.js";
-
-/** Property carrying the client identity on the wire. Shared with the backend schema. */
-const CLIENT_ID_PROPERTY = "local_id";
+import { CLIENT_ID_PROPERTY, reconcileByClientId } from "./identity-read-back.js";
 
 /** Preference key holding the last instant the server accepted something. */
 export const LAST_SYNC_PREFERENCE = "offline.lastSyncAt";
@@ -465,63 +464,6 @@ async function markFailure(
 }
 
 /**
- * Re-reads a created entity's server identity through the CLIENT identity.
- *
- * 🛑 **A 409 SAYS "I ALREADY HAVE IT" — IT DOES NOT SAY WHICH ROW.** The drain treated
- * that as a plain success, so the entry left the queue with `FeatureRecord.serverId`
- * still `null`: the entity was then locally reputed synchronised and server-side
- * unreachable, every later update filtering on `id=eq.null`. The capture was not lost —
- * worse, it was silently orphaned, and only a full re-pull of the layer could repair it.
- *
- * ⚠️ **The re-read goes through `local_id`, the only key both sides share at that
- * point** — and it is the same key the UNIQUE constraint refused, so it names exactly
- * the row that caused the 409.
- *
- * @param record - The local record whose identity is missing.
- * @param target - The layer's write target.
- * @returns The `serverId` when found; `missing` when the server has no such row;
- *   `unavailable` when the re-read itself could not conclude.
- */
-async function reconcileByClientId(
-    record: FeatureRecord,
-    target: WriteTarget
-): Promise<{ serverId?: string; missing?: boolean; unavailable?: boolean }> {
-    const url = filteredUrl(target.endpoint, [
-        [CLIENT_ID_PROPERTY, `eq.${String(record.localId)}`],
-        ["select", "id"],
-    ]);
-    let response: Response;
-    try {
-        const init: MarkedRequestInit = {
-            headers: { Accept: "application/json" },
-            ...authMark(target),
-        };
-        response = await fetchBounded(url, init);
-    } catch (error) {
-        Log.warn(
-            `[Offline.Push] no answer to the identity read-back for ${record.localId}:`,
-            String(error)
-        );
-        return { unavailable: true };
-    }
-    if (!response.ok) {
-        Log.warn(
-            `[Offline.Push] identity read-back refused (${response.status}) for ${record.localId}.`
-        );
-        return { unavailable: true };
-    }
-    const payload = (await response.json().catch(() => null)) as
-        { id?: unknown } | Array<{ id?: unknown }> | null;
-    const row = Array.isArray(payload) ? payload[0] : payload;
-    if (row?.id != null) return { serverId: String(row.id) };
-    // A JSON array proves the server answered in representation: empty means it holds
-    // NO row for this client identity, so the 409 came from another UNIQUE constraint.
-    if (Array.isArray(payload)) return { missing: true };
-    // Anything else — a body we cannot read — proves nothing.
-    return { unavailable: true };
-}
-
-/**
  * Resolves a layer's write target.
  *
  * ⚠️ **Per LAYER, and never per plugin** (contract point 7). Two mechanisms disputed
@@ -655,30 +597,6 @@ function buildRequest(
 }
 
 /**
- * Whether a layer that declares `write.auth: "bearer"` has no session to write with.
- *
- * Asked of the session reader (`GeoLeaf.Sync.registerSessionReader`) — the one holding the
- * token tells, the core never reads it. `true` ONLY on a reader that answers `absent`:
- *
- * - no reader registered, or one that cannot say or fails — nobody can vouch that there is
- *   no session, and holding captures on a guess would strand them on a page whose host
- *   authenticates by its own means;
- * - `expired` — whether the token can still be renewed is the server's call, made on the
- *   way by whoever holds it.
- *
- * @returns `true` when the capture must stay queued.
- */
-async function sessionAbsent(): Promise<boolean> {
-    const reader = SessionReaderContract._get();
-    if (!reader) return false;
-    try {
-        return (await reader())?.state === "absent";
-    } catch {
-        return false;
-    }
-}
-
-/**
  * Settles a 409 — "I already have it" — into an outcome that knows WHICH row.
  *
  * ⚠️ **The identity is only MISSING on a create**, and only when no previous attempt
@@ -783,7 +701,7 @@ async function settleAccepted(
     return {
         ok: true,
         version: markerOf(row, target.versionProperty),
-        ...(serverId != null ? { serverId: String(serverId) } : {}),
+        ...(serverId != null ? { serverId: valueText(serverId) } : {}),
     };
 }
 
@@ -849,7 +767,7 @@ async function pushOne(
     const { url, init } = buildRequest(entry, record, target, conditional);
     let response: Response;
     try {
-        response = await fetchBounded(url, init);
+        response = await fetchBounded(url, { ...init, ...redirectRule() });
     } catch (error) {
         Log.warn(`[Offline.Push] ${entry.id} — no answer from the network:`, String(error));
         return { ok: false, failure: "networkError" };
@@ -954,16 +872,22 @@ async function pushOne(
  * @param entry - The entry the server accepted.
  * @param sent - The record the request was built from.
  * @param result - What the server answered.
- * @returns The record to store, and whether it was edited during the send.
+ * An entry that sent its author's own version (`ownFeature`) leaves the record pending too while
+ * the other person's edit is still queued: that edit is what the record holds.
+ *
+ * @param hasOthers - Whether the queue still holds another entry of this entity.
+ * @returns The record to store, and whether it holds an edit the server has not received.
  */
 async function settledRecord(
     features: FeaturesModule,
     entry: OutboxEntry,
     sent: FeatureRecord,
-    result: PushOutcome
+    result: PushOutcome,
+    hasOthers: boolean
 ): Promise<{ record: FeatureRecord; editedMeanwhile: boolean }> {
     const latest = (await features.get(entry.layerId, entry.localId)) ?? sent;
-    const editedMeanwhile = latest.updatedAt !== sent.updatedAt;
+    const editedMeanwhile =
+        latest.updatedAt !== sent.updatedAt || (entry.ownFeature !== undefined && hasOthers);
     return {
         editedMeanwhile,
         record: {
@@ -1063,7 +987,9 @@ async function prepareSend(
         );
         return { ok: false };
     }
-    return { ok: true, target, record };
+    // Somebody else edited the entity since: their values are not this entry's to send.
+    const own = entry.ownFeature === undefined ? record : { ...record, feature: entry.ownFeature };
+    return { ok: true, target, record: own };
 }
 
 /**
@@ -1316,8 +1242,6 @@ async function heldForSession(
 
 /** What a pass remembers of who may send what. */
 interface OwnerPass {
-    /** The subject the reader named — `undefined` until asked, `null` when it names nobody. */
-    subject: string | null | undefined;
     /** Entities one capture of which was held: their later captures wait behind it. */
     readonly entities: Set<string>;
     /** Whether the pass has already said it holds captures. */
@@ -1329,8 +1253,10 @@ interface OwnerPass {
  * layer declares `write.auth: "bearer"`, it carries an owner, and the session reader names a
  * different subject.
  *
- * The subject is asked ONCE per pass, and only when a capture carries an owner: a queue of
- * captures nobody stamped costs the reader nothing. A reader that names nobody holds nothing.
+ * 🛑 The subject is asked for EACH stamped capture, just before it leaves: a pass lasts as long
+ * as its requests, and somebody may sign in between two of them. Asked once, at the start, the
+ * rest of the queue left with the newcomer's token. A queue of captures nobody stamped costs the
+ * reader nothing, and a reader that names nobody holds nothing.
  *
  * 🛑 **An entity's captures stay in order.** Once one is held, every later capture of the same
  * entity in the pass is held too, whoever made it: sending the second person's update ahead
@@ -1349,9 +1275,7 @@ async function heldForItsOwner(
     if (!prepared.ok || prepared.target.auth !== "bearer") return false;
     const entity = `${entry.layerId}\u0000${entry.localId}`;
     if (pass.entities.has(entity)) return true;
-    if (entry.owner === undefined) return false;
-    if (pass.subject === undefined) pass.subject = await SessionReaderContract.subject();
-    if (pass.subject === null || pass.subject === entry.owner) return false;
+    if (await leavesUnderItsOwner(entry.owner)) return false;
     pass.entities.add(entity);
     if (!pass.said) {
         pass.said = true;
@@ -1407,7 +1331,10 @@ async function storeAccepted(
         if (trace) await features.put(trace);
         else await features.remove(entry.layerId, entry.localId);
     } else {
-        const settled = await settledRecord(features, entry, record, result);
+        const hasOthers = (await outbox.list()).some(
+            (e) => e.id !== entry.id && e.layerId === entry.layerId && e.localId === entry.localId
+        );
+        const settled = await settledRecord(features, entry, record, result, hasOthers);
         await features.put(settled.record);
         if (settled.editedMeanwhile) {
             await rebaseFollowers(outbox, entry, settled.record.version);
@@ -1562,6 +1489,14 @@ async function _drainEntry(entry: OutboxEntry, stores: DrainStores, run: DrainRu
     let result = await pushOne(entry, record, target);
 
     if (result.conflicted) {
+        // The conflict is settled by a SECOND send: the session is asked again before it.
+        const since = await heldBack(entry, prepared, run.pass, run.owners);
+        if (since !== null) {
+            await stores.outbox.updateState(entry.id, "pending", { inFlightAt: null });
+            tally.attempted -= 1;
+            tally.held[since] += 1;
+            return;
+        }
         tally.conflicts += 1;
         const settled = await settleByLastWrite(entry, record, target);
         if (settled.replaced) tally.replaced += 1;
@@ -1637,7 +1572,7 @@ async function _drainOnce(isAskedFor: boolean): Promise<PushReport> {
         now,
         tally: newDrainTally(),
         pass: { absent: false },
-        owners: { subject: undefined, entities: new Set(), said: false },
+        owners: { entities: new Set(), said: false },
     };
 
     for (const entry of pending) {

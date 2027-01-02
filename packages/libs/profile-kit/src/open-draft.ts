@@ -237,5 +237,5 @@ const MEDIA_TYPES: Readonly<Record<string, string>> = {
  */
 export function mediaTypeOf(path: string): string {
     const ext = path.slice(path.lastIndexOf(".") + 1);
-    return MEDIA_TYPES[ext] ?? "application/octet-stream";
+    return (Object.hasOwn(MEDIA_TYPES, ext) && MEDIA_TYPES[ext]) || "application/octet-stream";
 }

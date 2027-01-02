@@ -165,7 +165,7 @@ describe("@anomaly ANO-032 — modules.geocoding.debounceMs / minChars (capabili
         vi.advanceTimersByTime(299);
         expect(provider.search).not.toHaveBeenCalled();
         vi.advanceTimersByTime(1);
-        expect(provider.search).toHaveBeenCalledWith("abc", 5);
+        expect(provider.search).toHaveBeenCalledWith("abc", 5, expect.any(AbortSignal));
     });
 
     it("override minChars/debounceMs is honoured", () => {
@@ -173,7 +173,7 @@ describe("@anomaly ANO-032 — modules.geocoding.debounceMs / minChars (capabili
         const { provider, input } = mount({ minChars: 1, debounceMs: 50, resultLimit: 8 });
         type(input, "a");
         vi.advanceTimersByTime(50);
-        expect(provider.search).toHaveBeenCalledWith("a", 8);
+        expect(provider.search).toHaveBeenCalledWith("a", 8, expect.any(AbortSignal));
     });
 
     // A profile is JSON: `null` is what "no value" looks like there. These defaults were
@@ -189,7 +189,7 @@ describe("@anomaly ANO-032 — modules.geocoding.debounceMs / minChars (capabili
         vi.advanceTimersByTime(299);
         expect(provider.search).not.toHaveBeenCalled();
         vi.advanceTimersByTime(1);
-        expect(provider.search).toHaveBeenCalledWith("abc", 5);
+        expect(provider.search).toHaveBeenCalledWith("abc", 5, expect.any(AbortSignal));
     });
 });
 

@@ -10,6 +10,7 @@
  */
 
 import { validateUrl } from "./validators.js";
+import { valueText } from "../../utils/general/value-text.js";
 
 // ── Types ──
 
@@ -103,7 +104,7 @@ export function escapeHtml(str: string | null | undefined): SafeHtml {
     }
 
     if (typeof str !== "string") {
-        str = String(str);
+        str = valueText(str);
     }
 
     const div = document.createElement("div");
@@ -126,7 +127,7 @@ export function escapeAttribute(str: string | null | undefined): SafeHtml {
     }
 
     if (typeof str !== "string") {
-        str = String(str);
+        str = valueText(str);
     }
 
     return _escaped(
@@ -198,7 +199,7 @@ export function createSafeElement(tagName: string, options: SafeElementOptions =
         Object.entries(options.attributes).forEach(([key, raw]) => {
             // The value goes in as it is: `setAttribute` parses nothing, and an escaped value would
             // be read back with its entities.
-            const value = String(raw ?? "");
+            const value = valueText(raw);
             if (_isSafeAttribute(key, value)) element.setAttribute(key, value);
         });
     }

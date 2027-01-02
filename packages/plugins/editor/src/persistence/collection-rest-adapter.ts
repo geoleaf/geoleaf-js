@@ -23,6 +23,7 @@ import {
     type EditorPersistenceAdapter,
     type SavedFeature,
 } from "./adapter-interface.js";
+import { directWriteRoot } from "./direct-write-address.js";
 import { restFetch, restHeaders, parseJson, toSaved, statusError } from "./rest-wire-mapping.js";
 
 /** Configuration for {@link createCollectionRestAdapter}. */
@@ -43,9 +44,9 @@ interface CollectionRestAdapterOptions {
     fetchImpl?: typeof fetch;
 }
 
-/** Builds the collection URL: `{baseUrl}/{layerId}`. */
+/** The collection URL, `{baseUrl}/{layerId}`. Throws when the base is refused. */
 function _buildUrl(baseUrl: string, layerId: string): string {
-    const root = baseUrl.replace(/\/+$/, "");
+    const root = directWriteRoot(baseUrl);
     return `${root}/${encodeURIComponent(layerId)}`;
 }
 

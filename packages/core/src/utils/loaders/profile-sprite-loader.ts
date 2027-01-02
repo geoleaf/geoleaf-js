@@ -21,7 +21,8 @@
  *
  * Security: the profile-controlled sprite URL is SSRF-validated before fetch, and
  * inline `style="…"` attributes are stripped so an untrusted sprite cannot trip a
- * strict `style-src` CSP.
+ * strict `style-src` CSP. The ids, classes and `data-` attributes that would answer a lookup meant
+ * for the page are dropped too (see `_disarmNames`).
  *
  * Ownership: the sprite belongs to the application that injected it. `ConfigModule.destroy()`
  * calls `resetProfileSprite()` with the active profile's reset, so an application unmounted
@@ -34,6 +35,7 @@
 
 import { Log } from "../log/index.js";
 import { getGeoLeaf } from "../general/geoleaf-global.js";
+import { readBounded } from "../general/fetch-bounded.js";
 import { ownFolderAddress } from "../general/own-folder-address.js";
 import { sanitizeSvgContent, validateUrl } from "../../kernel/security/index.js";
 import { readTextWithin } from "../../kernel/geojson/response-ceiling.js";
@@ -131,8 +133,38 @@ function _getSpriteUrl(iconsCfg: IconsConfig): string | null {
  */
 function _buildSvgElement(svgText: string): Element | null {
     const svgEl = sanitizeSvgContent(svgText);
-    if (!svgEl && Log) Log.warn("[POI] Profile SVG sprite refused: not a readable SVG document.");
+    if (svgEl) _disarmNames(svgEl);
+    else if (Log) Log.warn("[POI] Profile SVG sprite refused: not a readable SVG document.");
     return svgEl;
+}
+
+/** Names GeoLeaf finds its own elements by. */
+const OWN_NAME = /^(?:gl-|geoleaf)/i;
+
+/** Another element of the same drawing, as an attribute cites it. */
+const CITED = /(?:^|url\(\s*["']?)#([^"')\s]+)/g;
+
+/**
+ * Takes out of a sprite what the page looks its own elements up by.
+ *
+ * The sprite is part of the page: an `id`, a class or a `data-` attribute written in it answers a
+ * lookup meant for a panel of the interface, or of the host page. Kept: the id of a `<symbol>`,
+ * which is what the sprite is for, and the one the drawing itself cites (a gradient, a mask) —
+ * never one of GeoLeaf's own names.
+ */
+function _disarmNames(svgEl: Element): void {
+    const elements = [svgEl, ...svgEl.querySelectorAll("*")];
+    const attributes = elements.flatMap((el) => [...el.attributes]);
+    const cited = new Set(
+        attributes.flatMap((attr) => [...attr.value.matchAll(CITED)].map((match) => match[1]))
+    );
+    for (const el of elements) {
+        for (const { name } of [...el.attributes]) {
+            if (name === "class" || name.startsWith("data-")) el.removeAttribute(name);
+        }
+        const isUsed = el.localName === "symbol" || cited.has(el.id);
+        if (!isUsed || OWN_NAME.test(el.id)) el.removeAttribute("id");
+    }
 }
 
 function _appendSvgToBody(svgEl: Element): void {
@@ -148,11 +180,8 @@ function _appendSvgToBody(svgEl: Element): void {
     (svgEl as HTMLElement).style.width = "0";
     (svgEl as HTMLElement).style.height = "0";
     (svgEl as HTMLElement).style.overflow = "hidden";
-    if (document.body.firstChild) {
-        document.body.insertBefore(svgEl, document.body.firstChild);
-    } else {
-        document.body.appendChild(svgEl);
-    }
+    // Last in the page: a symbol named like an element of the host does not answer for it.
+    document.body.appendChild(svgEl);
     const symbolCount = svgEl.querySelectorAll("symbol").length;
     Log.info("[POI] Profile SVG sprite injected into DOM (async).", symbolCount, "symbols loaded.");
 }
@@ -168,13 +197,13 @@ async function _fetchAndInjectSprite(spriteUrl: string, generation: number): Pro
         return;
     }
     try {
-        const response = await fetch(safeUrl);
-        if (!response.ok) {
+        const svgText = await readBounded(safeUrl, async (response) => {
+            // A sprite is a few kilobytes of icons: a host that never stops sending is cut.
+            if (response.ok) return readTextWithin(response, safeUrl, MAX_SPRITE_BYTES);
             Log.warn("[POI] Profile sprite load error: HTTP", response.status);
-            return;
-        }
-        // A sprite is a few kilobytes of icons: a host that never stops sending is cut.
-        const svgText = await readTextWithin(response, safeUrl, MAX_SPRITE_BYTES);
+            return null;
+        });
+        if (svgText === null) return;
         // Torn down while the sprite was on its way: it is no longer this page's to show.
         if (generation !== _generation) return;
         const svgEl = _buildSvgElement(svgText);

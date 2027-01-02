@@ -245,6 +245,31 @@ describe("the secret gate of the deliverables opens what holds text", () => {
         expect(code).toBe(0);
     });
 
+    it.each([
+        [
+            "an environment variable pasted in a notice",
+            `Lancer avec DB_PASS${"WORD"}=${PASSWORD} .`,
+        ],
+        ["a line of settings", `[base]\r\ndb_pass${"word"} = ${PASSWORD}\r\n`],
+        ["a YAML line", `service:\n  api_k${"ey"}: ${PASSWORD}\n`],
+    ])("🔴 %s, without quotes", (_what, content) => {
+        write("d/lisez.txt", content);
+        const { code, said } = gate();
+        expect(said).toContain("DNS-01 deploy-forged/d/lisez.txt");
+        expect(said).not.toContain(PASSWORD);
+        expect(code).toBe(1);
+    });
+
+    it("🔴 a symbolic link, whose target a server would serve", () => {
+        const target = path.join(deploy, "ailleurs.txt");
+        fs.writeFileSync(target, "x");
+        write("d/lisez.txt", "x");
+        fs.symlinkSync(target, path.join(deploy, "deploy-forged", "d", "lien.txt"));
+        const { code, said } = gate();
+        expect(said).toContain("DNS-07 deploy-forged/d/lien.txt");
+        expect(code).toBe(1);
+    });
+
     it("names the files it does not read", () => {
         write("d/vue.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0]));
         write("d/fond.pmtiles", Buffer.from("PMTiles\x03"));

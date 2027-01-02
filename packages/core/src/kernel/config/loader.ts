@@ -8,6 +8,8 @@
 import { Log } from "../../utils/log/index.js";
 import { Security } from "../security/index.js";
 import { NetworkError } from "../../utils/errors/errors.js";
+import { readBounded, readProfileJson } from "../../utils/general/fetch-bounded.js";
+import { ResponseTooLargeError } from "../geojson/response-ceiling.js";
 import { errorMessage } from "../../utils/errors/error-message.js";
 import type { LoadUrlOptions } from "./geoleaf-config/config-types.js";
 
@@ -63,8 +65,10 @@ function _doFetch(
     strictContentType: boolean,
     ctx: string
 ): Promise<Record<string, unknown>> {
-    return fetch(url, { method: "GET", headers: { Accept: "application/json", ...hdrs } })
-        .then((response) => {
+    const init = { method: "GET", headers: { Accept: "application/json", ...hdrs } };
+    return readBounded(
+        url,
+        async (response) => {
             if (!response.ok) {
                 // The status is the one thing a host can branch on — « access denied » and
                 // « server down » read the same in a message. `httpStatusOf` reads it back.
@@ -78,7 +82,8 @@ function _doFetch(
                 ctx
             );
             if (ctErr) throw ctErr;
-            return response.json().catch((parseErr: unknown) => {
+            return readProfileJson(response, url).catch((parseErr: unknown) => {
+                if (parseErr instanceof ResponseTooLargeError) throw parseErr;
                 throw new Error(
                     "[GeoLeaf.Config.Loader] JSON parsing error for " +
                         url +
@@ -86,12 +91,13 @@ function _doFetch(
                         errorMessage(parseErr)
                 );
             });
-        })
-        .then((json: unknown) => {
-            if (typeof json !== "object" || json === null)
-                throw new Error("The configuration JSON is not a valid object.");
-            return json as Record<string, unknown>;
-        });
+        },
+        init
+    ).then((json: unknown) => {
+        if (typeof json !== "object" || json === null)
+            throw new Error("The configuration JSON is not a valid object.");
+        return json as Record<string, unknown>;
+    });
 }
 
 /**

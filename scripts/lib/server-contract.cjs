@@ -73,6 +73,46 @@ function sharedType(extension) {
 const nginxType = (extension) => `${sharedType(extension)} ${extension};`;
 const apacheType = (extension) => `AddType ${sharedType(extension)} .${extension}`;
 
+/** The files of a profile no server types: left to guess, a browser would read markup in them. */
+const PROFILE_TYPES = SHARED_CONTRACT.profileTypes;
+
+/** The character set every text leaves with, and the types and extensions it is declared for. */
+const CHARSET = SHARED_CONTRACT.charset;
+
+/** A file name as a pattern of both servers writes it. */
+const escaped = (name) => name.replace(/\./g, "\\.");
+
+/**
+ * What a folder carries for whoever SERVES it, and a visitor never asks for: every path through a
+ * name that begins with a dot — `.git` left by a clone, `.env`, `.htaccess` — save `.well-known`,
+ * and the two files of this contract that are no dotfile, precompressed twins included.
+ */
+const REFUSED_PATTERNS = {
+    hidden: SHARED_CONTRACT.refused.hidden,
+    keepers: `/(SERVEUR\\.md|${escaped(SHARED_CONTRACT.refused.recipe)})(\\.(gz|br))?$`,
+};
+
+/** Paths a recipe must refuse, and paths of the same look it must not (SC-11). */
+const REFUSED_PATHS = [
+    ".git/HEAD",
+    ".git/config",
+    ".env",
+    ".htaccess",
+    "profiles/demo/.git/config",
+    "dist/.cache/x.js",
+    ".well-known/.git/config",
+    "SERVEUR.md",
+    "nginx.conf.example",
+    "nginx.conf.example.gz",
+];
+const SERVED_PATHS = [
+    "index.html",
+    "init.js",
+    ".well-known/security.txt",
+    "profiles/demo/README.md",
+    "vendor/maplibre-gl/maplibre-gl.mjs",
+];
+
 const CSP_HEADER = "Content-Security-Policy";
 
 /**
@@ -345,6 +385,64 @@ function sentHeaderValues(body, name) {
         const m = directive.exec(line);
         return m ? [m[1]] : [];
     });
+}
+
+/**
+ * Does a recipe refuse a path (SC-11)? Read as its server reads it: nginx takes the FIRST pattern
+ * that matches, so a refusal under a block that matches too is never reached; an Apache
+ * `RedirectMatch` with an error status answers wherever it is written.
+ *
+ * @param {string} body Raw content of an `nginx.conf.example` or a `.htaccess`.
+ * @param {"nginx" | "apache"} server Whose precedence rule applies.
+ * @param {string} file Path relative to the served folder.
+ * @returns {boolean}
+ */
+function refusesPath(body, server, file) {
+    const active = body.split("\n").filter((line) => !/^\s*#/.test(line));
+    if (server === "apache") {
+        return active.some((line) => {
+            const m = /^\s*RedirectMatch\s+40[34]\s+"(\(\?i\))?([^"]+)"\s*$/.exec(line);
+            return m !== null && new RegExp(m[2], m[1] ? "i" : "").test(`/${file}`);
+        });
+    }
+    for (let i = 0; i < active.length; i += 1) {
+        const m = /^\s*location\s+(~\*?)\s+(\S+)\s*\{\s*$/.exec(active[i]);
+        if (!m || !new RegExp(m[2], m[1] === "~*" ? "i" : "").test(`/${file}`)) continue;
+        return /^\s*(?:return\s+40[34]|deny\s+all)\s*;/.test(active[i + 1] ?? "");
+    }
+    return false;
+}
+
+/**
+ * The texts a recipe lets leave WITHOUT a character set (SC-12): the media types an nginx recipe
+ * leaves out of `charset_types`, the extensions an Apache one leaves out of `AddCharset` — and, for
+ * Apache, the precompressed twins, whose `ForceType` replaces the whole type, its set included.
+ *
+ * @param {string} body Raw content of an `nginx.conf.example` or a `.htaccess`.
+ * @param {"nginx" | "apache"} server Which recipe it is.
+ * @returns {string[]} What lacks it — empty when every text says its set.
+ */
+function textsWithoutCharset(body, server) {
+    const active = body.split("\n").filter((line) => !/^\s*#/.test(line));
+    const has = (pattern) => active.some((line) => pattern.test(line));
+    const words = (pattern) =>
+        new Set(active.flatMap((l) => pattern.exec(l)?.[1].split(/\s+/) ?? []));
+    if (server === "nginx") {
+        if (!has(new RegExp(`^\\s*charset\\s+${CHARSET.name}\\s*;`))) return ["charset"];
+        const listed = words(/^\s*charset_types\s+([^;]+);/);
+        return CHARSET.types.filter((type) => !listed.has(type));
+    }
+    const listed = words(new RegExp(`^\\s*AddCharset\\s+${CHARSET.name}\\s+(.+?)\\s*$`));
+    const forced = active
+        .filter((line) => /^\s*ForceType\s/.test(line) && !line.includes(`charset=${CHARSET.name}`))
+        .map((line) => line.trim());
+    return [
+        ...(has(new RegExp(`^\\s*AddDefaultCharset\\s+${CHARSET.name}\\s*$`))
+            ? []
+            : ["AddDefaultCharset"]),
+        ...CHARSET.extensions.filter((e) => !listed.has(`.${e}`)).map((e) => `.${e}`),
+        ...forced,
+    ];
 }
 
 /** What `X-Frame-Options` says, in the words of `frame-ancestors`. */
@@ -801,6 +899,18 @@ ${SHARED_CONTRACT.securityHeaders
 \`server\` qui déclare son propre \`add_header\` perd **tous** ceux du bloc parent. Un oubli sur un
 seul bloc est donc un trou complet, et parfaitement silencieux.
 
+### Ce que le serveur ne rend pas, et le jeu de caractères
+
+Les deux recettes répondent **404** à tout chemin qui passe par un nom commençant par un point
+(\`.git\`, \`.env\`, \`.htaccess\`), sauf \`.well-known\`, et aux deux fichiers écrits pour vous,
+\`SERVEUR.md\` et \`nginx.conf.example\`. 🛑 Un dossier déposé par \`git clone\` porte un \`.git\` :
+sans ce refus, l'historique entier du dépôt se télécharge, et parfois le jeton inscrit dans son
+adresse. À vérifier, surtout si vous écrivez votre recette :
+\`curl -sI https://VOTRE-HOTE/.git/HEAD\` → 404 ou 403.
+
+Elles annoncent aussi le **jeu de caractères** de chaque texte (\`charset=${CHARSET.name}\`) : sans lui, un
+navigateur peut en deviner un autre, et lire dans un fichier ce qui n'y est pas.
+
 ### La politique de contenu, en en-tête
 
 La page porte sa politique de contenu en \`<meta>\`. Les recettes l'envoient **aussi** en en-tête,
@@ -1007,6 +1117,8 @@ types {
     # Les données des couches. nginx ne connaît pas l'extension : sans cette ligne un
     # \`.geojson\` part en \`application/octet-stream\`.
     ${nginxType("geojson")}
+    # Les autres fichiers d'un profil que nginx ne connaît pas : un type qui n'est pas un document.
+${PROFILE_TYPES.map((t) => `    ${t.type} ${t.extensions.join(" ")};`).join("\n")}
 }
 
 # Sert les jumeaux \`.gz\` déjà présents à côté de chaque artefact texte. Sans cette
@@ -1049,6 +1161,23 @@ ${nginxSecurity("    ")}
     # sous-domaines) puis \`; preload\` (quasi irréversible). Sans effet, et sans risque, en HTTP.
     add_header Strict-Transport-Security "max-age=31536000" always;
 
+    # Chaque texte annonce son jeu de caractères : sans lui, un navigateur peut en deviner un
+    # autre, et lire dans le fichier ce qui n'y est pas.
+    charset ${CHARSET.name};
+    charset_types ${CHARSET.types.join(" ")};
+
+    # 🛑 JAMAIS SERVIS, et ces deux blocs restent LES PREMIERS : nginx retient la PREMIÈRE
+    # location à expression régulière qui matche, et \`/profiles/…/.git/\` matche aussi un bloc
+    # ci-dessous. D'abord tout nom commençant par un point, où qu'il soit — un dossier déposé
+    # par \`git clone\` porte un \`.git\`, donc tout l'historique, parfois un jeton d'accès — sauf
+    # \`.well-known\` (certificats). Puis les deux fichiers écrits pour vous, pas pour un visiteur.
+    location ~ ${REFUSED_PATTERNS.hidden} {
+        return 404;
+    }
+    location ~* ${REFUSED_PATTERNS.keepers} {
+        return 404;
+    }
+
     # ⚠️ NE PAS remplacer par \`try_files $uri /index.html\`. Ce n'est pas une application
     # à routes côté client, et un repli global fait RÉUSSIR le pré-cache du service
     # worker sur du HTML — le mode hors-ligne est alors silencieusement corrompu.
@@ -1058,9 +1187,9 @@ ${nginxSecurity("    ")}
 
     # Point d'entrée, bootstrap, manifeste et service worker : toujours revalidés — ils
     # référencent tout le reste, par nom ou par jeton de contenu.
-    # 🛑 CE BLOC DOIT RESTER LE PREMIER. nginx retient la PREMIÈRE location à expression
-    # régulière qui matche : écrit sous le bloc des extensions, \`init.js\` et \`sw-core.js\`
-    # — deux \`.js\` — partaient en \`immutable\` pour un an, et ce bloc n'était jamais atteint.
+    # 🛑 CE BLOC DOIT RESTER LE PREMIER après les deux refus ci-dessus. nginx retient la
+    # PREMIÈRE location à expression régulière qui matche : écrit sous le bloc des extensions,
+    # \`init.js\` et \`sw-core.js\` — deux \`.js\` — partaient en \`immutable\` pour un an, et ce bloc n'était jamais atteint.
     location ~* /(index\\.html|init\\.js|manifest\\.json|sw-core\\.js)$ {
         add_header Cache-Control "no-cache" always;
 ${nginxSecurity("        ")}
@@ -1149,6 +1278,19 @@ ${apacheType("mjs")}
 # SANS \`Content-Type\`, alors que son jumeau \`.gz\` partait typé — deux réponses pour un
 # même fichier, selon ce que le client accepte.
 ${apacheType("geojson")}
+# Les autres fichiers d'un profil qu'Apache ne connaît pas : un type qui n'est pas un document.
+${PROFILE_TYPES.map((t) => `AddType ${t.type} ${t.extensions.map((e) => `.${e}`).join(" ")}`).join("\n")}
+
+# Chaque texte annonce son jeu de caractères : sans lui, un navigateur peut en deviner un
+# autre, et lire dans le fichier ce qui n'y est pas.
+AddDefaultCharset ${CHARSET.name}
+AddCharset ${CHARSET.name} ${CHARSET.extensions.map((e) => `.${e}`).join(" ")}
+
+# 🛑 JAMAIS SERVIS : tout nom commençant par un point, où qu'il soit — un dossier déposé par
+# \`git clone\` porte un \`.git\`, donc tout l'historique, parfois un jeton d'accès — sauf
+# \`.well-known\` (certificats) ; puis les deux fichiers écrits pour vous, pas pour un visiteur.
+RedirectMatch 404 "${REFUSED_PATTERNS.hidden}"
+RedirectMatch 404 "(?i)${REFUSED_PATTERNS.keepers}"
 
 # ⚠️ MultiViews doit rester désactivé. Avec lui, la présence de \`fichier.js.gz\` à côté
 # de \`fichier.js\` peut faire servir l'archive sans son \`Content-Encoding\` —
@@ -1194,19 +1336,19 @@ DirectoryIndex index.html
 # l'emporte sur celle de l'original. Mesuré : avec \`AddType\`, tout jumeau partait sous le
 # type de l'archive.
 <FilesMatch "\\.m?js\\.gz$">
-    ForceType text/javascript
+    ForceType "text/javascript; charset=${CHARSET.name}"
 </FilesMatch>
 <FilesMatch "\\.css\\.gz$">
-    ForceType text/css
+    ForceType "text/css; charset=${CHARSET.name}"
 </FilesMatch>
 <FilesMatch "\\.(json|geojson)\\.gz$">
-    ForceType application/json
+    ForceType "application/json; charset=${CHARSET.name}"
 </FilesMatch>
 <FilesMatch "\\.svg\\.gz$">
-    ForceType image/svg+xml
+    ForceType "image/svg+xml; charset=${CHARSET.name}"
 </FilesMatch>
 <FilesMatch "\\.html\\.gz$">
-    ForceType text/html
+    ForceType "text/html; charset=${CHARSET.name}"
 </FilesMatch>
 
 # En-têtes de sécurité. Aucun n'empêche le boot ; seul le serveur peut les poser.
@@ -1301,6 +1443,11 @@ module.exports = {
     frameContradictions,
     nginxLocationsMissingHeaders,
     redirectsToHttps,
+    REFUSED_PATHS,
+    SERVED_PATHS,
+    refusesPath,
+    CHARSET,
+    textsWithoutCharset,
     pagePolicy,
     policyDirectives,
     FRAME_POLICY,

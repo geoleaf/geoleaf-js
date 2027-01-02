@@ -17,6 +17,8 @@ const langConnectorDe: LangDict = {
     "connector.error.noEndpoint": "Ungültige Konfiguration: Endpunkt fehlt.",
     "connector.error.invalidCredentials": "Benutzername oder Passwort falsch.",
     "connector.error.networkUnavailable": "Server nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+    "connector.error.redirected":
+        "Der Server leitet an eine andere Adresse weiter: Dorthin wurde nichts gesendet. Wenden Sie sich an den Administrator.",
     "connector.error.invalidResponse":
         "Der Server hat ohne Sitzungstoken geantwortet. Wenden Sie sich an den Administrator.",
     "connector.session.hostManaged": "Die Sitzung wird von der Anwendung verwaltet.",

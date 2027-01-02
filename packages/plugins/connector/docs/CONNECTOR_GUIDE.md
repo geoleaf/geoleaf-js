@@ -338,8 +338,10 @@ réécrit pas la session. Un onglet gelé par le navigateur garde sa copie jusqu
 sans pouvoir le renouveler.
 
 `logout()` efface le jeton et rien d'autre. Pour rendre un appareil, l'hôte appelle
-`GeoLeaf.Storage.forgetDevice()` du cœur (3.32.0), qui joue aussi la part de ce plugin — un
-`logout()`.
+`GeoLeaf.Storage.forgetDevice()` du cœur (3.32.0), qui joue aussi la part de ce plugin : un
+`logout()`, puis l'effacement de **toutes** les sessions gardées sur l'appareil, quelle que soit leur
+API, même depuis une page qui n'a pas appelé `configure()`. Un effacement refusé par le navigateur
+est nommé dans `failed` du rapport.
 
 ```js
 await GeoLeaf.Connector.logout();

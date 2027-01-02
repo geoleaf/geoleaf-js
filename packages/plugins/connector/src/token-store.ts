@@ -291,6 +291,11 @@ function holdInMemory(
     _cache.set(baseUrl, { ...access, ...subjectMember(_cache.get(baseUrl)?.subject) });
 }
 
+/** Forgets every session from memory: the device is being forgotten. */
+function forgetAllMemory(): void {
+    [..._cache.keys(), ..._pairRefresh.keys()].forEach((baseUrl) => forgetMemory(baseUrl));
+}
+
 /** Forgets a session from memory only — another tab erased it from the database, or replaced it. */
 function forgetMemory(baseUrl: string): void {
     _cache.delete(baseUrl);
@@ -679,6 +684,7 @@ export const TokenStore = {
     savePair,
     holdInMemory,
     forgetMemory,
+    forgetAllMemory,
 
     /**
      * Installs the PAGE's renewal — the one the singleton's 401 path and its relaunch use.

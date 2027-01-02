@@ -50,7 +50,7 @@ const MEDIA_TYPES: Readonly<Record<string, string>> = {
     ".css": "text/css; charset=utf-8",
     ".html": "text/html; charset=utf-8",
     ".json": "application/json; charset=utf-8",
-    ".geojson": "application/geo+json",
+    ".geojson": "application/geo+json; charset=utf-8",
     ".csv": "text/csv; charset=utf-8",
     ".fgb": "application/octet-stream",
     ".pmtiles": "application/octet-stream",
@@ -58,7 +58,7 @@ const MEDIA_TYPES: Readonly<Record<string, string>> = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
-    ".svg": "image/svg+xml",
+    ".svg": "image/svg+xml; charset=utf-8",
 };
 
 /**

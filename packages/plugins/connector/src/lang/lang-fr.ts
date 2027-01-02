@@ -16,6 +16,8 @@ const langConnectorFr = {
     "connector.error.noEndpoint": "Configuration invalide : endpoint manquant.",
     "connector.error.invalidCredentials": "Identifiant ou mot de passe incorrect.",
     "connector.error.networkUnavailable": "Serveur inaccessible. Vérifiez votre connexion.",
+    "connector.error.redirected":
+        "Le serveur renvoie vers une autre adresse : rien n'y a été envoyé. Contactez l'administrateur.",
     "connector.error.invalidResponse":
         "Le serveur a répondu sans jeton de session. Contactez l'administrateur.",
     "connector.session.hostManaged": "La session est gérée par l'application.",

@@ -18,9 +18,10 @@ import {
     BASE_QUALITY,
     PRECOMPRESSION_FACTOR,
 } from "../types/image-compress.js";
+import { png } from "./helpers/photo-fixtures.js";
 
 function imageFile(size: number, type = "image/png", name = "a.png"): File {
-    const f = new File([new Uint8Array(1)], name, { type });
+    const f = new File([png()], name, { type });
     Object.defineProperty(f, "size", { value: size });
     return f;
 }

@@ -6,6 +6,15 @@
  */
 
 /**
+ * GeoLeaf Core — the comparison operators of conditional style rules.
+ */
+import { asPrimitive } from "../../utils/general/value-text.js";
+
+// What a feature holds is compared through `asPrimitive`: an object of the source runs nothing.
+const num = (v: unknown): number => Number(asPrimitive(v));
+const low = (v: unknown): string => String(asPrimitive(v)).toLowerCase();
+
+/**
  * Comparison operators available to conditional style rules (`styleRules[].when.operator`).
  *
  * **Single declaration**. This table used to exist twice — once as
@@ -26,28 +35,28 @@
  * the repository and its tests, never in a deliverable. THIS table, by contrast, is alive
  * in the bundle — the style schema's operator enum is checked against it.
  *
- * This module deliberately imports nothing: it is depended on by both sides, so any import
- * here could reintroduce a cycle.
+ * This module imports one leaf, which imports nothing: it is depended on by both sides, so any
+ * other import here could reintroduce a cycle.
  */
 export const STYLE_OPERATORS: Record<string, (a: unknown, b: unknown) => boolean> = {
-    ">": (a, b) => Number(a) > Number(b),
-    ">=": (a, b) => Number(a) >= Number(b),
-    "<": (a, b) => Number(a) < Number(b),
-    "<=": (a, b) => Number(a) <= Number(b),
-    "==": (a, b) => a == b,
+    ">": (a, b) => num(a) > num(b),
+    ">=": (a, b) => num(a) >= num(b),
+    "<": (a, b) => num(a) < num(b),
+    "<=": (a, b) => num(a) <= num(b),
+    "==": (a, b) => asPrimitive(a) == asPrimitive(b),
     "===": (a, b) => a === b,
-    eq: (a, b) => a == b,
-    "!=": (a, b) => a != b,
+    eq: (a, b) => asPrimitive(a) == asPrimitive(b),
+    "!=": (a, b) => asPrimitive(a) != asPrimitive(b),
     "!==": (a, b) => a !== b,
-    neq: (a, b) => a != b,
-    contains: (a, b) => String(a).toLowerCase().includes(String(b).toLowerCase()),
-    startsWith: (a, b) => String(a).toLowerCase().startsWith(String(b).toLowerCase()),
-    endsWith: (a, b) => String(a).toLowerCase().endsWith(String(b).toLowerCase()),
+    neq: (a, b) => asPrimitive(a) != asPrimitive(b),
+    contains: (a, b) => low(a).includes(low(b)),
+    startsWith: (a, b) => low(a).startsWith(low(b)),
+    endsWith: (a, b) => low(a).endsWith(low(b)),
     in: (a, b) => Array.isArray(b) && b.includes(a),
     notIn: (a, b) => Array.isArray(b) && !b.includes(a),
     between: (a, b) => {
         if (!Array.isArray(b) || b.length !== 2) return false;
-        const num = Number(a);
-        return num >= Number(b[0]) && num <= Number(b[1]);
+        const n = num(a);
+        return n >= num(b[0]) && n <= num(b[1]);
     },
 };

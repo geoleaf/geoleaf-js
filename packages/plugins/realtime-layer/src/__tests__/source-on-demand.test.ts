@@ -42,8 +42,7 @@ it("opens the feed when its source is there, and says it active only then", asyn
     load.mockReturnValueOnce(Promise.resolve()).mockReturnValue(null);
     start("live");
     expect(getStatus("live").active).toBe(false);
-    await settle();
-    expect(getStatus("live").active).toBe(true);
+    await vi.waitFor(() => expect(getStatus("live").active).toBe(true));
     expect(opened).toHaveBeenCalledTimes(1);
 });
 

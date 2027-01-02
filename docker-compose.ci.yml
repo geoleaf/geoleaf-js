@@ -48,7 +48,7 @@ services:
     postgis:
         # Épinglée : ce banc sert de PREUVE DE CONTRAT, et une preuve dont le serveur
         # change sans que rien ne le dise ne prouve pas ce qu'elle dit prouver.
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
         environment:
             POSTGRES_USER: geoleaf_owner
             POSTGRES_PASSWORD: ${GEOLEAF_PG_PASSWORD:?GEOLEAF_PG_PASSWORD absent}
@@ -78,7 +78,7 @@ services:
             retries: 40
 
     postgrest:
-        image: postgrest/postgrest:v12.2.3
+        image: postgrest/postgrest:v12.2.3@sha256:729bf65c733b73f5b52777f0e4b853f22ed73aa67a22d38269d289779b0a8401
         environment:
             PGRST_DB_URI: postgres://geoleaf_auth:${GEOLEAF_PG_PASSWORD:?}@postgis:5432/geoleaf
             PGRST_DB_SCHEMAS: api
@@ -113,7 +113,7 @@ services:
     # reste une seule commande, identique sur le poste et sur le runner. Un jour de validité
     # suffit — il ne survit pas au `down`.
     certgen:
-        image: alpine/openssl:3.3.2
+        image: alpine/openssl:3.3.2@sha256:5008e829163320a6e8166883c03e68189e8925ade68cde36584dc2a41cfa5248
         volumes:
             - certs:/certs
         command: >-
@@ -123,7 +123,7 @@ services:
             -keyout /certs/bench.key -out /certs/bench.crt
 
     gateway:
-        image: nginx:1.27-alpine
+        image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
         volumes:
             # 🛑 `docker/ci/`, PAS `docker/`. The dev compose mounts the WHOLE `docker/`
             # directory into `conf.d` (deliberately — a directory mount lets `nginx -s
@@ -135,7 +135,9 @@ services:
             - ./docker/ci/nginx.conf:/etc/nginx/conf.d/default.conf:ro
             - certs:/etc/nginx/certs:ro
         ports:
-            - "${GEOLEAF_BENCH_PORT:-8099}:443"
+            # Loopback only: the bench accepts writes, and a published port without an address
+            # is reachable from the whole network the machine sits on.
+            - "127.0.0.1:${GEOLEAF_BENCH_PORT:-8099}:443"
         depends_on:
             certgen:
                 condition: service_completed_successfully

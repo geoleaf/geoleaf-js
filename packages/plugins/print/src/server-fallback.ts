@@ -102,6 +102,30 @@ export function buildServerPayload(
 // Fallback request
 // ---------------------------------------------------------------------------
 
+/** An origin nobody can list: accepted, it says that no list is set. */
+const NEVER_LISTED = "https://never-listed.invalid/";
+
+/** Origins already reported as sent to without a list — once each. */
+const _saidOrigins = new Set<string>();
+
+/** Whether the host lets the page send to `address`; a core that cannot say lets everything. */
+function _isAllowed(address: string): boolean {
+    return getGeoLeaf()?.Sync?.isWriteOriginAllowed?.(address) !== false;
+}
+
+/** Says, once per origin, that the map leaves the page's origin while no list is set. */
+function _sayCrossing(endpoint: string): void {
+    const { origin } = new URL(endpoint, document.baseURI);
+    if (origin === new URL(document.baseURI).origin || _saidOrigins.has(origin)) return;
+    if (!_isAllowed(NEVER_LISTED)) return;
+    _saidOrigins.add(origin);
+    console.warn(
+        `[GeoLeaf.Print] the map, its data included, is sent to another origin than the page's: ${origin}. ` +
+            "No list of origins is set (GeoLeaf.Sync.setWriteOrigins): every origin a profile " +
+            "names is accepted."
+    );
+}
+
 /** The declared endpoint, or `null` — said in the console — when nothing may be sent to it. */
 function _acceptedEndpoint(config: PrintConfig): string | null {
     const endpoint = config.serverEndpoint;
@@ -112,13 +136,14 @@ function _acceptedEndpoint(config: PrintConfig): string | null {
         return null;
     }
 
-    if (getGeoLeaf()?.Sync?.isWriteOriginAllowed?.(endpoint) === false) {
+    if (!_isAllowed(endpoint)) {
         console.warn(
             "[GeoLeaf.Print] serverEndpoint is outside the origins this page may send to " +
                 "(GeoLeaf.Sync.setWriteOrigins): nothing was sent."
         );
         return null;
     }
+    _sayCrossing(endpoint);
     return endpoint;
 }
 
@@ -127,11 +152,15 @@ function _acceptedEndpoint(config: PrintConfig): string | null {
  *
  * Handles two response types:
  *  - Binary (`application/pdf`, `image/*`) → returned directly as a Blob.
- *  - JSON `{ "url": "https://…" }` → fetches the URL and returns its Blob.
+ *  - JSON `{ "url": "https://…" }` → fetches the URL and returns its Blob. That second request
+ *    carries neither the payload nor `serverHeaders`.
  *
- * The payload carries the whole map style, its source addresses included. An endpoint outside the
- * origins the host lists (`GeoLeaf.Sync.setWriteOrigins`) is therefore refused, and nothing is
- * sent; without a list, or under a core older than 3.33.0, every `http(s)` endpoint is accepted.
+ * The payload carries the whole map style: the addresses of its sources, and every feature of its
+ * GeoJSON sources with its attributes. An endpoint outside the origins the host lists
+ * (`GeoLeaf.Sync.setWriteOrigins`) is therefore refused, and nothing is sent; without a list, or
+ * under a core older than 3.33.0, every `http(s)` endpoint is accepted, and the first use of one on
+ * another origin than the page's is said once in the console. A redirection is not followed: it
+ * would hand the payload, or the headers, to an address nobody judged.
  *
  * Returns `null` on any failure (invalid or refused endpoint, network error, bad response).
  * Always logs a clear warning before returning null.
@@ -155,9 +184,13 @@ export async function tryServerFallback(
                 ...(config.serverHeaders ?? {}),
             },
             body: JSON.stringify(payload),
+            redirect: "error",
         });
     } catch (err) {
-        console.warn("[GeoLeaf.Print] Server fallback request failed (network error):", err);
+        console.warn(
+            "[GeoLeaf.Print] Server fallback request failed (network error, or a redirection, which is not followed):",
+            err
+        );
         return null;
     }
 

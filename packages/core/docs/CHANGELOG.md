@@ -13,6 +13,79 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+### Security
+
+- ⚠️ **A credential of the application no longer follows an address a profile changes.** In a `modules` block, the headers, token or
+  key the host wrote beside an address are dropped when the profile names another one; the console names the keys. Write both
+  together in your code, or set the credential in the `beforeBoot` hook. Only the address of a service counts, not one that is shown
+  (`logoUrl`, `helpUrl`).
+- ⚠️ **Each profile is merged over what the application wrote in `modules`**, no longer over the profile loaded before: loading a second
+  profile in the same page leaves no `modules` key of the first. What `GeoLeaf.Config.set` writes stays the application's.
+- ⚠️ **The list of write origins covers two more senders**: the direct write of `editor` and the `http` transport of
+  `position-share`. Add their origins to `GeoLeaf.Sync.setWriteOrigins` if you call it.
+- ⚠️ **A redirection is not followed when something is written or a session is opened** (`connector`, `editor`, `print`, `position-share`),
+  towards the same origin included. Declare the final address: a missing trailing slash is enough. A queued capture and a photo refuse
+  one too **once `GeoLeaf.Sync.setWriteOrigins` has been given a list**; without a list they follow it as before.
+- ⚠️ **A photo leaves without its metadata** (`editor`): position, date and device are removed on the device. `"keepMetadata": true`, in the
+  options of an `image` or `gallery` field, keeps them. Content credentials (C2PA) go too. The type is read in the file: JPEG, PNG,
+  WebP or GIF, nothing else.
+- ⚠️ **A photo leaves as its capture does**: on a layer that declares `write.auth: "bearer"`, under the session that took it. An edit of an
+  object for which another person's capture is held is refused: `applyEdit` answers `heldByAnotherSession`, and the editor says so. That
+  capture leaves when its author signs in again, or is discarded, on confirmation, from the offline window or the editor's list:
+  `listPendingEdits()` marks it `heldForOwner`, and `discardQuarantined()` takes it. A capture set aside blocks nobody.
+- ⚠️ **After a `409`, a row that bears another `local_id` is refused**, and so are several rows: the capture stays in the queue. Return that
+  column (`select=id,local_id`); a single row without it is still taken, with a warning in the console.
+- ⚠️ **`GeoLeaf.Storage.forgetDevice()` also refuses for a photo never sent** that an entity, a capture or a draft still holds (`unsentImages`). It now erases every session `connector` kept,
+  the measures of every profile and the draft of `studio`, and `failed` names what the browser refused to erase. A studio open in
+  another tab closes without saving.
+- ⚠️ **A live connection that carries a credential must be encrypted** (`websocket`): `wss://` (or `https://` for Socket.IO), except towards the machine
+  itself. A wildcard in a channel written by a profile is refused; `allowProfileWildcards: true` in `Ws.init()` accepts it.
+- ⚠️ **The measures are kept under `geoleaf.measure…` only** (`measure`). Another `storageKey` is put behind that prefix; the measures kept under the
+  former key are still read. Code that reads the storage itself has to follow.
+- ⚠️ **A symbol of a profile's sprite can no longer be named `gl-…` or `geoleaf…`**, and the sprite loses its classes and `data-` attributes.
+  Rename the symbol, and the `symbolId` that names it.
+- **The file paths of a profile are judged decoded**: an encoded `..`, a backslash or a control character is refused like a plain one.
+- **What the server withdraws leaves the cache.** A file answered with 403, 404 or 410 is dropped by the service worker; a 401 drops nothing.
+- ⚠️ **The nginx and Apache recipes of a deployment changed**: names beginning with a dot answer 404, and every text says its character set.
+  Copy them again on a server already in place.
+- **An SVG that a browser could read otherwise is refused** by `studio` and `@geoleaf/mcp`: save it in UTF-8.
+- ⚠️ **`@geoleaf/mcp` accepts in an SVG what a drawing is made of, and nothing else**: an unknown element or attribute, a `foreignObject` or
+  an address outside the file refuses the profile. Files of Illustrator with their document type, refused before, are accepted.
+- **`@geoleaf/mcp` no longer exports a profile holding an address without its scheme** (`//host/…`) when it names a local host or carries a key.
+- **More names are taken for a key in an address**, warned about and masked: `licenseKey`, `secretKey`, `authKey`, `pass`.
+- ⚠️ **`studio` takes a redirection for a failed publication**, no longer for a file written. Its server answers on the address itself.
+
+### Changed
+
+- ⚠️ **Two handlers on one channel both receive the messages** (`websocket`): the second used to replace the first. Call the function `subscribe()`
+  returned before subscribing again, if you relied on it.
+- ⚠️ **Live data has a ceiling.** A message over 32 MiB is set aside (`maxMessageBytes`, in `Ws.init()` or in `data.realtime` for `sse`) and
+  its layer is said to be out. A layer keeps 100,000 entities (`data.realtime.maxFeatures`): beyond it, those the feed added leave, the least recently
+  updated first, never the layer's own. Raise them for a larger feed.
+- **A server that stays silent no longer holds the map.** A profile file has 30 seconds to answer and 20 MiB at most, a live request 15 seconds, a
+  geocoding service 8 seconds; then it counts as out of reach.
+- **The `websocket` plugin spreads its reconnections** over time, and counts its attempts from zero again after 30 seconds of connection only.
+  Once it has given up, it starts again when the network comes back.
+- **An impossible position is refused**: a route or an isochrone that holds one is `malformed`, a live feature or an address is set aside.
+- ⚠️ **A file too large or malformed is refused before it is read in full** (`cog`, `flatgeobuf`, `file-import`). `flatgeobuf` has two more codes,
+  `malformed-geometry` and `too-many-vertices`, and refuses the whole load; `maxBytes` raises the ceiling.
+- **A CSV export protects more cells** (`table`): a formula after a separator or a line break inside a cell gets its apostrophe too;
+  a list dash or a plain word behind a dash there does not.
+- **An object in a property reads as JSON** in the table, the cards, the search and the filters, no longer as `[object Object]`.
+- **A value no code can turn into text stops nothing any more**: a row with such an identifier, date or label used to empty its
+  layer's offline copy, its legend, the timeline (`timeline`) or the whole answer of a geocoder (`geocoding`).
+- **An e-mail address over 254 characters is refused** in a form.
+- **`modules.position-share.intervalMs` is 1,000 at least**, and the `channel` of its `websocket` transport takes no wildcard.
+- **`Storage.init({ indexedDB: { name } })` no longer changes the name of the database**, which the rest of the product did not follow.
+
+### Added
+
+- **`GeoLeaf.PositionShare.configure({ autoStart: false })`**: nothing is shared without the user's gesture, whatever the profile says.
+  `origin-refused` is a new reason in its status.
+- **`GeoLeaf.Ws.subscribe(channel, handler, { fromProfile: true })`** says that the channel was written by a profile.
+- **`geoleaf:ws:message-dropped`** names the channel that missed a message too large to be read.
+- **A geocoding provider receives a signal**: `search(query, limit, signal?)` is told when the answer is no longer awaited.
+
 ---
 
 ## [4.3.0] - 2027-01-01

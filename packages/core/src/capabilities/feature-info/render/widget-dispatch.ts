@@ -73,6 +73,7 @@ import { resolveTitleField } from "../convert.js";
 import { buildNormalizedModel, resolvePath } from "../resolve.js";
 import { applyActionVariant } from "./action-variant.js";
 import { textOfNumber, withFieldLabel } from "./field-label.js";
+import { asPrimitive, valueText } from "../../../utils/general/value-text.js";
 
 export type { RenderSurface } from "./dom.js";
 
@@ -148,17 +149,17 @@ export function isEmptyFieldValue(v: unknown): boolean {
  * @returns The formatted price string.
  */
 function formatPrice(value: unknown): string {
-    if (!value || typeof value !== "object") return String(value ?? "");
+    if (!value || typeof value !== "object") return valueText(value);
     const price = value as PriceValue;
     try {
         return new Intl.NumberFormat(getActiveLang(), {
             style: "currency",
-            currency: String(price.currency || "EUR"),
+            currency: valueText(price.currency || "EUR"),
             minimumFractionDigits: 0,
             maximumFractionDigits: 2,
-        }).format(Number(price.amount ?? 0));
+        }).format(Number(asPrimitive(price.amount ?? 0)));
     } catch {
-        return `${price.amount ?? ""} ${price.currency ?? ""}`.trim();
+        return `${valueText(price.amount)} ${valueText(price.currency)}`.trim();
     }
 }
 
@@ -169,7 +170,7 @@ function formatPrice(value: unknown): string {
  * @returns The formatted coordinate string, or `""` when either component is missing.
  */
 function formatCoords(value: unknown): string {
-    if (!value || typeof value !== "object") return String(value ?? "");
+    if (!value || typeof value !== "object") return valueText(value);
     const coords = value as CoordsValue;
     const lat = typeof coords.lat === "number" ? coords.lat.toFixed(6) : "";
     const lng = typeof coords.lng === "number" ? coords.lng.toFixed(6) : "";
@@ -227,8 +228,8 @@ function _dateFormatOf(value: unknown): Intl.DateTimeFormatOptions {
  */
 function formatDate(value: unknown, locale?: unknown): string {
     if (value === null || value === undefined || value === "") return "";
-    const date = value instanceof Date ? value : new Date(value as string | number);
-    if (Number.isNaN(date.getTime())) return String(value);
+    const date = value instanceof Date ? value : new Date(asPrimitive(value) as string | number);
+    if (Number.isNaN(date.getTime())) return valueText(value);
     try {
         const lang = typeof locale === "string" ? locale : getActiveLang();
         return new Intl.DateTimeFormat(lang, _dateFormatOf(value)).format(date);
@@ -252,21 +253,21 @@ function formatDate(value: unknown, locale?: unknown): string {
 function formatFieldText(field: RenderField, value: unknown): string {
     if (isEmptyFieldValue(value)) return "";
     const formatter = TEXT_FORMATTERS[field.type ?? "text"];
-    return formatter ? formatter(value, field) : String(value);
+    return formatter ? formatter(value, field) : valueText(value);
 }
 
 /** `{label, color}` — only the label is text. */
 function textOfBadge(value: unknown): string {
     return typeof value === "object" && value !== null && "label" in value
-        ? String(value.label ?? "")
-        : String(value);
+        ? valueText(value.label)
+        : valueText(value);
 }
 
 /** `{href, label?}` — prefer the human-readable half. */
 function textOfLink(value: unknown): string {
-    if (typeof value !== "object" || value === null) return String(value);
+    if (typeof value !== "object" || value === null) return valueText(value);
     const link = value as { label?: unknown; href?: unknown };
-    return String(link.label ?? link.href ?? "");
+    return valueText(link.label ?? link.href);
 }
 
 /** Affixes belong to `metric`, and to nothing else — see {@link WIDGET_RENDERERS}. */
@@ -283,7 +284,7 @@ function noTextProjection(): string {
 
 /** A list of scalars, comma-joined. Shared by `tags` and `list`, which read alike. */
 function textOfStringList(value: unknown): string {
-    return Array.isArray(value) ? value.map((v) => String(v)).join(", ") : String(value);
+    return Array.isArray(value) ? value.map(valueText).join(", ") : valueText(value);
 }
 
 /**
@@ -534,11 +535,11 @@ function renderSchemeLink(
     // written for capture readable — reopening the contract for a reading-side
     // convention would be the wrong end.
     const asObject = typeof value === "object" && value !== null ? (value as LinkValue) : null;
-    const raw = String(asObject ? (asObject.href ?? "") : value);
+    const raw = valueText(asObject ? asObject.href : value);
     if (!raw) return null;
 
     const href = scheme && !raw.startsWith(scheme) ? `${scheme}${raw}` : raw;
-    const label = config.label ?? (asObject?.label !== undefined ? String(asObject.label) : raw);
+    const label = config.label ?? (asObject?.label !== undefined ? valueText(asObject.label) : raw);
 
     const anchor = renderLink({ ...config, label }, href);
     if (anchor) return anchor;
@@ -594,10 +595,10 @@ function renderTitleNode(
     if (icon) {
         heading.appendChild(svgUseIcon(icon));
         const span = document.createElement("span");
-        span.textContent = String(value);
+        span.textContent = valueText(value);
         heading.appendChild(span);
     } else {
-        heading.textContent = String(value);
+        heading.textContent = valueText(value);
     }
     return heading;
 }
@@ -610,7 +611,7 @@ function entityName(ctx: RenderContext, rawProperties: Record<string, unknown>):
     const path = ctx.layerId ? resolveTitleField(ctx.layerId) : null;
     if (!path) return "";
     const value = resolvePath(buildNormalizedModel(rawProperties), path);
-    return value === undefined || value === null ? "" : String(value).trim();
+    return valueText(value).trim();
 }
 
 /* -------------------------------------------------------------------------- */

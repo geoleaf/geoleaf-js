@@ -15,6 +15,7 @@
  */
 
 import type { GeocodingConfig, GeocodingResult } from "./types.js";
+import { placedResult, readAnswer } from "./bounded-search.js";
 import { tLabel } from "@geoleaf/host-runtime";
 
 // ── Provider interface ────────────────────────────────────────────────────────
@@ -27,14 +28,21 @@ export interface IGeocodingProvider {
      * Searches for addresses matching the query.
      * @param query - Raw user input. Will be encoded internally.
      * @param limit - Maximum number of results to return.
+     * @param signal - Aborted when the answer is not awaited any more: the search was given up,
+     *   or its 8 seconds are over. To hand to `fetch`.
      * @returns Normalized result array (empty array on error or no match).
      */
-    search(query: string, limit: number): Promise<GeocodingResult[]>;
+    search(query: string, limit: number, signal?: AbortSignal): Promise<GeocodingResult[]>;
     /**
      * `false` for a provider that never touches the network, which is therefore asked
      * off-network too. Absent means it needs the network.
      */
     readonly network?: boolean;
+    /**
+     * `true` for a list of providers, each given its own time to answer.
+     * @internal
+     */
+    readonly isList?: boolean;
 }
 
 // ── Addok BAN (Géoplateforme) ─────────────────────────────────────────────────
@@ -53,7 +61,7 @@ export interface IGeocodingProvider {
 export class AddokProvider implements IGeocodingProvider {
     constructor(private readonly _config: GeocodingConfig = {}) {}
 
-    async search(query: string, limit: number): Promise<GeocodingResult[]> {
+    async search(query: string, limit: number, signal?: AbortSignal): Promise<GeocodingResult[]> {
         let url =
             `https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(query)}` +
             `&limit=${limit}`;
@@ -63,7 +71,7 @@ export class AddokProvider implements IGeocodingProvider {
             const lon = ((west + east) / 2).toFixed(5);
             url += `&lat=${lat}&lon=${lon}`;
         }
-        return _fetchAndParseGeoJSON(url);
+        return _fetchAndParseGeoJSON(url, signal);
     }
 }
 
@@ -78,7 +86,7 @@ export class AddokProvider implements IGeocodingProvider {
 export class NominatimProvider implements IGeocodingProvider {
     constructor(private readonly _config: GeocodingConfig = {}) {}
 
-    async search(query: string, limit: number): Promise<GeocodingResult[]> {
+    async search(query: string, limit: number, signal?: AbortSignal): Promise<GeocodingResult[]> {
         const lang = (typeof navigator !== "undefined" ? navigator.language : "fr") ?? "fr";
         let url =
             `https://nominatim.openstreetmap.org/search` +
@@ -95,13 +103,14 @@ export class NominatimProvider implements IGeocodingProvider {
             const res = await fetch(url, {
                 // The address carries what the user typed: see `_fetchAndParseGeoJSON`.
                 cache: "no-store",
+                ...(signal && { signal }),
                 headers: {
                     "Accept-Language": lang,
                     "User-Agent": "GeoLeaf/__GEOLEAF_VERSION__ (https://geoleaf.dev)",
                 },
             });
             if (!res.ok) return [];
-            return _parseGeoJSON(await res.json());
+            return _parseGeoJSON(await readAnswer(res));
         } catch {
             return [];
         }
@@ -118,7 +127,7 @@ export class NominatimProvider implements IGeocodingProvider {
 export class PhotonProvider implements IGeocodingProvider {
     constructor(private readonly _config: GeocodingConfig = {}) {}
 
-    async search(query: string, limit: number): Promise<GeocodingResult[]> {
+    async search(query: string, limit: number, signal?: AbortSignal): Promise<GeocodingResult[]> {
         const lang =
             (typeof navigator !== "undefined" ? navigator.language : "fr")
                 ?.slice(0, 2)
@@ -131,7 +140,7 @@ export class PhotonProvider implements IGeocodingProvider {
             const [west, south, east, north] = this._config.bbox;
             url += `&bbox=${west},${south},${east},${north}`;
         }
-        return _fetchAndParseGeoJSON(url);
+        return _fetchAndParseGeoJSON(url, signal);
     }
 }
 
@@ -144,10 +153,10 @@ export class PhotonProvider implements IGeocodingProvider {
 export class CustomProvider implements IGeocodingProvider {
     constructor(private readonly _baseUrl: string) {}
 
-    async search(query: string, limit: number): Promise<GeocodingResult[]> {
+    async search(query: string, limit: number, signal?: AbortSignal): Promise<GeocodingResult[]> {
         const separator = this._baseUrl.includes("?") ? "&" : "?";
         const url = `${this._baseUrl}${separator}q=${encodeURIComponent(query)}&limit=${limit}`;
-        return _fetchAndParseGeoJSON(url);
+        return _fetchAndParseGeoJSON(url, signal);
     }
 }
 
@@ -155,18 +164,21 @@ export class CustomProvider implements IGeocodingProvider {
 
 /**
  * Fetches `url` and delegates to `_parseGeoJSON`.
- * Returns an empty array on any network or parsing error.
+ * Returns an empty array on any network or parsing error, and for an answer over 5 MiB.
  *
  * Always asked with `cache: "no-store"`, whichever the provider: the address carries what the
  * user typed, and the core's service worker keeps the answers it lets through, keyed by their
  * address. Only a `no-store` request passes it untouched.
  * @internal
  */
-async function _fetchAndParseGeoJSON(url: string): Promise<GeocodingResult[]> {
+async function _fetchAndParseGeoJSON(
+    url: string,
+    signal?: AbortSignal
+): Promise<GeocodingResult[]> {
     try {
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store", ...(signal && { signal }) });
         if (!res.ok) return [];
-        return _parseGeoJSON(await res.json());
+        return _parseGeoJSON(await readAnswer(res));
     } catch {
         return [];
     }
@@ -179,7 +191,7 @@ async function _fetchAndParseGeoJSON(url: string): Promise<GeocodingResult[]> {
  * Security notes:
  * - All string values are coerced via `String()` — no dynamic property injection.
  * - Labels are length-capped at 200 characters to prevent oversized strings.
- * - `lat` / `lng` are validated with `isFinite` before inclusion.
+ * - A feature whose position does not exist is left out (`placedResult`).
  * - The raw feature is stored as-is but never rendered directly.
  * @internal
  */
@@ -286,8 +298,8 @@ function _parseGeocodingFeature(feature: unknown): GeocodingResult | null {
 
     if (!Array.isArray(coords) || coords.length < 2) return null;
 
-    const lng = Number(coords[0]);
-    const lat = Number(coords[1]);
+    const lng = _toNumber(coords[0]);
+    const lat = _toNumber(coords[1]);
     if (!isFinite(lat) || !isFinite(lng)) return null;
 
     // Build label — textContent only, never rendered as HTML.
@@ -302,13 +314,19 @@ function _parseGeocodingFeature(feature: unknown): GeocodingResult | null {
     if (Array.isArray(bbox) && bbox.length === 4) {
         // NaN defaults rather than four guards: a short bbox falls through the `isFinite`
         // test that already stands here, so the existing check does the work (qualite Q5).
-        const [west = NaN, south = NaN, east = NaN, north = NaN] = bbox.map(Number);
+        const [west = NaN, south = NaN, east = NaN, north = NaN] = bbox.map(_toNumber);
         if ([west, south, east, north].every(isFinite)) {
             result.bounds = { north, south, east, west };
         }
     }
 
-    return result;
+    return placedResult(result);
+}
+
+/** A number, written as one or as a text; `NaN` for anything else, `null` and `""` included. */
+function _toNumber(value: unknown): number {
+    if (typeof value === "string" && value.trim() !== "") return Number(value);
+    return typeof value === "number" ? value : Number.NaN;
 }
 
 /**
@@ -352,12 +370,13 @@ function _resolveGeocodingLabel(
     lng: number
 ): string {
     const geocodingMeta = properties?.["geocoding"] as Record<string, unknown> | undefined;
-    const rawLabel =
-        properties?.["label"] ??
-        geocodingMeta?.["label"] ??
-        properties?.["display_name"] ??
-        geocodingMeta?.["name"] ??
-        properties?.["name"] ??
-        `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-    return String(rawLabel).slice(0, 200);
+    // A service's answer is data: what is neither a text nor a number names nothing.
+    const label = [
+        properties?.["label"],
+        geocodingMeta?.["label"],
+        properties?.["display_name"],
+        geocodingMeta?.["name"],
+        properties?.["name"],
+    ].find((v): v is string | number => typeof v === "string" || typeof v === "number");
+    return String(label ?? `${lat.toFixed(5)}, ${lng.toFixed(5)}`).slice(0, 200);
 }

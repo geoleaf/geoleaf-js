@@ -478,6 +478,9 @@ interface GeoLeafOutboxDrainedDetail {
  * is one event carrying forty entries. **A gesture that moved nothing is not announced** — a
  * refusal, or a `requeueAll()` with nothing to requeue.
  *
+ * A capture held for another person's session and discarded is announced here too
+ * (`exit: "discarded"`): it changes the same counts, and the same windows read it.
+ *
  * ⚠️ A `requeued` exit also asks the drain for a pass: requeueing is asking to send. A
  * `discarded` one does not — nothing is left to send.
  *
@@ -966,6 +969,19 @@ interface GeoLeafPositionShareRefusedDetail {
 }
 
 /**
+ * Detail payload for `geoleaf:ws:message-dropped` — a message too large to be read, set aside by
+ * the `websocket` plugin. The connection goes on.
+ */
+interface GeoLeafWsMessageDroppedDetail {
+    /** The transport in use, as `GeoLeaf.Ws.init()` was given it. */
+    transport: string;
+    /** The channel whose subscribers missed it, as it was subscribed to. */
+    channel: string;
+    /** The size it went over, in bytes. */
+    maxMessageBytes: number;
+}
+
+/**
  * Detail payload for `geoleaf:ws:channel-refused` (websocket 1.2.0) — one channel the server does
  * not let this connection listen to, while the connection and its other channels go on.
  */
@@ -1379,6 +1395,8 @@ export interface GeoLeafEventMap {
     "geoleaf:position-share:refused": GeoLeafPositionShareRefusedDetail;
     /** The server refused one channel of the `websocket` plugin. Nothing else stops. */
     "geoleaf:ws:channel-refused": GeoLeafWsChannelRefusedDetail;
+    /** A message over `maxMessageBytes` was set aside by the `websocket` plugin, one event per channel. */
+    "geoleaf:ws:message-dropped": GeoLeafWsMessageDroppedDetail;
     /**
      * The position-share emitter changed state — waiting, sending, hidden, stopped and why — or
      * a sample reached the server. Also readable at any time: `GeoLeaf.PositionShare.getStatus()`.

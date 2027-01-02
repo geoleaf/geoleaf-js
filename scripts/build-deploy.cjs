@@ -142,6 +142,7 @@ const { serverContractFiles, carriesServerContract } = require("./lib/server-con
 const { stripDevBackendBindings } = require("./lib/dev-backend.cjs");
 const { loadFgbReader } = require("./lib/search-index.cjs");
 const { BENCH_DIR } = require("./lib/bench-dir.cjs");
+const { copyTree } = require("./lib/copy-tree.cjs");
 
 // @security (audit L1) Disable the shell on POSIX (CI ubuntu + WSL, where the
 // build actually runs) so no command string is ever handed to /bin/sh. Every
@@ -899,32 +900,6 @@ function stampInitScript(js, outDir, variantLabel) {
 }
 
 /**
- * Recursive directory copy, with an optional per-file filter.
- *
- * @param {string} src
- * @param {string} dest
- * @param {(name: string) => boolean} [keepFile] receives the BASENAME of each regular file;
- *   return `false` to skip it. Directories are always descended into. Omitted ⇒ copy all.
- *
- * ⚠️ The filter exists because this `copyDir` was the deploy's biggest
- * sourcemap carrier, and the most discreet: `dist/chunks/` was copied AS A
- * BLOCK, so its 5 `.map` entered with no script line naming them. The
- * sprint's preflight had counted 4 sourcemaps per variant by listing
- * `dist/*.map` — non-recursive —, and there were 9. The corollary "the
- * preflight can carry the blindness it measures", committed twice in a row
- * on the same defect: the original survey was also a too-short `ls`.
- */
-function copyDir(src, dest, keepFile) {
-    ensureDir(dest);
-    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-        const s = path.join(src, entry.name);
-        const d = path.join(dest, entry.name);
-        if (entry.isDirectory()) copyDir(s, d, keepFile);
-        else if (!keepFile || keepFile(entry.name)) fs.copyFileSync(s, d);
-    }
-}
-
-/**
  * The deploy ships NO sourcemap. Arbitrated on 08/08/2026 with Mattieu.
  *
  * Measured before the fix: **9 `.map` files per variant, 1,309 KB**
@@ -1466,7 +1441,7 @@ function emitBenchProfile(v, moduleFlags, bundler, bundleLib) {
     if (!v.name || !fs.existsSync(src)) return;
     const dest = path.join(DEPLOY, BENCH_DIR, v.name);
     fs.rmSync(dest, { recursive: true, force: true });
-    copyDir(src, dest);
+    copyTree(src, dest);
     slimProfileData(dest, BENCH_PROFILE);
     compileProfile(dest, BENCH_PROFILE, moduleFlags, bundler, bundleLib);
     if (!v.includeDevConnector) neutraliseProfiles(dest);
@@ -1732,10 +1707,10 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         // 3a — ESM chunks (code splitting produces dist/chunks/)
         const chunksDir = path.join(DIST, "chunks");
         if (fs.existsSync(chunksDir)) {
-            // `(n) => !isSourceMap(n)`: without this filter, this block
-            // copyDir was the deploy's BIGGEST sourcemap carrier (5 of the
+            // `(n) => !isSourceMap(n)`: without this filter, this
+            // copy was the deploy's BIGGEST sourcemap carrier (5 of the
             // 9) and the most discreet, no script line naming them.
-            copyDir(chunksDir, path.join(outDir, "dist", "chunks"), (n) => !isSourceMap(n));
+            copyTree(chunksDir, path.join(outDir, "dist", "chunks"), (n) => !isSourceMap(n));
             const nChunks = countFiles(path.join(outDir, "dist", "chunks"));
             log.ok(`dist/chunks/ — ${nChunks} files copied (ESM code splitting)`);
         } else {
@@ -1827,7 +1802,7 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         // Resolving from `node_modules` makes the gap structurally
         // impossible: there is only one version left, the installed one.
         //
-        // ⚠️ FOUR files, by name — above all not `copyDir` on `dist/`. That
+        // ⚠️ FOUR files, by name — above all not `copyTree` on `dist/`. That
         // directory also carries the sourcemaps (`maplibre-gl.mjs.map`
         // ~2.5 MB, and as much for the shared chunk) and the `-dev` builds;
         // copying them would inflate the deploy by a factor exceeding
@@ -1956,7 +1931,7 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         // 5 — Copy icons → icons/
         log.section("🖼️  Copying icons → icons/");
         if (fs.existsSync(SRC_ICONS)) {
-            copyDir(SRC_ICONS, path.join(outDir, "icons"));
+            copyTree(SRC_ICONS, path.join(outDir, "icons"));
             // `logo.png` is the SOURCE the PWA icons are generated from (`generate-pwa-icons`):
             // no page, manifest or worker of the deliverable asks for it.
             fs.rmSync(path.join(outDir, "icons", "logo.png"), { force: true });
@@ -2051,7 +2026,7 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         for (const profileId of profileIds) {
             const profileSrc = path.join(PROFILES, profileId);
             const profileDest = path.join(outDir, "profiles", profileId);
-            copyDir(profileSrc, profileDest);
+            copyTree(profileSrc, profileDest);
             log.ok(`profiles/${profileId}/ — ${countFiles(profileDest)} files copied`);
             slimProfileData(profileDest, profileId);
 

@@ -192,6 +192,69 @@ describe("tryServerFallback", () => {
         warnSpy.mockRestore();
     });
 
+    /** A rendered file, as a server answers it. */
+    const pdf = () => ({
+        ok: true,
+        headers: { get: () => "application/pdf" },
+        blob: () => Promise.resolve(new Blob(["%PDF"])),
+    });
+
+    it("@security says once that the map leaves the page's origin while no list is set", async () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        fetchMock.mockImplementation(async () => pdf());
+        vi.stubGlobal("GeoLeaf", { Sync: { isWriteOriginAllowed: () => true } });
+        const send = (serverEndpoint: string) =>
+            tryServerFallback(makePayload(), makeConfig({ serverEndpoint }));
+
+        await send(`${location.origin}/print`);
+        expect(warnSpy).not.toHaveBeenCalled();
+
+        await send("https://said-once.test/print");
+        await send("https://said-once.test/print");
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        expect(warnSpy).toHaveBeenCalledOnce();
+        expect(String(warnSpy.mock.calls[0]?.[0])).toContain("https://said-once.test");
+        expect(String(warnSpy.mock.calls[0]?.[0])).toContain("setWriteOrigins");
+        warnSpy.mockRestore();
+    });
+
+    it("says nothing of an origin the host listed", async () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        fetchMock.mockImplementation(async () => pdf());
+        const isWriteOriginAllowed = (url: string) => url.startsWith("https://listed.test/");
+        vi.stubGlobal("GeoLeaf", { Sync: { isWriteOriginAllowed } });
+        await tryServerFallback(
+            makePayload(),
+            makeConfig({ serverEndpoint: "https://listed.test/print" })
+        );
+        expect(fetchMock).toHaveBeenCalledOnce();
+        expect(warnSpy).not.toHaveBeenCalled();
+        warnSpy.mockRestore();
+    });
+
+    it("@security follows no redirection with the map, and asks for the file with no header", async () => {
+        fetchMock.mockImplementation(async (url: string) =>
+            url === "https://example.com/print"
+                ? {
+                      ok: true,
+                      headers: { get: () => "application/json" },
+                      json: () => Promise.resolve({ url: "https://files.test/map.pdf" }),
+                  }
+                : pdf()
+        );
+        const serverHeaders = { "X-Api-Key": "host-secret" };
+        const serverEndpoint = "https://example.com/print";
+        const blob = await tryServerFallback(
+            makePayload(),
+            makeConfig({ serverEndpoint, serverHeaders })
+        );
+        expect(blob).not.toBeNull();
+        const [post, get] = fetchMock.mock.calls as [string, RequestInit?][];
+        expect(post?.[1]?.headers).toMatchObject(serverHeaders);
+        expect(post?.[1]?.redirect).toBe("error");
+        expect(get).toEqual(["https://files.test/map.pdf"]);
+    });
+
     it("POSTs to serverEndpoint with correct headers", async () => {
         const blob = new Blob(["%PDF"], { type: "application/pdf" });
         fetchMock.mockResolvedValue({

@@ -295,6 +295,17 @@ describe("_parseGeoJSON edge cases", () => {
         expect(results[0].label).toBe("48.67890, 2.12345");
     });
 
+    it("a label that is no text leaves the other results, and falls back", async () => {
+        const unreadable = { toString: 1, valueOf: 1 };
+        const fc = _makeFeatureCollection([
+            _makeFeature(2.3, 48.8, { label: unreadable, name: "Paris" }),
+            _makeFeature(4.8, 45.7, { label: "Lyon" }),
+        ]);
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({ ok: true, json: async () => fc }));
+        const results = await new AddokProvider().search("x", 5);
+        expect(results.map((r) => r.label)).toEqual(["Paris", "Lyon"]);
+    });
+
     it("uses display_name as fallback label", async () => {
         const fc = _makeFeatureCollection([
             _makeFeature(2.3, 48.8, { display_name: "Paris, France" }),

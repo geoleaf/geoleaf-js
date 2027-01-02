@@ -161,6 +161,11 @@ const langStoragePt: StorageLangDict = {
         "{0} registos nunca serão enviados. Esta ação é definitiva.",
     "storage.quarantine.discard.confirm_one":
         "{0} registo nunca será enviado. Esta ação é definitiva.",
+    "storage.quarantine.heldForOwner": "de outra pessoa, à espera de que volte a iniciar sessão",
+    "storage.quarantine.discardHeld.confirm":
+        "{0} registos de outra pessoa serão perdidos e nunca enviados. Esta ação é definitiva.",
+    "storage.quarantine.discardHeld.confirm_one":
+        "{0} registo de outra pessoa será perdido e nunca enviado. Esta ação é definitiva.",
     "storage.quarantine.discard.yes": "Abandonar definitivamente",
     "storage.quarantine.requeued": "{0} registos repostos na fila",
     "storage.quarantine.requeued_one": "{0} registo reposto na fila",

@@ -115,8 +115,10 @@ async function _enqueue(
             report.refused === "deleteNotPermitted" ||
             report.refused === "layerNotEditable" ||
             report.refused === "layerUnknown";
+        // Neither a permission nor an outage: somebody else's capture of this entity waits.
+        const isHeld = report.refused === "heldByAnotherSession";
         throw new PersistenceError(
-            isPermissionRefusal ? "forbidden" : "network",
+            isHeld ? "held" : isPermissionRefusal ? "forbidden" : "network",
             `editor: edit refused (${report.refused})`
         );
     }

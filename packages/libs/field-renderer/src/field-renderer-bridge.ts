@@ -5,6 +5,7 @@
  * https://geoleaf.dev
  */
 
+import { convertible } from "./convertible.js";
 import type { FieldConfig, RenderCtx } from "./contract.js";
 import { ComponentRegistry } from "./registry.js";
 import { _el, _getLabel } from "./helpers.js";
@@ -228,7 +229,7 @@ export function createFieldRendererBridge(
         const component = ComponentRegistry.get(field.type) ?? ComponentRegistry.get("text");
         if (!component) return;
 
-        const initial = readAt(values, field.id) ?? component.defaults;
+        const initial = convertible(readAt(values, field.id)) ?? component.defaults;
         const el = component.formRender(
             initial,
             field,
@@ -271,7 +272,8 @@ export function createFieldRendererBridge(
             schema.forEach((field) => {
                 const component =
                     ComponentRegistry.get(field.type) ?? ComponentRegistry.get("text");
-                const errKey = component?.validator?.(readAt(values, field.id), field) ?? null;
+                const errKey =
+                    component?.validator?.(convertible(readAt(values, field.id)), field) ?? null;
                 const message = errKey ? _getLabel(errKey) : null;
                 errors.set(field.id, message);
                 if (message) valid = false;

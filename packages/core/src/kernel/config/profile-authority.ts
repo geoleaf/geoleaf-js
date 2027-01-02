@@ -74,21 +74,48 @@ export function isProfileRootKey(key: string): boolean {
     return PROFILE_ROOT_KEYS.has(key) || key.startsWith("_comment");
 }
 
-/** A path segment that climbs, written plainly or percent-encoded — a URL parser reads both. */
-const CLIMBING_SEGMENT = /^(?:\.|%2e){2}$/i;
+/** How many times a path may be percent-encoded and still be read. No tool encodes that often. */
+const MAX_ENCODINGS = 4;
+
+/**
+ * The path with every percent-encoded ASCII character written plainly, or `null` when it was
+ * encoded too many times over to be one. What a browser leaves encoded (`%2f`, `%5c`) a server
+ * may decode: the guard judges the path the last of them reads. Anything else, a stray `%`
+ * included, is left as written.
+ */
+function _plainPath(path: string): string | null {
+    let plain = path;
+    for (let round = 0; round <= MAX_ENCODINGS; round++) {
+        const before = plain;
+        plain = plain.replace(/%([0-7][0-9a-f])/gi, (_match, hex: string) =>
+            String.fromCharCode(Number.parseInt(hex, 16))
+        );
+        if (plain === before) return plain;
+    }
+    return null;
+}
+
+/** Whether a text holds a control character: a URL parser drops some, and no file name needs one. */
+function _hasControl(text: string): boolean {
+    return [...text].some((char) => char < " " || char === "\u007f");
+}
 
 /**
  * Tells whether a path declared by a profile stays under the profile's directory.
  *
  * @param path - A `Files` entry or a bundle file name, as written in the profile.
  * @returns `false` for anything but a relative path with no climbing segment: an empty or
- *   non-string value, an absolute path, an address with a scheme or a host, a backslash.
+ *   non-string value, an absolute path, an address with a scheme or a host, a backslash, a
+ *   control character (a URL parser drops tabs and line ends, which would join two dots back
+ *   together) — written plainly or percent-encoded.
  */
 export function isConfinedProfilePath(path: unknown): path is string {
     if (typeof path !== "string" || path === "") return false;
-    if (path.startsWith("/") || path.includes("\\")) return false;
+    const plain = _plainPath(path);
+    if (plain === null || path.startsWith("/") || plain.includes("\\") || _hasControl(plain))
+        return false;
     if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return false;
-    return !path.split(/[/?#]/).some((segment) => CLIMBING_SEGMENT.test(segment));
+    return !plain.split(/[/?#]/).includes("..");
 }
 
 /** The `Files` entries the profile contract requires: without one, the profile is unusable. */

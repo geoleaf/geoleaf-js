@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/timeline",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf timeline: dated layers and basemaps played date by date, with a fade from one to the next",

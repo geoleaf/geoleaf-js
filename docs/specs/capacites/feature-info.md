@@ -4,8 +4,8 @@ title: feature-info — le rendu attributaire, et ses trois surfaces
 capability_id: feature-info
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: d276a5bc5
-date: 1er janvier 2027
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # feature-info — le rendu attributaire, et ses trois surfaces

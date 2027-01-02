@@ -73,6 +73,8 @@ export interface PendingEdit {
      * 3.18.0. Only an `allProfiles: true` listing can hold another profile's edits.
      */
     profileId?: string;
+    /** Waits for the session of the person who made it, somebody else holding the open one. */
+    heldForOwner?: true;
 }
 
 /**

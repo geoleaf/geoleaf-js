@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { coverage, tableKeys } from "../data/coverage.js";
 import { allowsEmbedding, creditOf } from "../export/licences.js";
 import { FetchRefused } from "../net/guarded-fetch.js";
-import { addJoin } from "../tools/add-join.js";
+import { addJoin, addJoinTool } from "../tools/add-join.js";
 import { addLayerTo } from "../tools/add-layer.js";
 import { setStyle, setStyleTool } from "../tools/set-style.js";
 import { contextOn, fakeFetcher, tempRoot } from "./helpers.js";
@@ -163,6 +163,22 @@ describe("add_join", () => {
             await readFile(join(root, "p/layers/areas/areas_config.json"), "utf8")
         );
         expect(config.join.table).toMatchObject({ url: CSV_URL, format: "csv", delimiter: ";" });
+    });
+
+    it("refuses a field under a name every object inherits", () => {
+        const input = (name: string) => ({
+            profile: "p",
+            layer: "areas",
+            table: { kind: "linked", url: CSV_URL, format: "csv" },
+            licence: "Licence Ouverte 2.0",
+            attribution: "Insee",
+            on: { feature: "code", table: "code" },
+            fields: { [name]: { column: "rate", type: "number" } },
+        });
+        const schema = addJoinTool.input;
+        expect(schema.safeParse(input("rate")).success).toBe(true);
+        for (const name of ["constructor", "toString", "hasOwnProperty", "valueOf"])
+            expect(schema.safeParse(input(name)).success, name).toBe(false);
     });
 
     it("refuses an unknown layer, a prepared table that is not a CSV, and a private address", async () => {

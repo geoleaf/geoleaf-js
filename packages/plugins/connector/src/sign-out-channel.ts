@@ -60,6 +60,21 @@ export function disarmSignOutChannel(): void {
 }
 
 /**
+ * Tells the other tabs that the sessions of `baseUrls` are gone — whether this tab serves those
+ * APIs or not: the device is being forgotten, and another tab may hold one of them in memory.
+ *
+ * @param baseUrls - The APIs whose stored session was erased.
+ */
+export function postSignedOutOf(baseUrls: readonly string[]): void {
+    if (typeof BroadcastChannel === "undefined" || baseUrls.length === 0) return;
+    const channel = new BroadcastChannel(CHANNEL_NAME);
+    for (const baseUrl of baseUrls) {
+        channel.postMessage({ type: "signed-out", baseUrl } satisfies SignOutMessage);
+    }
+    channel.close();
+}
+
+/**
  * Tells the other tabs the session of `baseUrl` was signed out of. Does nothing when no channel
  * is armed; the tab that posts does not hear itself.
  *

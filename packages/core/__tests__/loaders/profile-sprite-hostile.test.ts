@@ -82,6 +82,28 @@ describe("a hostile profile sprite", () => {
         expect(symbol?.querySelector("path")?.getAttribute("fill")).toBe("red");
     });
 
+    it("does not answer a lookup meant for the page", async () => {
+        const host = document.createElement("div");
+        host.id = "account";
+        document.body.append(host);
+        serve(
+            `<svg xmlns="${SVG_NS}" id="geoleaf-map" class="gl-main" data-layer-id="roads">` +
+                `<defs><linearGradient id="shade"><stop offset="0"/></linearGradient><g id="gl-own"/></defs>` +
+                `<symbol id="account"/><symbol id="gl-panel"/>` +
+                `<symbol id="pin"><path id="login" class="gl-btn" fill="url(#shade)"/><use href="#gl-own"/></symbol></svg>`
+        );
+        await ensureProfileSpriteInjectedSync();
+
+        expect(document.getElementById("account")).toBe(host);
+        for (const id of ["geoleaf-map", "gl-own", "gl-panel", "login"]) {
+            expect(document.getElementById(id), id).toBeNull();
+        }
+        expect(document.querySelector(".gl-main, .gl-btn, [data-layer-id]")).toBeNull();
+        expect(spriteRoot()?.querySelector("symbol#pin")).not.toBeNull();
+        expect(spriteRoot()?.querySelector("#shade")).not.toBeNull();
+        host.remove();
+    });
+
     it("is not read past the ceiling of a remote answer", async () => {
         const cancelled = vi.fn();
         const endless = new ReadableStream<Uint8Array>({

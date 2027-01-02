@@ -68,7 +68,13 @@ import {
 import { activateAnnotationTooltip, deactivateAnnotation } from "./tools/tool-annotation.js";
 import { activateCustom, deactivateCustom } from "./tools/tool-custom.js";
 import { measureWithKeyboard, stopKeyboardMeasure } from "./tools/tool-keyboard.js";
-import { initPersistence, scheduleSave, clearStorage, flushPendingSave } from "./persistence.js";
+import {
+    initPersistence,
+    scheduleSave,
+    clearStorage,
+    forgetStorage,
+    flushPendingSave,
+} from "./persistence.js";
 import { exportGeoJSON as _exportGeoJSON } from "./geojson-export.js";
 
 // ---------------------------------------------------------------------------
@@ -336,19 +342,21 @@ export function clearAll(): void {
  * Erases what this plugin keeps on the device — the step it registers for the host's
  * `GeoLeaf.Storage.forgetDevice()`.
  *
- * The saved collection goes first, with the save still waiting behind its debounce: that part
- * needs neither the core nor a map, and a drawing put back by a late write would undo the
- * erasure. Then, when the tool was opened on this page, what it drew — as {@link clearAll}
- * does.
+ * When the tool was opened on this page, what it drew goes first — as {@link clearAll} does.
+ * Then the collections saved for every profile, with the save still waiting behind its debounce:
+ * that part needs neither the core nor a map, and comes last so that nothing writes after it.
+ *
+ * An erasure the browser refuses is thrown, so that the host's report says what stayed.
  */
 export function forgetMeasures(): void {
-    clearStorage(getMeasureConfig());
-    if (!_isReady) return;
-    _deactivateAll();
-    setActiveTool(null);
-    clearAllOverlays();
-    clearEngineCollection();
-    forgetValue();
+    if (_isReady) {
+        _deactivateAll();
+        setActiveTool(null);
+        clearAllOverlays();
+        clearEngineCollection();
+        forgetValue();
+    }
+    forgetStorage();
 }
 
 /**

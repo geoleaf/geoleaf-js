@@ -22,7 +22,8 @@ import {
 } from "@geoleaf/host-runtime";
 
 import { getPluginConfig, validateConfig, type PluginConfig } from "./config.js";
-import { clearClientId, getClientId, onClientIdCleared } from "./client-id.js";
+import { isDestinationAllowed } from "./destination.js";
+import { eraseClientId, getClientId, onClientIdCleared } from "./client-id.js";
 import { hasMovedEnough, type LatLng } from "./distance.js";
 import { markSent, setState, type StopReason } from "./emitter-status.js";
 import { getHostSettings } from "./host-settings.js";
@@ -46,6 +47,8 @@ let _inactiveWarned = false;
 let _onVisible: (() => void) | null = null;
 /** Whether the running loop sends the identifier — what forgetting it has to stop. */
 let _sendsClientId = false;
+/** Whether the running loop started by itself (`mode: "auto"`), without a gesture. */
+let _isAutoRun = false;
 
 // Forgetting the identifier stops the loop that was sending under it: left running, the next
 // sample would mint a new one and carry on the track that was just asked to be forgotten.
@@ -141,6 +144,12 @@ async function tick(cfg: PluginConfig): Promise<void> {
     const due = _due(fix, cfg);
     const transport = _transport;
     if (!due || !transport) return;
+    // Asked before each sample: the host may set or narrow its list while the loop runs.
+    if (!isDestinationAllowed(cfg)) {
+        stopEmission("origin-refused");
+        _sayOriginRefused(cfg);
+        return;
+    }
 
     try {
         await transport.send(due);
@@ -199,6 +208,15 @@ function _say(cfg: PluginConfig, key: string, fallback: string): void {
     if (cfg.showMessages !== false) getUINotifications()?.warning(tLabel(key, fallback));
 }
 
+/** Tells the user that the page does not let positions go where the profile says. */
+function _sayOriginRefused(cfg: PluginConfig): void {
+    _say(
+        cfg,
+        "position-share.error.originRefused",
+        "The application does not allow this destination: no position is sent there."
+    );
+}
+
 /** Tells the user why a start they asked for did not happen. Silent for a start by program. */
 function _refuse(cfg: PluginConfig, fromUser: boolean, key: string, fallback: string): false {
     if (fromUser) _say(cfg, key, fallback);
@@ -245,8 +263,10 @@ function _channelReady(cfg: PluginConfig): boolean {
  * 🛑 **It refuses what it cannot carry out, and says so** — it used to start, raise the badge
  * « Partage de ma position en cours » and send nothing: without the geolocation capability (no fix
  * is ever read) — or, with `positionSource: "watch"`, without the browser's geolocation API —,
- * with the websocket transport before `GeoLeaf.Ws` is connected (every sample dropped), and with
- * a configuration that cannot emit (`http` without `endpoint`, an unregistered transport). A
+ * with the websocket transport before `GeoLeaf.Ws` is connected (every sample dropped), with
+ * a configuration that cannot emit (`http` without `endpoint`, an unregistered transport), and with
+ * an `http` `endpoint` outside the origins the host lists (`GeoLeaf.Sync.setWriteOrigins`) — asked
+ * again before each sample: a list that comes to exclude it stops the loop (`origin-refused`). A
  * start by the user's button is told the reason on screen, unless `showMessages` is `false`; a
  * start by program (`auto`) only logs it.
  *
@@ -263,10 +283,14 @@ function _channelReady(cfg: PluginConfig): boolean {
  * `enabled: false` with the button shown — the button is the switch. `mode: "off"` refuses both.
  *
  * @param override - Configuration to use instead of reading the profile (tests).
- * @param opts - `fromUser`: the start comes from the user's button.
+ * @param opts - `fromUser`: the start comes from the user's button. `isAuto`: it comes from
+ *   `mode: "auto"`, and {@link stopAutoEmission} may undo it.
  * @returns `true` when the loop started, `false` when configuration forbids or prevents it.
  */
-export function startEmission(override?: PluginConfig, opts: { fromUser?: boolean } = {}): boolean {
+export function startEmission(
+    override?: PluginConfig,
+    opts: { fromUser?: boolean; isAuto?: boolean } = {}
+): boolean {
     if (_timer) return true;
 
     const cfg = override ?? getPluginConfig();
@@ -290,6 +314,10 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
     if (problems.length > 0) {
         for (const p of problems) Log.warn("[PositionShare]", p.message);
         return _notConfigured(cfg, fromUser);
+    }
+    if (!isDestinationAllowed(cfg)) {
+        if (fromUser) _sayOriginRefused(cfg);
+        return false;
     }
 
     registerBuiltinTransports();
@@ -320,6 +348,7 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
     _source = createFixSource(cfg.positionSource, _denied);
     _source.start(fromUser);
     _sendsClientId = cfg.sendClientId !== false;
+    _isAutoRun = opts.isAuto === true;
 
     _timer = setInterval(() => {
         void tick(cfg);
@@ -370,8 +399,14 @@ export function stopEmission(
     _lastSentAt = null;
     _inactiveWarned = false;
     _sendsClientId = false;
+    _isAutoRun = false;
     setIndicator(false);
     if (running) setState("stopped", { reason, ...refusal });
+}
+
+/** Stops the loop if it started by itself; one the user or the host started goes on. */
+export function stopAutoEmission(): void {
+    if (_isAutoRun) stopEmission();
 }
 
 /**
@@ -382,10 +417,12 @@ export function stopEmission(
  * keep publishing where it is, with or without an identifier — which is where this differs
  * from `clearClientId()`, that leaves running an emitter whose profile sends none. Then the
  * identifier and its date go. The reason said is `identifier-cleared`.
+ *
+ * An erasure the browser refuses is thrown, so that the host's report says what stayed.
  */
 export function forgetSharedPosition(): void {
     stopEmission("identifier-cleared");
-    clearClientId();
+    eraseClientId();
 }
 
 /**

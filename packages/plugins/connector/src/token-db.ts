@@ -142,6 +142,32 @@ export async function idbTransact<T>(
 }
 
 /**
+ * Erases every stored session, whatever its API — in one transaction, settled when COMMITTED.
+ * Rejects when the database refuses: the records are still there.
+ *
+ * @returns The addresses whose session was erased; none where the browser has no database.
+ */
+export async function clearTokens(): Promise<string[]> {
+    if (typeof indexedDB === "undefined") return [];
+    const db = await _openDB();
+    try {
+        return await new Promise<string[]>((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite", { durability: "strict" });
+            const store = tx.objectStore(STORE_NAME);
+            const keys = store.getAllKeys();
+            store.clear();
+            // Every record is keyed by the address it was written under.
+            tx.oncomplete = () => resolve(keys.result.filter((key) => typeof key === "string"));
+            const fail = (): void => reject(tx.error ?? new Error("IDB transaction failed"));
+            tx.onabort = fail;
+            tx.onerror = fail;
+        });
+    } finally {
+        db.close();
+    }
+}
+
+/**
  * Reads the record of `baseUrl`.
  *
  * @param baseUrl - The API the session authenticates against.

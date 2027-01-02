@@ -24,6 +24,8 @@ import type {
 } from "./i-ws-transport.js";
 import { CONNECT_TIMEOUT_MS, HEARTBEAT_LOST, refusal } from "./library-transport.js";
 import { covers, decode, encode } from "./topic-filter.js";
+import { MessageCeiling } from "../message-ceiling.js";
+import type { DropReport } from "../drop-report.js";
 
 /** « Bad credentials » and « not authorized », in MQTT 3.1.1 then in MQTT 5. */
 const DENIED = new Set([4, 5, 134, 135]);
@@ -81,9 +83,15 @@ export class MqttTransport implements IWsTransport {
 
     private _client: MqttClient | null = null;
     private _options: MqttOptions = {};
+    private _ceiling: MessageCeiling;
     private readonly _handlers = new Map<string, MessageHandler>();
     /** Copies still expected of a message already delivered. */
     private readonly _copies = new Map<string, { left: number; until: number }>();
+
+    /** @param _report - How a message set aside is said. */
+    constructor(private readonly _report: DropReport) {
+        this._ceiling = new MessageCeiling("mqtt", _report);
+    }
 
     onConnected: (() => void) | null = null;
     onDisconnected: ((reason: string) => void) | null = null;
@@ -98,6 +106,7 @@ export class MqttTransport implements IWsTransport {
     connect(config: TransportConfig): Promise<void> {
         if (this._client) return Promise.resolve();
         this._options = config.mqtt ?? {};
+        this._ceiling = new MessageCeiling("mqtt", this._report, config.maxMessageBytes);
         return new Promise((resolve, reject) => {
             const client = open(config);
             this._client = client;
@@ -182,6 +191,7 @@ export class MqttTransport implements IWsTransport {
     private _deliver(topic: string, bytes: Uint8Array): void {
         const handlers = [...this._handlers].filter(([filter]) => covers(filter, topic));
         if (handlers.length === 0) return;
+        if (this._ceiling.isOver(bytes, () => handlers.map(([filter]) => filter))) return;
         const payload = decode(bytes);
         if (handlers.length > 1 && this._isCopy(topic, String(bytes), handlers.length)) return;
         for (const [, handler] of handlers) handler(payload, topic);

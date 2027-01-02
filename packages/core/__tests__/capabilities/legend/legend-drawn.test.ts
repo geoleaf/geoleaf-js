@@ -220,6 +220,16 @@ describe("nothing drawn stays unexplained", () => {
         expect(await labels("dated", dated, { day: "2025-01-01" })).toHaveLength(1);
     });
 
+    it.each(["contains", "startsWith", "endsWith"])(
+        "a value that cannot be turned into text leaves the legend its entries (%s)",
+        async (operator) => {
+            const style = { style: STYLE, styleRules: [rule("name", "x", operator)] };
+            const bags = [{ name: "x" }, { name: { toString: 1, valueOf: 1 } }];
+            const data = await load("places", style, features(POINT, ...bags));
+            expect(items(data()).map((item) => item.label)).toEqual(["name", "Autres"]);
+        }
+    );
+
     it("explains the points a proportional scale leaves out", () => {
         const doc = { style: STYLE, proportional: { field: "mm", maxRadius: 20, maxValue: 100 } };
         const at = (...bags: Record<string, unknown>[]) =>

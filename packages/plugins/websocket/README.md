@@ -46,20 +46,22 @@ GeoLeaf.Ws.destroy();
 
 Passed to `GeoLeaf.Ws.init()`.
 
-| Option                     | Type                         | Default     | Description                                                                                                                               |
-| -------------------------- | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `transport`                | `string`                     | —           | Transport key. Built in: `"native-ws"`, `"socket.io"`, `"mqtt"`. See [Transports](#transports) and [Custom transport](#custom-transport). |
-| `url`                      | `string`                     | —           | Address of the server. Required. `wss://` (`https://` is taken too by `socket.io`) in production.                                         |
-| `auth`                     | `JwtAuth \| CredentialsAuth` | `undefined` | See [Authentication](#authentication). Not used by `native-ws`.                                                                           |
-| `socketIo`, `mqtt`         | `object`                     | `undefined` | Settings of these two transports. See [Transports](#transports).                                                                          |
-| `reconnect.initialDelayMs` | `number`                     | `1000`      | Delay before the first retry (ms).                                                                                                        |
-| `reconnect.maxDelayMs`     | `number`                     | `30000`     | Ceiling of the exponential backoff (ms).                                                                                                  |
-| `reconnect.maxRetries`     | `number`                     | `10`        | Maximum number of retries. `0` means unlimited (recommended for offline-first PWAs).                                                      |
-| `heartbeat.enabled`        | `boolean`                    | `false`     | Enables ping/pong keep-alive.                                                                                                             |
-| `heartbeat.intervalMs`     | `number`                     | `25000`     | Interval between pings (ms).                                                                                                              |
-| `heartbeat.timeoutMs`      | `number`                     | `5000`      | How long to wait for the pong before declaring the connection lost (ms). Must be `< intervalMs`.                                          |
-| `queueOnDisconnect`        | `boolean`                    | `true`      | Buffers outgoing messages while disconnected.                                                                                             |
-| `maxQueueSize`             | `number`                     | `100`       | Maximum buffer size. On overflow, the oldest message is evicted.                                                                          |
+| Option                     | Type                         | Default     | Description                                                                                                                                                   |
+| -------------------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transport`                | `string`                     | —           | Transport key. Built in: `"native-ws"`, `"socket.io"`, `"mqtt"`. See [Transports](#transports) and [Custom transport](#custom-transport).                     |
+| `url`                      | `string`                     | —           | Address of the server. Required. `wss://` (`https://` is taken too by `socket.io`) in production.                                                             |
+| `auth`                     | `JwtAuth \| CredentialsAuth` | `undefined` | See [Authentication](#authentication). Not used by `native-ws`.                                                                                               |
+| `socketIo`, `mqtt`         | `object`                     | `undefined` | Settings of these two transports. See [Transports](#transports).                                                                                              |
+| `reconnect.initialDelayMs` | `number`                     | `1000`      | Delay before the first retry (ms). See [Reconnection](#reconnection).                                                                                         |
+| `reconnect.maxDelayMs`     | `number`                     | `30000`     | Ceiling of the exponential backoff (ms).                                                                                                                      |
+| `reconnect.maxRetries`     | `number`                     | `10`        | Maximum number of retries. `0` means unlimited (recommended for offline-first PWAs).                                                                          |
+| `heartbeat.enabled`        | `boolean`                    | `false`     | Enables ping/pong keep-alive.                                                                                                                                 |
+| `heartbeat.intervalMs`     | `number`                     | `25000`     | Interval between pings (ms).                                                                                                                                  |
+| `heartbeat.timeoutMs`      | `number`                     | `5000`      | How long to wait for the pong before declaring the connection lost (ms). Must be `< intervalMs`.                                                              |
+| `queueOnDisconnect`        | `boolean`                    | `true`      | Buffers outgoing messages while disconnected.                                                                                                                 |
+| `maxQueueSize`             | `number`                     | `100`       | Maximum buffer size. On overflow, the oldest message is evicted.                                                                                              |
+| `maxMessageBytes`          | `number`                     | `33554432`  | Largest message read, in bytes. A larger one is set aside, with `geoleaf:ws:message-dropped` and a warning once a minute at most. Not applied by `socket.io`. |
+| `allowProfileWildcards`    | `boolean`                    | `false`     | Lets a layer of the profile subscribe to `+`, `#` or `$share/`. See [Channels read by a layer](#channels-read-by-a-layer).                                    |
 
 ### Full example
 
@@ -84,16 +86,32 @@ await GeoLeaf.Ws.init({
 
 ---
 
+## Reconnection
+
+Each retry waits twice as long as the one before, up to `reconnect.maxDelayMs`. Part of that time is drawn at random,
+between half of it and the whole, so that all the clients of a server that restarts do not come back at once.
+
+The retries are counted again from zero **after a connection has held for 30 seconds**. A server that accepts the
+connection and closes it at once is therefore retried like one that refuses it, and given up after `maxRetries`: the
+state becomes `failed`. The retries start again, all given back, when the browser says the network is back (`online`), or when
+you call `reconnect()`. A refused credential is not tried again by the network: only `reconnect()` does.
+
+---
+
 ## Transports
 
 | Key         | Protocol                       | Address                | Downloaded                             |
 | ----------- | ------------------------------ | ---------------------- | -------------------------------------- |
-| `native-ws` | JSON frames over a WebSocket   | `wss://`               | With the plugin                        |
+| `native-ws` | JSON frames over a WebSocket   | `wss://`               | On demand, a small file of the plugin  |
 | `socket.io` | Socket.IO 4                    | `https://` or `wss://` | 14 KB gzipped, when `init()` names it  |
 | `mqtt`      | MQTT 3.1.1 or 5 over WebSocket | `wss://`               | 108 KB gzipped, when `init()` names it |
 
 A layer that reads a channel does not know which one is in use: its declaration stays the same. On an `https` page, an
 address in clear (`ws:`, `http:`, `mqtt:`) is refused by `init()`, which says the form expected.
+
+**With a credential, an address in clear is refused on every page**, in development too: `auth`, a name and a password
+written in the address, or a parameter of the address such as `token` or `api_key`. The only exception is the machine
+itself: `localhost`, `*.localhost`, `127.0.0.1` and `::1`. A broker reached by its address on the local network needs TLS.
 
 - **Add the host to `connect-src`** if the page sets a Content-Security-Policy: `wss://broker.example.com`, and
   `https://…` too for Socket.IO with `polling`. Neither library needs `eval` nor a `blob:` worker here.
@@ -177,17 +195,46 @@ with `geoleaf:ws:auth-required`. It may be asked again after a connection has he
 
 ## API — `GeoLeaf.Ws`
 
-| Method / property  | Signature                                                  | Description                                                                                                                                                                                            |
-| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `init`             | `(config: WsPluginConfig) => Promise<void>`                | Initialises and connects. Resolves once the first attempt has ended, connected or not: read `state`, or listen to `geoleaf:ws:connected`. Rejects on an invalid configuration or an unknown transport. |
-| `destroy`          | `() => void`                                               | Disconnects, drops subscriptions and resets metrics. Idempotent.                                                                                                                                       |
-| `reconnect`        | `() => void`                                               | Forces a reconnection and resets the retry counter. No-op if already connected.                                                                                                                        |
-| `state`            | `readonly TransportState`                                  | Current connection state. See [Connection states](#connection-states).                                                                                                                                 |
-| `subscribe`        | `(channel: string, handler: MessageHandler) => () => void` | Subscribes to a channel. Returns an idempotent unsubscribe function.                                                                                                                                   |
-| `unsubscribe`      | `(channel: string) => void`                                | Unsubscribes from a channel by name. No-op if not subscribed.                                                                                                                                          |
-| `send`             | `(channel: string, payload: unknown) => void`              | Sends a message. Buffered when disconnected and `queueOnDisconnect: true`.                                                                                                                             |
-| `getSubscriptions` | `() => string[]`                                           | Names of the active channels.                                                                                                                                                                          |
-| `getMetrics`       | `() => WsMetrics`                                          | Metrics snapshot. Usable before `init()`.                                                                                                                                                              |
+| Method / property  | Signature                                                                              | Description                                                                                                                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `init`             | `(config: WsPluginConfig) => Promise<void>`                                            | Initialises and connects. Resolves once the first attempt has ended, connected or not: read `state`, or listen to `geoleaf:ws:connected`. Rejects on an invalid configuration or an unknown transport. |
+| `destroy`          | `() => void`                                                                           | Disconnects, drops subscriptions and resets metrics. Idempotent.                                                                                                                                       |
+| `reconnect`        | `() => void`                                                                           | Forces a reconnection and resets the retry counter. No-op if already connected.                                                                                                                        |
+| `state`            | `readonly TransportState`                                                              | Current connection state. See [Connection states](#connection-states).                                                                                                                                 |
+| `subscribe`        | `(channel: string, handler: MessageHandler, options?: SubscribeOptions) => () => void` | Subscribes to a channel, beside its other subscribers. Returns an idempotent function that removes this subscriber only.                                                                               |
+| `unsubscribe`      | `(channel: string) => void`                                                            | Removes every handler of the application from a channel, by name. The layers that read it go on. No-op if not subscribed.                                                                              |
+| `send`             | `(channel: string, payload: unknown) => void`                                          | Sends a message. Buffered when disconnected and `queueOnDisconnect: true`.                                                                                                                             |
+| `getSubscriptions` | `() => string[]`                                                                       | Names of the active channels.                                                                                                                                                                          |
+| `getMetrics`       | `() => WsMetrics`                                                                      | Metrics snapshot. Usable before `init()`.                                                                                                                                                              |
+
+### Several subscribers on one channel
+
+Every subscriber of a channel receives its messages, in the order they subscribed. None takes the place of another, and a
+handler that throws does not deprive the next one. To replace a handler of yours, call the function its subscription
+returned, then subscribe the new one.
+
+A broker that keeps the last message of a topic gives it again when a subscriber joins: the handlers already there receive
+it once more.
+
+### Channels read by a layer
+
+`@geoleaf-plugins/realtime-layer` subscribes to the channels written in the profile, with `{ fromProfile: true }`. A profile
+is a file your application may not have written, so such a subscription:
+
+- leaves the handlers of your code in place, and `unsubscribe(channel)` leaves it in place;
+- is **refused when its channel holds a wildcard**: a level that is `+` or `#`, or `$share/`, whatever the transport. One
+  line in a profile would otherwise read every channel the account may read. The refusal is logged, and fires
+  `geoleaf:ws:channel-refused`.
+
+If your profiles are yours and need wildcards, say so with `allowProfileWildcards: true`:
+
+```js
+await GeoLeaf.Ws.init({
+    transport: "mqtt",
+    url: "wss://broker.example.com/mqtt",
+    allowProfileWildcards: true,
+});
+```
 
 ### Connection states
 
@@ -195,6 +242,7 @@ with `geoleaf:ws:auth-required`. It may be asked again after a connection has he
 disconnected → connecting → connected
 connected    → disconnected → reconnecting → connected
 reconnecting → failed  (when maxRetries > 0 and exhausted)
+failed       → connecting  (network back after exhausted retries, or reconnect())
 ```
 
 | State          | Description                                       |
@@ -322,21 +370,22 @@ All events are dispatched through `document.dispatchEvent()` and consumed with
 > **Note** — These events are separate from the `GeoLeaf.Events` system — they do not travel
 > through it.
 
-| Event                             | Payload                           | Fired when                                                 |
-| --------------------------------- | --------------------------------- | ---------------------------------------------------------- |
-| `geoleaf:ws:connected`            | `{ transport, channels }`         | The connection is established and ready.                   |
-| `geoleaf:ws:disconnected`         | `{ transport, reason }`           | The connection is lost.                                    |
-| `geoleaf:ws:reconnecting`         | `{ attempt, nextDelayMs }`        | A reconnection attempt is in progress.                     |
-| `geoleaf:ws:failed`               | `{ transport, error }`            | Unrecoverable failure (maxRetries reached, or auth error). |
-| `geoleaf:ws:auth-required`        | `{ transport }`                   | The session expired and user action is required.           |
-| `geoleaf:ws:channel-subscribed`   | `{ channel }`                     | A subscription was added or replaced.                      |
-| `geoleaf:ws:channel-refused`      | `{ transport, channel, message }` | The server refused this channel; the others go on.         |
-| `geoleaf:ws:channel-unsubscribed` | `{ channel }`                     | A subscription was removed.                                |
-| `geoleaf:ws:send-queued`          | `{ channel, queueLength }`        | A message was placed in the offline buffer.                |
-| `geoleaf:ws:send-dropped`         | `{ channel }`                     | A message was dropped (`queueOnDisconnect: false`).        |
-| `geoleaf:ws:send-queued-overflow` | `{ channel, droppedPayload }`     | A message was evicted from the buffer (maxQueueSize hit).  |
-| `geoleaf:ws:heartbeat-timeout`    | `{ transport }`                   | The pong timed out — a reconnection was triggered.         |
-| `geoleaf:ws:metrics-updated`      | `WsMetrics`                       | The metrics snapshot was updated.                          |
+| Event                             | Payload                                   | Fired when                                                                            |
+| --------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| `geoleaf:ws:connected`            | `{ transport, channels }`                 | The connection is established and ready.                                              |
+| `geoleaf:ws:disconnected`         | `{ transport, reason }`                   | The connection is lost.                                                               |
+| `geoleaf:ws:reconnecting`         | `{ attempt, nextDelayMs }`                | A reconnection attempt is in progress.                                                |
+| `geoleaf:ws:failed`               | `{ transport, error }`                    | Unrecoverable failure (maxRetries reached, or auth error).                            |
+| `geoleaf:ws:auth-required`        | `{ transport }`                           | The session expired and user action is required.                                      |
+| `geoleaf:ws:channel-subscribed`   | `{ channel }`                             | A subscriber was added to a channel.                                                  |
+| `geoleaf:ws:channel-refused`      | `{ transport, channel, message }`         | The server refused this channel, or a profile asked for a wildcard; the others go on. |
+| `geoleaf:ws:message-dropped`      | `{ transport, channel, maxMessageBytes }` | A message over `maxMessageBytes` was set aside, one event per channel that missed it. |
+| `geoleaf:ws:channel-unsubscribed` | `{ channel }`                             | The last subscriber of a channel was removed.                                         |
+| `geoleaf:ws:send-queued`          | `{ channel, queueLength }`                | A message was placed in the offline buffer.                                           |
+| `geoleaf:ws:send-dropped`         | `{ channel }`                             | A message was dropped (`queueOnDisconnect: false`).                                   |
+| `geoleaf:ws:send-queued-overflow` | `{ channel, droppedPayload }`             | A message was evicted from the buffer (maxQueueSize hit).                             |
+| `geoleaf:ws:heartbeat-timeout`    | `{ transport }`                           | The pong timed out — a reconnection was triggered.                                    |
+| `geoleaf:ws:metrics-updated`      | `WsMetrics`                               | The metrics snapshot was updated.                                                     |
 
 ### Example: listening for incoming messages
 

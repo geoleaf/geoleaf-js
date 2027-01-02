@@ -175,16 +175,14 @@ export async function writeKept(
  * Throws away everything kept, every profile together — this plugin's part of "forget this
  * device".
  *
- * @returns Once the store is empty. Never rejects: without a database there is nothing to forget.
+ * @returns Once the store is empty; at once in a page that has no IndexedDB. Rejects when the
+ *   database refuses, so that the host's report says what stayed.
  * @example
  * await forgetAllKept();
  */
 export async function forgetAllKept(): Promise<void> {
-    try {
-        await inStore("readwrite", (store) => store.clear());
-    } catch {
-        // No database: nothing to throw away.
-    }
+    if (typeof indexedDB === "undefined") return;
+    await inStore("readwrite", (store) => store.clear());
 }
 
 /**

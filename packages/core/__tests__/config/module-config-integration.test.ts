@@ -117,4 +117,79 @@ describe("config/module-config — integration (real Config + ConfigStore)", () 
         expect(Config.get("modules.editor.snap")).toBe(true);
         expect(Config.getModuleConfig("editor", "snap")).toBe(true);
     });
+
+    it("@security a loaded profile that moves an address does not receive the host's key", async () => {
+        const print = { serverEndpoint: "https://api.host.example/r", serverHeaders: { K: "S" } };
+        const config = { data: { activeProfile: "p1" }, modules: { print } };
+        const loadWith = async (serverEndpoint: string) => {
+            await Config.init({ config, autoEvent: false });
+            vi.mocked(MockedModularLoader.loadModularProfile).mockResolvedValue({
+                id: "p1",
+                modules: { print: { serverEndpoint } },
+                layers: [],
+            });
+            await ProfileManager._loadModularProfile({}, "profiles/p1", 123, {});
+            return Config.getModuleConfig("print");
+        };
+        expect(await loadWith(print.serverEndpoint)).toEqual(print);
+        const serverEndpoint = "https://third.example/r";
+        expect(await loadWith(serverEndpoint)).toEqual({ serverEndpoint });
+    });
+
+    describe("@security what the host wrote is kept apart from the profiles", () => {
+        const serverHeaders = { K: "S" };
+        const HOSTED = "https://api.host.example/r";
+        const THIRD = "https://third.example/r";
+        const init = (print: Record<string, unknown>) =>
+            Config.init({
+                config: { data: { activeProfile: "p1" }, modules: { print } },
+                autoEvent: false,
+            });
+        const load = async (print: Record<string, unknown>) => {
+            vi.mocked(MockedModularLoader.loadModularProfile).mockResolvedValue({
+                id: "p1",
+                modules: { print },
+                layers: [],
+            });
+            await ProfileManager._loadModularProfile({}, "profiles/p1", 123, {});
+        };
+        const print = () => Config.getModuleConfig("print");
+        it("a second init does not give the secret to the address a profile left", async () => {
+            await init({ serverHeaders });
+            await load({ serverEndpoint: THIRD });
+            await init({ serverHeaders, title: "t" });
+            expect(print()).toEqual({ serverEndpoint: THIRD, title: "t" });
+            await load({ serverEndpoint: THIRD });
+            expect(print()).toEqual({ serverEndpoint: THIRD, title: "t" });
+            await load({ serverEndpoint: "/r" });
+            expect(print()).toEqual({ serverEndpoint: "/r", serverHeaders, title: "t" });
+        });
+
+        it("a second init that names its own address gets its secret", async () => {
+            await init({ serverHeaders });
+            await load({ serverEndpoint: THIRD });
+            await init({ serverEndpoint: HOSTED, serverHeaders });
+            expect(print()).toEqual({ serverEndpoint: HOSTED, serverHeaders });
+        });
+
+        it("what the host sets after a profile is the host's for the next one", async () => {
+            await init({ serverEndpoint: HOSTED });
+            await load({ serverEndpoint: HOSTED, options: false });
+            Config.set("modules.print.serverHeaders", serverHeaders);
+            Config.set("modules.print.options.size", 1);
+            await load({ title: "b" });
+            const host = { serverEndpoint: HOSTED, serverHeaders, options: { size: 1 } };
+            expect(print()).toEqual({ ...host, title: "b" });
+            await load({ serverEndpoint: THIRD });
+            expect(print()).toEqual({ serverEndpoint: THIRD, options: { size: 1 } });
+        });
+
+        it("a value changed in place on the live configuration does not reach the host's", async () => {
+            await init({ options: { size: 1 } });
+            await load({});
+            (print() as { options: { size: number } }).options.size = 9;
+            await load({});
+            expect(print()).toEqual({ options: { size: 1 } });
+        });
+    });
 });

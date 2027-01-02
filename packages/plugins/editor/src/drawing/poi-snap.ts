@@ -159,12 +159,14 @@ function _asCandidate(
     // `feature.id ?? props.id` inline here, which was right — and the picker's copy of the
     // same idea was not, which is the whole reason the order got a domicile.
     const rawId = resolveFeatureId(feature);
-    const title = (props.title ?? props.name) as string | undefined;
+    const title = [props.title, props.name].find(
+        (v): v is string | number => typeof v === "string" || typeof v === "number"
+    );
     return {
         latlng: { lat, lng },
         distanceMeters: haversineDistance([tap.lng, tap.lat], [lng, lat]),
         layerId,
         ...(rawId !== "" && { id: rawId }),
-        ...(title !== undefined && { title }),
+        ...(title !== undefined && { title: String(title) }),
     };
 }

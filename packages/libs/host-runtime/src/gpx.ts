@@ -31,19 +31,21 @@ export interface GpxEntity {
     readonly geometry: WrittenGeometry;
 }
 
+/** What XML 1.0 forbids in a document: control characters, half a surrogate pair, U+FFFE, U+FFFF. */
+const NOT_XML = /(?![\t\n\r\x7f-\x9f])[\p{Cc}\p{Cs}\uFFFE\uFFFF]/gu;
+
 /**
  * Escapes XML special characters (quotes included) for text and attribute content.
  *
- * The control characters XML 1.0 forbids are dropped: no escape makes them legal, and a single one
- * in an attribute of a third-party source makes the whole document unreadable.
+ * The characters XML 1.0 forbids — control characters, an isolated half of a surrogate pair,
+ * U+FFFE and U+FFFF — are dropped: no escape makes them legal, and a single one in an attribute of a third-party source makes the whole document unreadable.
  *
  * @param text Any text.
  * @returns What can be written between tags or in a quoted attribute.
  */
 export function escapeXml(text: string): string {
-    return [...text]
-        .filter((c) => c >= " " || c === "\t" || c === "\n" || c === "\r")
-        .join("")
+    return text
+        .replace(NOT_XML, "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")

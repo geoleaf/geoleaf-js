@@ -125,7 +125,9 @@ function measure(value: unknown, scale: number, decimals: number): number | null
 function stopNames(trip: Record<string, unknown>): Cell[] {
     const places = Array.isArray(trip["locations"]) ? trip["locations"].filter(isRecord) : [];
     return places
-        .filter((place) => String(place["type"] ?? "break").startsWith("break"))
+        .filter(
+            ({ type }) => type == null || (typeof type === "string" && type.startsWith("break"))
+        )
         .map((place) => cellOf(place["name"]));
 }
 

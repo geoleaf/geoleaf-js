@@ -183,6 +183,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `attributes.fields[].edit.options.firstDay` | string | — | — | "mon" \| "tue" \| "wed" \| "thu" \| "fri" \| "sat" \| "sun" | — |
 | `attributes.fields[].edit.options.format` | string | — | — | "integer" \| "decimal" | — |
 | `attributes.fields[].edit.options.halfStars` | boolean | — | — | — | — |
+| `attributes.fields[].edit.options.keepMetadata` | boolean | — | — | — | `true` pour envoyer la photo avec ses métadonnées (position, date, appareil). Elles sont retirées par défaut, sur l'appareil comme à l'envoi ; une photo compressée pour tenir sous `maxSizeMb` les perd dans tous les cas. |
 | `attributes.fields[].edit.options.labelKey` | string | — | — | — | `action` only — i18n key of the button's text, resolved in the active language. Takes precedence over the field's `label`, shown when no dictionary holds the key. |
 | `attributes.fields[].edit.options.locale` | string | — | — | — | — |
 | `attributes.fields[].edit.options.max` | number \| string | — | — | — | — |
@@ -232,6 +233,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `attributes.fields[].options.firstDay` | string | — | — | "mon" \| "tue" \| "wed" \| "thu" \| "fri" \| "sat" \| "sun" | — |
 | `attributes.fields[].options.format` | string | — | — | "integer" \| "decimal" | — |
 | `attributes.fields[].options.halfStars` | boolean | — | — | — | — |
+| `attributes.fields[].options.keepMetadata` | boolean | — | — | — | `true` pour envoyer la photo avec ses métadonnées (position, date, appareil). Elles sont retirées par défaut, sur l'appareil comme à l'envoi ; une photo compressée pour tenir sous `maxSizeMb` les perd dans tous les cas. |
 | `attributes.fields[].options.labelKey` | string | — | — | — | `action` only — i18n key of the button's text, resolved in the active language. Takes precedence over the field's `label`, shown when no dictionary holds the key. |
 | `attributes.fields[].options.locale` | string | — | — | — | — |
 | `attributes.fields[].options.max` | number \| string | — | — | — | — |

@@ -20,6 +20,7 @@ const mockGetImageCount = vi.fn(() => Promise.resolve(4)); // 1 full + 3 overvie
 const mockTiff = {
     getImage: mockGetImage,
     getImageCount: mockGetImageCount,
+    source: { fetch: vi.fn() },
     firstIFDOffset: 8,
     requestIFD: async (index: number) => ({
         nextIFDByteOffset: index < (await mockGetImageCount()) - 1 ? 1000 + index : 0,

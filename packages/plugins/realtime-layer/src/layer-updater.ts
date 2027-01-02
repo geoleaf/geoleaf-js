@@ -16,12 +16,15 @@
  *
  * In `upsert` and `merge`, a declared `timeField` sets aside a reading older than the one the
  * feature already carries. `replace` swaps the whole set and compares nothing.
+ *
+ * Every mode holds the layer to `maxFeatures`.
  */
 
 import type { DecodedUpdate, GeoJSONGeometry } from "./decoders/i-decoder.js";
 import type { RealtimeConfig } from "./config.js";
-import { touch } from "./stale-tracking.js";
-import { findFeatureIndex } from "./feature-index.js";
+import { forget, idsByLastUpdate, touch } from "./stale-tracking.js";
+import { resolveFeatureId } from "./feature-index.js";
+import { addedTo, noteAdded, warnOnce } from "./feed-limits.js";
 import { log } from "./log.js";
 
 interface GeoLeafGeoJSON {
@@ -68,7 +71,10 @@ export function applyUpdates(
     const mode = config.updateMode ?? "upsert";
 
     if (mode === "replace") {
-        _applyReplace(GeoJSON, targetId, updates);
+        _applyReplace(GeoJSON, updates, {
+            layerId: targetId,
+            maxFeatures: config.maxFeatures ?? Infinity,
+        });
         return;
     }
 
@@ -77,7 +83,16 @@ export function applyUpdates(
         idField: config.idField,
         mergeOnly: mode === "merge",
         timeField: config.timeField,
+        maxFeatures: config.maxFeatures ?? Infinity,
     });
+}
+
+/** Said once: a feed past its limit stays past it at every message. */
+function _sayFull(layerId: string, maxFeatures: number, kept: string): void {
+    const text =
+        `the layer is full, at ${maxFeatures} entities (maxFeatures): ${kept}. ` +
+        "Raise the limit if they are all expected.";
+    warnOnce(layerId, "entities", text);
 }
 
 // ── replace ──────────────────────────────────────────────────────────────────
@@ -89,9 +104,18 @@ export function applyUpdates(
  * so per-feature freshness tracking is meaningless — the previous generation is gone
  * regardless of staleTimeoutMs. Only `upsert`/`merge` accumulate features over time
  * and thus feed the stale-tracking. Do not "fix" this by touching here.
+ *
+ * With no update to compare, an answer over the limit keeps its first entities.
  */
-function _applyReplace(GeoJSON: GeoLeafGeoJSON, layerId: string, updates: DecodedUpdate[]): void {
-    const features: GeoJSONFeature[] = updates.map((u) => ({
+function _applyReplace(
+    GeoJSON: GeoLeafGeoJSON,
+    updates: DecodedUpdate[],
+    { layerId, maxFeatures }: Pick<ApplyRules, "layerId" | "maxFeatures">
+): void {
+    if (updates.length > maxFeatures) {
+        _sayFull(layerId, maxFeatures, "the first of the answer are kept");
+    }
+    const features: GeoJSONFeature[] = updates.slice(0, maxFeatures).map((u) => ({
         type: "Feature",
         properties: { ...u.properties, _realtimeId: u.id },
         geometry: u.geometry ?? null,
@@ -129,6 +153,24 @@ interface ApplyRules {
     mergeOnly: boolean;
     /** Property carrying the date of a reading; absent, the order received decides. */
     timeField: string | undefined;
+    maxFeatures: number;
+}
+
+/** The features of a layer while a batch is applied, found by identity without a search. */
+interface WorkingSet {
+    /** In the order of the layer, those just deleted included. */
+    readonly all: GeoJSONFeature[];
+    /** The first feature of each identity. */
+    readonly byId: Map<string, GeoJSONFeature>;
+    readonly deleted: Set<GeoJSONFeature>;
+}
+
+const _idOf = (feature: GeoJSONFeature, idField: string | undefined): string =>
+    resolveFeatureId(feature.properties, idField, feature.id);
+
+function _index(set: WorkingSet, feature: GeoJSONFeature, idField: string | undefined): void {
+    const id = _idOf(feature, idField);
+    if (!set.byId.has(id)) set.byId.set(id, feature);
 }
 
 /**
@@ -172,16 +214,17 @@ function _asNewFeature(update: DecodedUpdate, idField: string | undefined): GeoJ
 }
 
 /** Apply a single decoded update (delete / upsert / merge) to the working set. */
-function _applyOne(existing: GeoJSONFeature[], update: DecodedUpdate, rules: ApplyRules): void {
+function _applyOne(set: WorkingSet, update: DecodedUpdate, rules: ApplyRules): void {
     const { idField, mergeOnly, layerId } = rules;
+    const target = set.byId.get(update.id);
     if (update.action === "delete") {
-        const idx = findFeatureIndex(existing, update.id, idField);
-        if (idx !== -1) existing.splice(idx, 1);
+        if (target) set.deleted.add(target);
+        set.byId.delete(update.id);
+        forget(layerId, update.id);
+        addedTo(layerId).delete(update.id);
         return; // deletes do not record a touch
     }
 
-    const idx = findFeatureIndex(existing, update.id, idField);
-    const target = existing[idx];
     if (target) {
         // An older reading changes nothing, and does not refresh the feature either: the
         // newer one it lost to already did.
@@ -192,8 +235,11 @@ function _applyOne(existing: GeoJSONFeature[], update: DecodedUpdate, rules: App
         delete target.properties?.["_stale"];
         target.properties = { ...target.properties, ...update.properties };
     } else if (!mergeOnly) {
-        existing.push(_asNewFeature(update, idField));
-    }
+        const added = _asNewFeature(update, idField);
+        set.all.push(added);
+        _index(set, added, idField);
+        noteAdded(layerId, update.id);
+    } else return; // nothing of this entity is in the layer
 
     // Record touch time for stale tracking (non-delete updates only)
     touch(layerId, update.id);
@@ -204,9 +250,39 @@ function _applyUpsertOrMerge(
     updates: DecodedUpdate[],
     rules: ApplyRules
 ): void {
-    const existing = _cloneExisting(GeoJSON.getLayerData(rules.layerId));
+    const all = _cloneExisting(GeoJSON.getLayerData(rules.layerId));
+    const set: WorkingSet = { all, byId: new Map(), deleted: new Set() };
+    for (const feature of all) _index(set, feature, rules.idField);
     for (const update of updates) {
-        _applyOne(existing, update, rules);
+        _applyOne(set, update, rules);
     }
-    GeoJSON.updateLayerData(rules.layerId, { type: "FeatureCollection", features: existing });
+    const kept = all.filter((feature) => !set.deleted.has(feature));
+    const features = _evict(kept, rules);
+    GeoJSON.updateLayerData(rules.layerId, { type: "FeatureCollection", features });
+}
+
+/**
+ * Takes off what exceeds the limit, among what the feed added: first the entities not updated for
+ * longest. The data the layer came with are not the feed's to take off, so a layer that fills the
+ * limit by itself takes no newcomer.
+ */
+function _evict(features: GeoJSONFeature[], rules: ApplyRules): GeoJSONFeature[] {
+    const { layerId, idField } = rules;
+    const excess = features.length - rules.maxFeatures;
+    if (excess <= 0) return features;
+    const added = addedTo(layerId);
+    const rank = new Map(idsByLastUpdate(layerId).map((id, i) => [id, i]));
+    const oldest = features
+        .map((feature) => ({ feature, id: _idOf(feature, idField) }))
+        .filter(({ id }) => added.has(id))
+        .sort((a, b) => (rank.get(a.id) ?? -1) - (rank.get(b.id) ?? -1))
+        .slice(0, excess);
+    if (oldest.length === 0) return features;
+    _sayFull(layerId, rules.maxFeatures, "its own stay, and the last updated of the feed");
+    for (const { id } of oldest) {
+        forget(layerId, id);
+        added.delete(id);
+    }
+    const out = new Set(oldest.map(({ feature }) => feature));
+    return features.filter((feature) => !out.has(feature));
 }

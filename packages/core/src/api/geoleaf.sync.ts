@@ -97,8 +97,9 @@ export const Sync = {
      * captures are kept and set aside, never sent. The page's own origin is always accepted.
      *
      * The plugins that send something of the user's elsewhere ask the same list through
-     * {@link Sync.isWriteOriginAllowed}: the editor for a photo (`uploadEndpoint`), the print
-     * for its server-side render (`serverEndpoint`).
+     * {@link Sync.isWriteOriginAllowed}: the editor for a direct write (`api.baseUrl`) and for a
+     * photo (`uploadEndpoint`), the print for its server-side render (`serverEndpoint`), the
+     * position sharing for its `http` transport (`endpoint`).
      *
      * The list is replaced as a whole. Each entry is reduced to its origin; one that is not an
      * absolute `http(s)` address is dropped with a warning.

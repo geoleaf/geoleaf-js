@@ -12,20 +12,28 @@
 
 import type { IRealtimeSource } from "./sources/i-realtime-source.js";
 import type { RealtimeConfig } from "./config.js";
-import { PollingSource } from "./sources/polling-source.js";
+import type * as PollingModule from "./sources/polling-source.js";
 import type * as PushSources from "./sources/push-sources.js";
 
+/** The polling source, once {@link loadSource} brought it. */
+let _polling: typeof PollingModule | null = null;
 /** The sources a server pushes to, once {@link loadSource} brought them. */
 let _push: typeof PushSources | null = null;
 
 /**
- * Brings the code of a source that is not in the plugin's entry: most feeds are polled, and the
- * two others are downloaded by the pages that open one.
+ * Brings the code of a source. None is in the plugin's entry: a page downloads the one its layers
+ * use, and a page without a live layer downloads none.
  *
  * @param source - `data.realtime.source`.
  * @returns A promise to await before {@link createSource}, or `null` when there is none to.
  */
 export function loadSource(source: RealtimeConfig["source"]): Promise<void> | null {
+    if (source === "polling") {
+        if (_polling) return null;
+        return import("./sources/polling-source.js").then((loaded) => {
+            _polling = loaded;
+        });
+    }
     if (_push || (source !== "sse" && source !== "websocket")) return null;
     return import("./sources/push-sources.js").then((loaded) => {
         _push = loaded;
@@ -33,9 +41,9 @@ export function loadSource(source: RealtimeConfig["source"]): Promise<void> | nu
 }
 
 /** @throws When {@link loadSource} was not awaited. */
-function _loadedPush(): typeof PushSources {
-    if (!_push) throw new Error("[realtime-layer] source not loaded");
-    return _push;
+function _loaded<T>(code: T | null): T {
+    if (!code) throw new Error("[realtime-layer] source not loaded");
+    return code;
 }
 
 /**
@@ -55,11 +63,12 @@ export function createSource(config: RealtimeConfig, layerId: string): IRealtime
                     `[realtime-layer] "${layerId}": data.realtime.url is required for polling source`
                 );
             }
-            return new PollingSource(
+            return new (_loaded(_polling).PollingSource)(
                 config.url,
                 config.intervalMs ?? 30_000,
                 config.decoder,
-                config.fallbackUrl
+                config.fallbackUrl,
+                config.maxMessageBytes
             );
         }
         case "websocket": {
@@ -68,7 +77,7 @@ export function createSource(config: RealtimeConfig, layerId: string): IRealtime
                     `[realtime-layer] "${layerId}": data.realtime.channel is required for websocket source`
                 );
             }
-            return new (_loadedPush().WebSocketSource)(config.channel);
+            return new (_loaded(_push).WebSocketSource)(config.channel);
         }
         case "sse": {
             if (!config.url) {
@@ -76,7 +85,7 @@ export function createSource(config: RealtimeConfig, layerId: string): IRealtime
                     `[realtime-layer] "${layerId}": data.realtime.url is required for sse source`
                 );
             }
-            return new (_loadedPush().SseSource)(config.url);
+            return new (_loaded(_push).SseSource)(config.url);
         }
         default: {
             throw new Error(

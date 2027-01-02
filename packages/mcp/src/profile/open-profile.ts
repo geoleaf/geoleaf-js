@@ -41,7 +41,7 @@ import {
 
 import { nestedTooDeep } from "../data/data-table.js";
 import { RootError, isSetAside, readProfile } from "../profile-root.js";
-import { activeSvg } from "./svg-check.js";
+import { activeSvgFile } from "./svg-check.js";
 
 /** A profile of the folder, opened. */
 export interface OpenedProfile {
@@ -160,7 +160,8 @@ export async function openOrCreate(root: string, id: string): Promise<OpenedProf
  * @returns The asset, with a summary when the file is a feature collection, and where it lies when it is a
  *   FlatGeobuf. Throws a `RootError`:
  *   `too-deep` for a JSON file nested deeper than a map's data, `active-svg` for an SVG that
- *   holds a script, an event handler, an embedded document or a link outside the file.
+ *   holds a script, an event handler, an embedded document or a link outside the file, or that is
+ *   not plain UTF-8.
  */
 export function assetOf(path: string, bytes: Uint8Array): DataAsset {
     const isJson = path.endsWith(".geojson") || path.endsWith(".json");
@@ -173,7 +174,7 @@ export function assetOf(path: string, bytes: Uint8Array): DataAsset {
         );
     }
     // Before it is recorded: an SVG is served again from the origin that publishes the profile.
-    const active = path.endsWith(".svg") ? activeSvg(new TextDecoder().decode(bytes)) : null;
+    const active = path.endsWith(".svg") ? activeSvgFile(bytes) : null;
     if (active !== null) {
         throw new RootError(
             "active-svg",

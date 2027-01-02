@@ -67,17 +67,26 @@ export function addressRefusal(address: string): Outcome | null {
     return localAddressRefusal(address) ?? keyRefusal(address);
 }
 
+/** An address a browser follows out of the page's origin: by its scheme, or by the page's own. */
+const ABSOLUTE = /^(?:https?|wss?):[/\\]/i;
+const OF_PAGE_SCHEME = /^[/\\]{2}[^\s/\\]/;
+
 /**
- * Every address a JSON value holds: each string that starts with `http:`, `https:` or `wss:`.
+ * Every address a JSON value holds: each string a browser reads as an `http:`, `https:`, `ws:` or
+ * `wss:` address, the ones that leave the scheme to the page included.
  *
  * @param value - A document of a profile, or a part of one.
- * @returns The addresses, trimmed, in the order met.
+ * @returns The addresses, trimmed, in the order met; `//host/…` is given as `https://host/…`.
  */
 export function addressesIn(value: unknown): string[] {
     const found: string[] = [];
     const walk = (v: unknown): void => {
-        if (typeof v === "string" && /^(https?|wss):\/\//i.test(v.trim())) found.push(v.trim());
-        else if (Array.isArray(v)) v.forEach(walk);
+        if (typeof v === "string") {
+            // A tab or a line break inside an address is skipped by the browser.
+            const text = v.replace(/[\t\n\r]/g, "").trim();
+            if (ABSOLUTE.test(text)) found.push(text);
+            else if (OF_PAGE_SCHEME.test(text)) found.push(`https:${text}`);
+        } else if (Array.isArray(v)) v.forEach(walk);
         else if (v !== null && typeof v === "object") Object.values(v).forEach(walk);
     };
     walk(value);

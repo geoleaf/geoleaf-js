@@ -162,6 +162,11 @@ const langStorageIt: StorageLangDict = {
         "{0} acquisizioni non saranno mai inviate. L'operazione è definitiva.",
     "storage.quarantine.discard.confirm_one":
         "{0} acquisizione non sarà mai inviata. L'operazione è definitiva.",
+    "storage.quarantine.heldForOwner": "di un'altra persona, in attesa che acceda di nuovo",
+    "storage.quarantine.discardHeld.confirm":
+        "{0} acquisizioni di un'altra persona andranno perse e non saranno mai inviate. L'operazione è definitiva.",
+    "storage.quarantine.discardHeld.confirm_one":
+        "{0} acquisizione di un'altra persona andrà persa e non sarà mai inviata. L'operazione è definitiva.",
     "storage.quarantine.discard.yes": "Abbandona definitivamente",
     "storage.quarantine.requeued": "{0} acquisizioni rimesse in coda",
     "storage.quarantine.requeued_one": "{0} acquisizione rimessa in coda",

@@ -38,7 +38,7 @@
  */
 
 import { getNestedValue } from "@geoleaf/host-runtime";
-import { mintFeatureIds, resolveFeatureId } from "./feature-id.js";
+import { _str, mintFeatureIds, resolveFeatureId } from "./feature-id.js";
 import { formatValue } from "./format-value.js";
 import { sortInPlace } from "./sort.js";
 import type { SortState } from "./sort.js";
@@ -255,7 +255,7 @@ function searchableText(feature: TableFeature): string {
     const parts: string[] = [];
     if (state.searchFields) {
         for (const field of state.searchFields) {
-            parts.push(String(readField(feature, field) ?? ""));
+            parts.push(_str(readField(feature, field)));
         }
     } else {
         for (const col of state.columns) {

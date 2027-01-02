@@ -92,7 +92,8 @@ with a status line above them:
   platform can speak.
 
 The status line stays empty while everything is well. When a recomputation is refused, it says why
-for as long as the driver is off route, and guidance carries on along the route it has. When no
+for as long as the driver is off route, and guidance carries on along the route it has. An engine
+that fails, or answers a place off the Earth, counts as a refusal. When no
 position comes — location refused, no geolocation on the device, no fix in time — it says that too,
 until a fix comes back.
 

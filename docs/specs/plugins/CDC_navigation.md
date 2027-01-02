@@ -4,8 +4,8 @@ title: navigation — le guidage temps réel, et les quatre adaptateurs qui le r
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: c5971d230
-date: 1er janvier 2027
+verifie_contre: 386dcc701
+date: 2 janvier 2027
 ---
 
 # navigation — le guidage temps réel, et les quatre adaptateurs qui le rendent portable
@@ -755,6 +755,9 @@ l'interroge donc **jamais** pour décider s'il tente un recalcul — il tente, e
 Ce que l'événement `online` apporte est autre chose : _quelque chose vient de changer, ça vaut la
 peine de réessayer maintenant_. Il **raccourcit l'attente en cours**, il n'autorise ni ne refuse
 une tentative.
+
+Un moteur qui **lève**, ou dont le tracé porte une position hors de la Terre, compte comme un échec
+ordinaire : l'itinéraire suivi reste, et l'attente s'allonge (`engine/runtime.ts`).
 
 L'arbitrage se décide sur ce que coûte une erreur : un faux positif coûte une requête, qui échouera
 et relancera l'espacement ; un faux négatif aurait coûté une attente **entière** alors que le

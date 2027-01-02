@@ -11,6 +11,7 @@
 
 import { getLog } from "../../utils/general/di-accessors.js";
 import { isHexColor } from "../../utils/validators/general-validators.js";
+import { isEmailShape } from "../../utils/validators/email-shape.js";
 import { validateUrl } from "../security/index.js";
 
 import type { GeoJSONFeature } from "./geojson-types.js";
@@ -112,9 +113,6 @@ const _ALLOWED_SCHEMES = ["mailto:", "tel:"];
 /** Fixed resolution base — keeps the check independent of the ambient `location`. */
 const _URL_BASE = "https://localhost";
 
-/** Email shape check (same pattern as utils/validators/general-validators). */
-const _EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /**
  * Check whether a feature property value is usable as a link.
  *
@@ -159,7 +157,7 @@ function _validateUrlEmailFields(
             });
         }
     }
-    if (typeof props.email === "string" && !_EMAIL_RE.test(props.email)) {
+    if (typeof props.email === "string" && !isEmailShape(props.email)) {
         errors.push({
             featureId,
             field: "properties.email",

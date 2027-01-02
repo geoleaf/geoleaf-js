@@ -19,6 +19,7 @@ import { getFieldValue, normalizeTags } from "./field-access.js";
 import { getGeoLeaf } from "../../../utils/general/geoleaf-global.js";
 import type { FeatureLike } from "./types.js";
 import type { TaxonomyCategory } from "../../taxonomy/types.js";
+import { valueText } from "../../../utils/general/value-text.js";
 
 /**
  * Whether the taxonomy capability is there to answer: its namespace mounted, and not switched
@@ -80,9 +81,9 @@ export function distinctFieldValues(
         if (asTags) {
             normalizeTags(v).forEach((t) => out.add(t));
         } else if (Array.isArray(v)) {
-            v.forEach((x) => out.add(String(x)));
+            v.forEach((x) => out.add(valueText(x)));
         } else if (v !== null && v !== undefined && v !== "") {
-            out.add(String(v));
+            out.add(valueText(v));
         }
     }
     return Array.from(out).sort();

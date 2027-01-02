@@ -164,6 +164,11 @@ const langStorageFr = {
         "{0} saisies ne seront jamais envoyées. Cet abandon est définitif.",
     "storage.quarantine.discard.confirm_one":
         "{0} saisie ne sera jamais envoyée. Cet abandon est définitif.",
+    "storage.quarantine.heldForOwner": "d'une autre personne, en attente de sa reconnexion",
+    "storage.quarantine.discardHeld.confirm":
+        "{0} saisies d'une autre personne seront perdues, jamais envoyées. C'est définitif.",
+    "storage.quarantine.discardHeld.confirm_one":
+        "{0} saisie d'une autre personne sera perdue, jamais envoyée. C'est définitif.",
     "storage.quarantine.discard.yes": "Abandonner définitivement",
     "storage.quarantine.requeued": "{0} saisies remises en file",
     "storage.quarantine.requeued_one": "{0} saisie remise en file",

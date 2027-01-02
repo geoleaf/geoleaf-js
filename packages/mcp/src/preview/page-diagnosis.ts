@@ -48,11 +48,12 @@ const NOT_REPEATED = "(not repeated: not a name the profile declares)";
 
 /**
  * The basemap key the page reports, when it is one the profile declares — or, for a profile that
- * declares none, when it has the shape of a key of the map's own.
+ * declares none, when it has the shape of a key of the map's own. A declared key is still a third
+ * party's text: cleaned and cut like the rest.
  */
 function basemapKey(active: string, basemaps: readonly string[]): string {
     const isKnown = basemaps.length > 0 ? basemaps.includes(active) : BASEMAP_KEY.test(active);
-    return isKnown ? active : NOT_REPEATED;
+    return isKnown ? quoted(active, MAX_PAGE_KEY) : NOT_REPEATED;
 }
 
 /**

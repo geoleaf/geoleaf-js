@@ -27,6 +27,8 @@ const langTemplateEs: LangDict = {
         "El canal en tiempo real no está conectado: no se puede compartir la posición.",
     "position-share.error.notConfigured":
         "La configuración del uso compartido de la posición está incompleta: no se puede compartir la posición.",
+    "position-share.error.originRefused":
+        "La aplicación no autoriza este destino: no se envía ninguna posición.",
     "position-share.error.refused": "El servidor rechazó la posición: se ha dejado de compartir.",
     "position-share.panel.note": "Un aviso permanece visible mientras se comparte.",
 };

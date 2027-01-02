@@ -273,6 +273,28 @@ describe("what is handed back", () => {
         expect(sessionStorage.length).toBe(1);
         expect(sessionStorage.getItem("gl-selected-profile")).toBe("parc");
     });
+
+    it("🛑 a store that refuses is said, never passed over", () => {
+        const steps = new Map<string, () => void>();
+        host.GeoLeaf = {
+            Storage: { registerForgetStep: (id: string, step: () => void) => steps.set(id, step) },
+        };
+        registerLocalDraftForget();
+        vi.stubGlobal(
+            "sessionStorage",
+            new Proxy(
+                {},
+                {
+                    ownKeys: () => {
+                        throw new Error("storage refused");
+                    },
+                }
+            )
+        );
+        expect(hasLocalDraft()).toBe(false);
+        expect(() => steps.get("editor")?.()).toThrow("storage refused");
+        vi.unstubAllGlobals();
+    });
 });
 
 describe("« forget this device » while a form is open", () => {

@@ -69,7 +69,7 @@ describe("a host resolver answers first", () => {
         fetchMock.mockResolvedValueOnce({ ok: true, json: async () => LIST });
         const el = dropdownComponent.formRender!("", field(), vi.fn(), CTX);
         await settle();
-        expect(fetchMock).toHaveBeenCalledWith(URL_);
+        expect(fetchMock).toHaveBeenCalledWith(URL_, expect.anything());
         expect(offered(el)).toEqual(["open", "closed"]);
     });
 });

@@ -4,8 +4,8 @@ title: taxonomy — le symbole du point, piloté par la donnée
 capability_id: taxonomy
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2ad13a26e
-date: 31 décembre 2026
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # taxonomy — le symbole du point, piloté par la donnée

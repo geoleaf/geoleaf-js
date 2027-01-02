@@ -34,6 +34,7 @@ import {
     registerPane,
 } from "@geoleaf/host-runtime";
 import { LANGS } from "./lang/index.js";
+import { unawaited } from "./unawaited.js";
 import { SHARED_WORDS } from "./lang/shared-words.js";
 
 // The route model IS the public contract of this package, and a consumer that only wants to
@@ -202,9 +203,9 @@ onToolbarAction("routing", () => {
 // third, which saves it.
 if (typeof document !== "undefined") {
     wireEntryPoint((destination) => {
-        void goTo(destination);
+        unawaited(goTo(destination), "The way to a place");
     });
-    wireCircuitEntry((target) => void startCircuit(target));
+    wireCircuitEntry((target) => unawaited(startCircuit(target), "The circuit"));
     wireGpxEntry((target) => exportCircuit(target));
     readyOnCard(gpxActionId());
 }

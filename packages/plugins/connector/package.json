@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/connector",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf Connector Plugin — Universal fetch interceptor for authenticated GeoJSON, FlatGeobuf, KML, CSV and OGC API data sources",
@@ -51,10 +51,11 @@
         "@geoleaf/core": "^4.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/host-runtime": "*",
         "@vitest/coverage-istanbul": "^4.1.11",
+        "fake-indexeddb": "^6.2.9",
         "rimraf": "^6.1.5",
         "rollup": "^4.63.1",
         "typescript": "^5.9.3",

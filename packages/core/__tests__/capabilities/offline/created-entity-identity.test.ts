@@ -203,6 +203,12 @@ describe("la restauration pose l'identité de l'enregistrement", () => {
         expect(layers.getFeatureById("sites", localId)).toBeNull();
     });
 
+    test("a row whose identity cannot be turned into text still settles the write", async () => {
+        await capture();
+        serve([{ id: { toString: 1, valueOf: 1 }, updated_at: { toString: 1, valueOf: 1 } }]);
+        await expect(pushOutbox()).resolves.toMatchObject({ pushed: 1 });
+    });
+
     test("garde : une entité qui porte déjà son identité n'est pas re-tamponnée", async () => {
         await applyEdit({
             layerId: "sites",

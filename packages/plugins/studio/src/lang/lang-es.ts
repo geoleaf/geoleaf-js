@@ -301,6 +301,8 @@ const langStudioEs: LangDict = {
         "Conversión: este TopoJSON tiene demasiados vértices una vez desplegados sus arcos (más de {max}).",
     "studio.convert.more": "Conversión: otras advertencias: {n}.",
     "studio.import.badSvg": "Este archivo no es un SVG legible.",
+    "studio.import.svgNotUtf8":
+        "Este SVG no está en UTF-8. Guárdelo en UTF-8 e impórtelo de nuevo.",
     "studio.import.svgCleaned":
         "Se han quitado del SVG elementos activos (scripts, gestores de eventos, enlaces externos).",
     "studio.data.current": "Fuente actual",

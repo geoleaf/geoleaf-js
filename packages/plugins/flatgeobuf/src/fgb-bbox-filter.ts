@@ -12,17 +12,18 @@
  *   - maxBytes ceiling enforced on the sum of the ranges read (default 50 MB).
  *   - The ranges go through this plugin's own client: header judged on the bytes the library
  *     parses, and a host that ignores `Range` refused.
+ *   - Each feature walked before it is unfolded: vertices, nesting and repeats are limited.
  *   - AbortSignal propagated.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 import { HttpReader } from "flatgeobuf/lib/mjs/http-reader.js";
-import { fromFeature } from "flatgeobuf/lib/mjs/geojson/feature.js";
 import type { Feature } from "geojson";
 import type { FgbBbox, FgbBboxOptions, FgbLoadResult } from "./types.js";
 import { validateLoadPreconditions, collectFeatures } from "./internal.js";
 import { DEFAULT_MAX_BYTES, GuardedRangeClient } from "./fgb-guards.js";
+import { guardedFromFeature } from "./fgb-feature-guard.js";
 
 /** Default auto-refresh debounce in ms. */
 const DEFAULT_DEBOUNCE_MS = 300;
@@ -54,7 +55,8 @@ function _validateBbox(bbox: FgbBbox): boolean {
  * @returns The filtered FeatureCollection.
  * @throws Error if the URL or bbox is invalid, or the fetch fails.
  * @throws {FgbRefusedError} If the header is one no reader survives, the ranges add up to more
- *   than `maxBytes`, or the host does not serve byte ranges.
+ *   than `maxBytes`, the host does not serve byte ranges, or a geometry is malformed or unfolds
+ *   past the vertices a load may hold.
  */
 export async function loadFgbBbox(
     url: string,
@@ -72,19 +74,21 @@ export async function loadFgbBbox(
     // The library walks the R-tree and asks for byte ranges; the ranges themselves are served by
     // this plugin's client, which counts them and judges the header.
     const fgbRect = { minX: bbox.minX, minY: bbox.minY, maxX: bbox.maxX, maxY: bbox.maxY };
-    const client = new GuardedRangeClient(
-        safeUrl,
-        options.maxBytes ?? DEFAULT_MAX_BYTES,
-        options.signal
-    );
+    const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
+    const client = new GuardedRangeClient(safeUrl, maxBytes, options.signal);
     const reader = await HttpReader.openSource(client);
     const header: Record<string, unknown> = { ...reader.header };
 
-    return collectFeatures(selectFeatures(reader, fgbRect), options, () => header);
+    return collectFeatures(selectFeatures(reader, fgbRect, maxBytes), options, () => header);
 }
 
 /** The features of a bbox, as GeoJSON. */
-async function* selectFeatures(reader: HttpReader, rect: FgbBbox): AsyncGenerator<Feature> {
+async function* selectFeatures(
+    reader: HttpReader,
+    rect: FgbBbox,
+    maxBytes: number
+): AsyncGenerator<Feature> {
+    const fromFeature = guardedFromFeature(maxBytes);
     for await (const hit of reader.selectBbox(rect)) {
         yield fromFeature(hit.id, hit.feature, reader.header) as Feature;
     }

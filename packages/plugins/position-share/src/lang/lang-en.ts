@@ -26,6 +26,8 @@ const langTemplateEn: LangDict = {
         "The real-time channel is not connected: the position cannot be shared.",
     "position-share.error.notConfigured":
         "The position sharing configuration is incomplete: the position cannot be shared.",
+    "position-share.error.originRefused":
+        "The application does not allow this destination: no position is sent there.",
     "position-share.error.refused": "The server refused the position: sharing has stopped.",
     "position-share.panel.note": "A banner stays on screen while sharing is on.",
 };

@@ -6,7 +6,7 @@
  * from memory and only the database still holds it — exactly the state an expired session
  * reaches on a device.
  *
- * ⚠️ It implements `get`, `put` and `delete` on one store, and the success path of `open`.
+ * ⚠️ It implements `get`, `put`, `delete`, `clear` and `getAllKeys` on one store, and the success path of `open`.
  * Nothing else: a caller reaching for more gets `undefined` and should extend the double
  * rather than trust a partial one.
  *
@@ -81,6 +81,8 @@ export function makeIDBDouble() {
                 put: (value: IDBDoubleRecord) =>
                     request(() => void records.set(value.baseUrl, structuredClone(value))),
                 delete: (key: string) => request(() => void records.delete(key)),
+                clear: () => request(() => records.clear()),
+                getAllKeys: () => request(() => [...records.keys()]),
             }),
         };
 

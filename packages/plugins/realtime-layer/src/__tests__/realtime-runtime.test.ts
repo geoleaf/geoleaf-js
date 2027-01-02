@@ -3,7 +3,7 @@
  *
  * Mocks GeoLeaf.GeoJSON so no real MapLibre instance is needed.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import {
     start,
     stop,
@@ -63,6 +63,15 @@ class NoOpDecoder implements IDecoder {
 }
 
 // ── setup ─────────────────────────────────────────────────────────────────────
+
+// The code of a polled feed is downloaded with the first one: there before the tests, so that each
+// of them sees its feed start at once. The download itself: `source-on-demand.test.ts`.
+beforeAll(async () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    _layers = { first: { id: "first", config: pollingLayerConfig() } };
+    start("first");
+    await vi.waitFor(() => expect(getStatus("first").active).toBe(true));
+});
 
 beforeEach(() => {
     stopAll();

@@ -16,6 +16,7 @@
 
 import { getActiveLang } from "../../../utils/i18n/i18n.js";
 import { el, i18n, safeLinkUrl, svgUseIcon, type BadgeStyle, type RenderField } from "./dom.js";
+import { asPrimitive, valueText } from "../../../utils/general/value-text.js";
 
 /** Structural view of a price object accepted by {@link renderList}. */
 interface PriceLike {
@@ -111,7 +112,7 @@ export function renderText(
         const titleH2 = el("h2", "gl-poi-sidepanel__title");
         if (iconSymbolId) titleH2.appendChild(svgUseIcon(iconSymbolId));
         const titleSpan = el("span", "gl-poi-sidepanel__title-text");
-        titleSpan.textContent = (value as string) || "";
+        titleSpan.textContent = valueText(value || "");
         titleH2.appendChild(titleSpan);
         return titleH2;
     }
@@ -125,7 +126,7 @@ export function renderText(
         element.style.lineHeight = "1.6";
     }
 
-    element.textContent = value as string;
+    element.textContent = valueText(value);
     return element;
 }
 
@@ -168,7 +169,7 @@ export function renderBadge(
               ? " gl-poi-badge--category"
               : "";
     const badge = el("span", `gl-poi-badge${variant}`);
-    badge.textContent = value as string;
+    badge.textContent = valueText(value);
 
     if (badgeStyle) {
         badge.style.backgroundColor = badgeStyle.background;
@@ -196,7 +197,7 @@ export function renderLink(config: RenderField, value: unknown): HTMLElement | n
     if (!value) return null;
 
     // Validate at the sink before assigning to anchor.href.
-    const href = safeLinkUrl(String(value));
+    const href = safeLinkUrl(valueText(value));
     if (!href) return null;
 
     const container = el("div", "gl-poi-link-container");
@@ -214,9 +215,11 @@ export function renderLink(config: RenderField, value: unknown): HTMLElement | n
 
 /** Builds the human-readable price range string for a price object. */
 function buildPriceText(data: PriceLike): string {
-    const safeFrom = Number.isFinite(Number(data.from)) ? Number(data.from) : null;
-    const safeTo = Number.isFinite(Number(data.to)) ? Number(data.to) : null;
-    const safeCurrency = data.currency || "USD";
+    const from = Number(asPrimitive(data.from));
+    const to = Number(asPrimitive(data.to));
+    const safeFrom = Number.isFinite(from) ? from : null;
+    const safeTo = Number.isFinite(to) ? to : null;
+    const safeCurrency = valueText(data.currency || "USD");
     if (safeFrom !== null && safeTo !== null)
         return `From ${safeFrom} to ${safeTo} ${safeCurrency}`;
     if (safeFrom !== null) return `From ${safeFrom} ${safeCurrency}`;
@@ -242,7 +245,7 @@ function renderPriceObject(data: PriceLike): HTMLElement | null {
     }
     if (data.description) {
         const desc = document.createElement("p");
-        desc.textContent = data.description;
+        desc.textContent = valueText(data.description);
         desc.style.fontSize = "0.85rem";
         desc.style.color = "var(--gl-color-text-muted)";
         div.appendChild(desc);
@@ -265,7 +268,7 @@ function renderArrayList(data: unknown[]): HTMLElement {
     ul.style.listStyleType = "disc";
     data.forEach((item) => {
         const li = document.createElement("li");
-        li.textContent = item as string;
+        li.textContent = valueText(item);
         ul.appendChild(li);
     });
     return ul;
@@ -378,7 +381,7 @@ function buildDataTableBody(
         if (columns) {
             columns.forEach((col: TableColumn, colIndex: number) => {
                 const td = document.createElement("td");
-                td.textContent = (row[col.key] as string) || "";
+                td.textContent = valueText(row[col.key] || "");
                 td.style.padding = "8px";
                 if (borders.row !== false && rowIndex < tableData.length - 1)
                     td.style.borderBottom = `1px solid ${borders.color || borderColor}`;
@@ -469,7 +472,7 @@ export function renderTags(config: RenderField, value: unknown): HTMLElement | n
 
     tags.forEach((tag: string) => {
         const tagSpan = el("span", "gl-poi-tag");
-        tagSpan.textContent = tag;
+        tagSpan.textContent = valueText(tag);
         div.appendChild(tagSpan);
     });
 
@@ -488,7 +491,7 @@ export function renderTags(config: RenderField, value: unknown): HTMLElement | n
  * @returns The rendered element, or `null` when the value is non-numeric.
  */
 export function renderRating(config: RenderField, value: unknown): HTMLElement | null {
-    const numRating = parseFloat(value as string);
+    const numRating = parseFloat(valueText(value));
     if (!Number.isFinite(numRating)) return null;
 
     const container = el("div", "gl-rating gl-rating--stat");
@@ -552,7 +555,9 @@ export function renderReviews(config: RenderField, value: unknown): HTMLElement 
         header.style.fontWeight = "600";
         header.style.marginBottom = "4px";
 
-        const safeAuthor = review.authorName || i18n("feature-info.review.anonymous", "Anonyme");
+        const safeAuthor = valueText(
+            review.authorName || i18n("feature-info.review.anonymous", "Anonyme")
+        );
         const safeRating = Number.isFinite(review.rating) ? review.rating : 0;
         const verifiedMark = review.verified ? " ✓" : "";
         header.textContent = `${safeAuthor} - ⭐${safeRating}/5${verifiedMark}`;
@@ -560,7 +565,7 @@ export function renderReviews(config: RenderField, value: unknown): HTMLElement 
 
         if (review.comment) {
             const comment = document.createElement("p");
-            comment.textContent = review.comment;
+            comment.textContent = valueText(review.comment);
             comment.style.fontSize = "0.85rem";
             comment.style.marginBottom = "4px";
             reviewDiv.appendChild(comment);
@@ -570,7 +575,7 @@ export function renderReviews(config: RenderField, value: unknown): HTMLElement 
             const date = document.createElement("p");
             date.style.fontSize = "0.75rem";
             date.style.color = "var(--gl-color-text-muted)";
-            date.textContent = review.createdAt;
+            date.textContent = valueText(review.createdAt);
             reviewDiv.appendChild(date);
         }
 

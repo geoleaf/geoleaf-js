@@ -80,6 +80,21 @@ describe("httpTransport — the requests it sends", () => {
         }
     });
 
+    it("follows no redirection: a sign-in page answering 200 is not a file written", async () => {
+        const modes: unknown[] = [];
+        vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+            modes.push(init.redirect);
+            return Promise.resolve(new Response(null, { status: 200 }));
+        });
+        configure();
+        const transport = httpTransport(publicationFolder("demo", PAGE) as URL);
+        await transport.read("profile.json");
+        await transport.exists("profile.json");
+        await transport.write("profile.json", new Uint8Array(), "application/json");
+        await transport.remove("profile.json");
+        expect(modes).toEqual(["error", "error", "error", "error"]);
+    });
+
     it("says a refused write was refused", async () => {
         vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 403 })));
         configure();

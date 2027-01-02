@@ -68,6 +68,7 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
+import { valueText } from "../../../utils/general/value-text.js";
 import { keepLayerDataOffline, StorageContract } from "../../../kernel/shared/index.js";
 import { coreConfigGet, coreProfileLayerConfig } from "../config-seam.js";
 import { parseDataOrigins, pullVerdict } from "../data-origins.js";
@@ -239,7 +240,7 @@ function toFeatureRecord(
 
     const rawServerId = shape.id ?? properties.id;
     if (rawServerId === undefined || rawServerId === null || rawServerId === "") return null;
-    const serverId = String(rawServerId);
+    const serverId = valueText(rawServerId);
 
     const declaredLocalId = properties.local_id;
     const localId =
@@ -257,7 +258,7 @@ function toFeatureRecord(
         version:
             marker === undefined || marker === null
                 ? null
-                : { kind: "timestamp", value: String(marker) },
+                : { kind: "timestamp", value: valueText(marker) },
         feature,
         sourceKey,
     };

@@ -445,13 +445,13 @@ describe("1.3 — un refus de quota est distingué, traité, et réessayé UNE f
         const h = await mountWorker({
             seedTiles: 600,
             declaredMax: 1000,
-            failFirstPutOn: { cache: /-static$/, error: quotaError() },
+            failFirstPutOn: { cache: /-assets$/, error: quotaError() },
         });
 
         await route(h, `${APP_ORIGIN}/dist/app.js`);
 
         const tiles = h.caches.get("geoleaf-data-tiles")!;
-        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-static"))!;
+        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-assets"))!;
 
         // The overflowing store is NOT the one being emptied: tiles are the
         // re-downloadable class, the application script is not in the same way.
@@ -467,12 +467,12 @@ describe("1.3 — un refus de quota est distingué, traité, et réessayé UNE f
         const h = await mountWorker({
             seedTiles: 600,
             declaredMax: 1000,
-            failFirstPutOn: { cache: /-static$/, error: quotaError() },
+            failFirstPutOn: { cache: /-assets$/, error: quotaError() },
         });
 
         await route(h, `${APP_ORIGIN}/dist/app.js`);
 
-        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-static"))!;
+        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-assets"))!;
         expect(staticCache.puts).toEqual([`${APP_ORIGIN}/dist/app.js`]);
         expect(staticCache.entries).toContain(`${APP_ORIGIN}/dist/app.js`);
     });
@@ -481,13 +481,13 @@ describe("1.3 — un refus de quota est distingué, traité, et réessayé UNE f
         const h = await mountWorker({
             seedTiles: 600,
             declaredMax: 1000,
-            failFirstPutOn: { cache: /-static$/, error: new TypeError("Request method POST") },
+            failFirstPutOn: { cache: /-assets$/, error: new TypeError("Request method POST") },
         });
 
         await route(h, `${APP_ORIGIN}/dist/app.js`);
 
         const tiles = h.caches.get("geoleaf-data-tiles")!;
-        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-static"))!;
+        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-assets"))!;
         expect(tiles.deletes).toHaveLength(0);
         expect(staticCache.puts).toHaveLength(0);
     });
@@ -500,13 +500,13 @@ describe("1.3 — un refus de quota est distingué, traité, et réessayé UNE f
         const h = await mountWorker({
             seedTiles: 600,
             declaredMax: 0,
-            failFirstPutOn: { cache: /-static$/, error: quotaError() },
+            failFirstPutOn: { cache: /-assets$/, error: quotaError() },
         });
 
         await route(h, `${APP_ORIGIN}/dist/app.js`);
 
         const tiles = h.caches.get("geoleaf-data-tiles")!;
-        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-static"))!;
+        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-assets"))!;
         expect(tiles.deletes.length).toBeGreaterThan(0);
         expect(staticCache.puts).toHaveLength(1);
         // And the ROUTINE trim stays disabled: no tile was trimmed without a refusal.
@@ -519,12 +519,12 @@ describe("1.3 — un refus de quota est distingué, traité, et réessayé UNE f
         const h = await mountWorker({
             seedTiles: 0,
             declaredMax: 1000,
-            failFirstPutOn: { cache: /-static$/, error: quotaError() },
+            failFirstPutOn: { cache: /-assets$/, error: quotaError() },
         });
 
         await route(h, `${APP_ORIGIN}/dist/app.js`);
 
-        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-static"))!;
+        const staticCache = [...h.caches.values()].find((c) => c.name.endsWith("-assets"))!;
         expect(staticCache.puts).toHaveLength(0);
         expect(h.warnings.join("\n")).toMatch(/quota/i);
     });
@@ -572,7 +572,7 @@ describe("1.4 — le signal d'éviction remonte, et seulement quand il le doit",
         const h = await mountWorker({
             seedTiles: 600,
             declaredMax: 1000,
-            failFirstPutOn: { cache: /-static$/, error: quotaError() },
+            failFirstPutOn: { cache: /-assets$/, error: quotaError() },
         });
 
         await route(h, `${APP_ORIGIN}/dist/app.js`);

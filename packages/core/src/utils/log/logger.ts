@@ -61,6 +61,15 @@ let quietMode = false; // silent mode for repetitive logs
 const groupedMessageCounts = new Map<string, number>(); // groups similar messages together
 const MAX_GROUPED_ENTRIES = 200; // cap to prevent unbounded growth
 
+/** One logged value as text. An object with a member named `toString` may refuse to be converted. */
+const argText = (arg: unknown): string => {
+    try {
+        return String(arg);
+    } catch {
+        return "[object]";
+    }
+};
+
 const formatPrefix = (type: string): string => `[GeoLeaf.${type}]`;
 
 // Detects if a message is repetitive or non-critical informational
@@ -414,7 +423,7 @@ const _LogImpl: LogImplInterface = {
 
     debug(...args: unknown[]): void {
         if (currentLevel <= LEVELS.DEBUG) {
-            const message = args.map((a) => String(a)).join(" ");
+            const message = args.map(argText).join(" ");
             if (quietMode && isRepetitiveMessage(message)) {
                 if (!handleGroupedMessage(message, args)) return;
             }
@@ -425,7 +434,7 @@ const _LogImpl: LogImplInterface = {
 
     info(...args: unknown[]): void {
         if (currentLevel <= LEVELS.INFO) {
-            const message = args.map((a) => String(a)).join(" ");
+            const message = args.map(argText).join(" ");
 
             // In quiet mode, filter more aggressively
             if (quietMode) {

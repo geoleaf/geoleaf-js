@@ -392,6 +392,23 @@ describe("showLoginModal", () => {
             expect(getError().textContent).not.toContain("Invalid server response");
         });
 
+        it("names a redirection in the window's language, not as a network failure", async () => {
+            const { AuthClient, AuthError } = await import("../auth-client.js");
+            (AuthClient.login as ReturnType<typeof vi.fn>).mockRejectedValue(
+                new AuthError("Redirection refused")
+            );
+
+            promise = showLoginModal(BASE_CONFIG);
+            await vi.waitFor(() => expect(getOverlay()).not.toBeNull());
+            getLoginInput().value = "user@example.com";
+            getPasswordInput().value = "pw";
+            getForm().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+            await vi.waitFor(() => expect(getError().hidden).toBe(false));
+            expect(getError().textContent).toContain("autre adresse");
+            expect(getError().textContent).not.toContain("Redirection refused");
+        });
+
         it("shows network error message on AuthError Network unavailable", async () => {
             const { AuthClient, AuthError } = await import("../auth-client.js");
             (AuthClient.login as ReturnType<typeof vi.fn>).mockRejectedValue(

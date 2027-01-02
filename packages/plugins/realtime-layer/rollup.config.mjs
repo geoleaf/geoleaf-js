@@ -48,7 +48,11 @@ export default {
             // The plugin's log is shared too, and the decoder writes to it: left unassigned,
             // it followed the decoder into `gtfs-rt`, and the entry — which logs as well —
             // then imported the whole protobuf graph statically, at boot.
-            if (/[\\/]src[\\/]log\.ts$/.test(id)) return "runtime";
+            // So are the modules the entry shares with the chunks of a running feed: the limits, what
+            // is known of each entity, and how an entity is recognised.
+            const shared =
+                /[\\/]src[\\/](log|polling-limits|feed-limits|stale-tracking|feature-index)\.ts$/;
+            if (shared.test(id)) return "runtime";
         },
     },
     // @geoleaf/core is never bundled — loaded separately by the host page

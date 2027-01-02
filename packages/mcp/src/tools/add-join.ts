@@ -73,7 +73,11 @@ const inputSchema = z.object({
     }),
     fields: z
         .record(
-            z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/),
+            z
+                .string()
+                .regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/)
+                // A feature without the field would read the one every object inherits.
+                .refine((key) => !(key in Object.prototype), "an inherited name is not a field"),
             z.object({
                 column: name,
                 type: z.enum(["number", "string"]),

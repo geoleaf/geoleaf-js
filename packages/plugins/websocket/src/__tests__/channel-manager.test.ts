@@ -22,7 +22,7 @@ describe("ChannelManager", () => {
         expect(handler).toHaveBeenCalledWith({ x: 1 });
     });
 
-    it("replaces handler when subscribing to the same channel twice", () => {
+    it("serves both handlers when subscribing to the same channel twice", () => {
         const transport = new MockTransport();
         const manager = new ChannelManager();
         manager.attach(transport);
@@ -33,7 +33,7 @@ describe("ChannelManager", () => {
         manager.subscribe("chan-a", h2);
 
         transport.simulateMessage("chan-a", "hello");
-        expect(h1).not.toHaveBeenCalled();
+        expect(h1).toHaveBeenCalledWith("hello");
         expect(h2).toHaveBeenCalledWith("hello");
     });
 

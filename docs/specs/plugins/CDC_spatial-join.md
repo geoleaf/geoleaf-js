@@ -4,8 +4,8 @@ title: spatial-join — les points d'une couche comptés et agrégés par polygo
 plugin_id: spatial-join
 package: "@geoleaf-plugins/spatial-join"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
-date: 25 décembre 2026
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # spatial-join — les points d'une couche comptés et agrégés par polygone d'une autre

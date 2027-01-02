@@ -51,6 +51,8 @@
 import { Log } from "../../../utils/log/index.js";
 import { StorageContract } from "../../../kernel/shared/index.js";
 import { belongsToActiveProfile, coreProfileLayerConfig } from "../config-seam.js";
+import { SessionReaderContract } from "../../../kernel/shared/session-reader-seam.js";
+import { isHeldForAnother } from "../session-rule.js";
 import { clearRestoredStatus, removeAbandonedFeature } from "../poi-restore/poi-restore.js";
 import type { FeatureRecord, QuarantineReason } from "../../../contracts/sync.contract.js";
 
@@ -63,6 +65,7 @@ interface QuarantinedEntry {
     quarantine?: QuarantineReason;
     attempts?: number;
     profileId?: string;
+    owner?: string;
 }
 
 /** The queue module, reduced to what this module reads and writes. */
@@ -205,6 +208,27 @@ function _outbox(): OutboxModule | null {
     return typeof mod?.list === "function" && typeof mod?.updateState === "function"
         ? (mod as OutboxModule)
         : null;
+}
+
+/**
+ * Finds an entry a person may discard: one set aside, or one HELD for somebody else.
+ *
+ * A capture held for another session keeps its entity closed to everybody until its author signs
+ * in again, and that person may never come back. One on the wire is not taken from under its send.
+ */
+async function _findDiscardable(
+    outbox: OutboxModule,
+    id: string
+): Promise<QuarantinedEntry | QuarantineRefusal> {
+    const entry = (await outbox.list()).find((e) => e.id === id);
+    if (!entry) return "notFound";
+    if (entry.state === "quarantined") return entry;
+    const { layerId, state } = entry;
+    const isHeld =
+        layerId !== undefined &&
+        state !== "inFlight" &&
+        isHeldForAnother({ ...entry, layerId }, await SessionReaderContract.subject());
+    return isHeld ? entry : "notQuarantined";
 }
 
 /** Finds a QUARANTINED entry by its identifier. */
@@ -449,7 +473,12 @@ export async function requeueAll(
 }
 
 /**
- * Destroys a quarantined entry, on the operator's EXPLICIT confirmation.
+ * Destroys a quarantined entry, on the operator's EXPLICIT confirmation — or one that waits for
+ * another person's session.
+ *
+ * The second kind is an entry `listPendingEdits` marks `heldForOwner`: its author has not signed in
+ * again, and nobody else can edit the entity meanwhile. Any other waiting entry is refused
+ * (`notQuarantined`): it leaves by itself.
  *
  * 🛑 **The confirmation is not a boolean, and that is the heart of the gesture.** The
  * caller must provide the entry's `localId` — a value it can only know by having
@@ -490,7 +519,7 @@ export async function discardQuarantined(
     const outbox = _outbox();
     if (!outbox?.remove) return { ok: false, refused: "engineUnavailable" };
 
-    const found = await _findQuarantined(outbox, id);
+    const found = await _findDiscardable(outbox, id);
     if (typeof found === "string") return { ok: false, refused: found };
 
     if (!confirmedLocalId || confirmedLocalId !== found.localId) {
@@ -499,7 +528,7 @@ export async function discardQuarantined(
 
     await outbox.remove(id);
     Log.warn(
-        `[Offline.Quarantine] ${id} — DESTROYED on confirmation (reason "${found.quarantine}"). ` +
+        `[Offline.Quarantine] ${id} — DESTROYED on confirmation (reason "${found.quarantine ?? "held for another session"}"). ` +
             "The capture was listed before it was thrown away; it cannot be recovered."
     );
     // The destruction is done and stays done: a record that cannot be released is SAID, it

@@ -23,7 +23,8 @@ panel. The engine (IndexedDB, cache, download, sync) lives in `@geoleaf/core`, a
   offline »: the preparation downloads whole files only
 - **Synchronisation panel** — the state of the write queue the core holds, and a button to send
   it now
-- **Captures set aside** — one row per motive, with a retry where the core says a retry can work
+- **Captures set aside** — a row for those held for another person's session, which can only be
+  discarded, and one row per motive, with a retry where the core says a retry can work
   and a confirmed discard
 - **"Can I leave?"** — the core's pre-departure check (`GeoLeaf.Storage.preflight()`, core ≥ 3.10.0)
   shown next to the download: storage persistence, each layer's offline state, what the

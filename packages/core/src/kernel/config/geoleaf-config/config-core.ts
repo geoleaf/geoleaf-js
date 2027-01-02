@@ -8,6 +8,7 @@
 import { Log } from "../../../utils/log/index.js";
 import { ConfigStore } from "../storage.js";
 import { ProfileManager } from "../profile.js";
+import { reapplyHostModules } from "./module-config.js";
 import type {
     GeoLeafConfig,
     ConfigInitOptions,
@@ -176,11 +177,13 @@ const _configCore: ConfigCoreShape & ThisType<ConfigFacade> = {
         this._validateConfig?.(cfg);
 
         const Storage = ConfigStore;
+        const modulesBefore = this._config?.modules;
         if (Storage?.deepMerge) {
             this._config = Storage.deepMerge(this._config as Record<string, unknown>, cfg);
         } else {
             this._config = Object.assign({}, this._config, cfg);
         }
+        reapplyHostModules(modulesBefore, this._config, cfg["modules"]);
 
         this._isLoaded = true;
         this._source = source || "inline";

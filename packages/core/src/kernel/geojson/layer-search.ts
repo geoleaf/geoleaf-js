@@ -46,6 +46,7 @@ import { geometryBounds, representativePoint } from "../../utils/geo/geometry-bo
 import type { GeoJSONLayerEntry } from "./core-types.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
 import type { FeatureMatch, LayerSearchOptions } from "../../contracts/layer-data.contract.js";
+import { valueText } from "../../utils/general/value-text.js";
 
 /** Results returned when the caller names no `limit`. */
 const DEFAULT_LIMIT = 10;
@@ -129,8 +130,9 @@ function buildRow(feature: GeoJSONFeature, fields: readonly string[]): IndexRow 
         const values = Array.isArray(value) ? value : [value];
         for (const v of values) {
             if (v === null || v === undefined || v === "") continue;
-            if (display === null) display = String(v);
-            fieldNorms.push(normalizeText(String(v)));
+            const text = valueText(v);
+            if (display === null) display = text;
+            fieldNorms.push(normalizeText(text));
         }
     }
     return { feature, id, idNorm: id === null ? null : normalizeText(id), fieldNorms, display };

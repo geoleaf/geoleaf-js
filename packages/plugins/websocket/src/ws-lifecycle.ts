@@ -21,12 +21,12 @@ import type { WsPluginConfig } from "./config.js";
 import type { MessageHandler, TransportState, WsMetrics } from "./transports/i-ws-transport.js";
 import { validateConfig, applyDefaults } from "./config.js";
 import { ConnectionManager } from "./connection-manager.js";
-import { ChannelManager } from "./channel-manager.js";
+import { ChannelManager, type SubscribeOptions } from "./channel-manager.js";
 import { HeartbeatManager } from "./heartbeat-manager.js";
 import { SendQueue } from "./send-queue.js";
 import { MetricsCollector } from "./metrics-collector.js";
 import { createTransport } from "./transports/transport-registry.js";
-import { emitSendDropped } from "./event-bus-bridge.js";
+import { emitChannelRefused, emitSendDropped } from "./event-bus-bridge.js";
 
 // ─── Module-level mutable singletons ─────────────────────────────────────────
 // Reset on each init() call — allows the API object to survive multiple cycles.
@@ -34,7 +34,15 @@ import { emitSendDropped } from "./event-bus-bridge.js";
 let _connectionManager: ConnectionManager = new ConnectionManager();
 let _metrics: MetricsCollector = new MetricsCollector();
 // Read at each message: `init()` replaces the collector, never the channel manager.
-const _channelManager: ChannelManager = new ChannelManager(() => _metrics.touchMessageReceived());
+const _channelManager: ChannelManager = new ChannelManager(
+    () => _metrics.touchMessageReceived(),
+    (channel, message) => {
+        Log.warn(`[websocket] The channel "${channel}" was refused. ${message}`);
+        emitChannelRefused({ transport: _transportKey, channel, message });
+    }
+);
+/** The transport in use, for the events. */
+let _transportKey = "";
 let _heartbeatManager: HeartbeatManager = new HeartbeatManager();
 let _sendQueue: SendQueue | null = null;
 let _initialized = false;
@@ -51,8 +59,7 @@ export async function wsInit(config: WsPluginConfig): Promise<void> {
     const resolved = applyDefaults(config);
     if (resolved.auth && resolved.transport === "native-ws") {
         Log.warn(
-            '[websocket] "native-ws" does not use `auth`: a browser sets no header on a WebSocket. ' +
-                'Authenticate with a cookie, or use "socket.io", "mqtt" or a custom transport.'
+            '[websocket] "native-ws" does not use `auth`. Use a cookie, or another transport.'
         );
     }
     _initialized = true;
@@ -73,6 +80,8 @@ export async function wsInit(config: WsPluginConfig): Promise<void> {
         _metrics.touchMessageSent();
     };
 
+    _transportKey = resolved.transport;
+    _channelManager.allowProfileWildcards(resolved.allowProfileWildcards);
     _channelManager.attach(transport);
     _heartbeatManager.attach(transport, resolved.heartbeat, resolved.transport);
     _connectionManager.attach(
@@ -109,12 +118,19 @@ export function wsState(): TransportState {
     return _connectionManager.state;
 }
 
-/** Subscribe to a named channel. Returns an idempotent unsubscribe function. */
-export function wsSubscribe(channel: string, handler: MessageHandler): () => void {
-    return _channelManager.subscribe(channel, handler);
+/**
+ * Subscribe to a named channel, beside its other subscribers. Returns an idempotent unsubscribe
+ * function, which removes this one only.
+ */
+export function wsSubscribe(
+    channel: string,
+    handler: MessageHandler,
+    options?: SubscribeOptions
+): () => void {
+    return _channelManager.subscribe(channel, handler, options);
 }
 
-/** Unsubscribe from a channel by name. No-op if not subscribed. */
+/** Unsubscribe the application from a channel by name. No-op if not subscribed. */
 export function wsUnsubscribe(channel: string): void {
     _channelManager.unsubscribe(channel);
 }

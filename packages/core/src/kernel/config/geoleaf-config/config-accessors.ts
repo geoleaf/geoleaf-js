@@ -28,7 +28,7 @@
  */
 import { Log } from "../../../utils/log/index.js";
 import { Config } from "./config-core.js";
-import { resolveModuleConfig } from "./module-config.js";
+import { noteHostModule, resolveModuleConfig } from "./module-config.js";
 import { ConfigStore } from "../storage.js";
 import { ProfileManager } from "../profile.js";
 import type { GeoLeafConfig } from "./config-types.js";
@@ -77,6 +77,7 @@ C.set = function (path: string, value: unknown): void {
     }
     const Storage = ConfigStore;
     if (Storage?.set) {
+        noteHostModule(Storage.get("modules"), path, value);
         Storage.set(path, value);
     } else {
         Log.warn("[GeoLeaf.Config] Storage module unavailable for set().");

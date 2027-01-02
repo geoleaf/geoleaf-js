@@ -97,25 +97,27 @@ GeoLeaf.RealtimeLayer.stopAll();
 Validated at boot. A layer whose block is invalid is **skipped with a message naming the layer**; it
 does not bring down the rest of the profile.
 
-| Key              | Type                                        | Default    | Role                                                                                                                           |
-| ---------------- | ------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled`        | `boolean`                                   | —          | **Required.** Automatic start when the layer loads                                                                             |
-| `source`         | `"polling" \| "websocket" \| "sse"`         | —          | **Required.** Transport                                                                                                        |
-| `decoder`        | `string`                                    | —          | **Required.** Built in: `"json"`, `"gtfs-rt"`, plus registered ones                                                            |
-| `updateMode`     | `"upsert" \| "replace" \| "merge"`          | `"upsert"` | How decoded features are applied to the layer                                                                                  |
-| `idField`        | `string`                                    | —          | GeoJSON property used as the key — required for `upsert` and `merge`                                                           |
-| `timeField`      | `string`                                    | —          | Property carrying the date of a reading (ISO 8601 or epoch ms): in `upsert` and `merge`, a strictly older reading is set aside |
-| `staleTimeoutMs` | `number`                                    | —          | Delay after which a feature that was not refreshed becomes stale                                                               |
-| `staleAction`    | `string`                                    | `"remove"` | Built in: `"remove"`, `"dim"`, plus registered ones                                                                            |
-| `url`            | `string`                                    | —          | **Required** for `polling` and `sse`                                                                                           |
-| `intervalMs`     | `number`                                    | `30000`    | Polling period — `polling` only                                                                                                |
-| `fallbackUrl`    | `string`                                    | —          | Snapshot shown while `url` has never answered — `polling` only                                                                 |
-| `channel`        | `string`                                    | —          | **Required** for `websocket` — passed to `GeoLeaf.Ws.subscribe()`                                                              |
-| `mapping`        | `{ idField?, delayField?, targetLayerId? }` | —          | Hints for the GTFS-RT decoder                                                                                                  |
+| Key               | Type                                        | Default                                | Role                                                                                                                           |
+| ----------------- | ------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`         | `boolean`                                   | —                                      | **Required.** Automatic start when the layer loads                                                                             |
+| `source`          | `"polling" \| "websocket" \| "sse"`         | —                                      | **Required.** Transport                                                                                                        |
+| `decoder`         | `string`                                    | —                                      | **Required.** Built in: `"json"`, `"gtfs-rt"`, plus registered ones                                                            |
+| `updateMode`      | `"upsert" \| "replace" \| "merge"`          | `"upsert"`                             | How decoded features are applied to the layer                                                                                  |
+| `idField`         | `string`                                    | —                                      | GeoJSON property used as the key — required for `upsert` and `merge`                                                           |
+| `timeField`       | `string`                                    | —                                      | Property carrying the date of a reading (ISO 8601 or epoch ms): in `upsert` and `merge`, a strictly older reading is set aside |
+| `staleTimeoutMs`  | `number`                                    | —                                      | Delay after which a feature that was not refreshed becomes stale                                                               |
+| `staleAction`     | `string`                                    | `"remove"`                             | Built in: `"remove"`, `"dim"`, plus registered ones                                                                            |
+| `maxFeatures`     | `number`                                    | `100000`                               | Most entities the layer holds. See [Limits](#limits)                                                                           |
+| `maxMessageBytes` | `number`                                    | 32 MiB for `sse`, 50 MiB for `polling` | Largest answer or message read, in bytes, 50 MiB at most. Not used by `websocket`. See [Limits](#limits)                       |
+| `url`             | `string`                                    | —                                      | **Required** for `polling` and `sse`                                                                                           |
+| `intervalMs`      | `number`                                    | `30000`                                | Time between two rounds — `polling` only. One second at least; a value that is not a positive number leaves the default        |
+| `fallbackUrl`     | `string`                                    | —                                      | Snapshot shown while `url` has never answered — `polling` only                                                                 |
+| `channel`         | `string`                                    | —                                      | **Required** for `websocket` — passed to `GeoLeaf.Ws.subscribe()`, without a wildcard                                          |
+| `mapping`         | `{ idField?, delayField?, targetLayerId? }` | —                                      | Hints for the GTFS-RT decoder                                                                                                  |
 
 ### `fallbackUrl` — what it does exactly
 
-When `url` returns a non-2xx response or raises a network error **before it ever answered**, the
+When `url` returns a non-2xx response, raises a network error or stays silent **before it ever answered**, the
 plugin serves the `fallbackUrl` snapshot **once** and **keeps polling** `url` every `intervalMs`.
 From the first answer on, an outage leaves the layer as it is: what was received is newer than the
 snapshot, even after the feed was stopped and started again. A snapshot is not an answer —
@@ -127,6 +129,31 @@ reader closes it, at most once a minute per layer; a device without network is n
 first refused request. An `sse` or `websocket` feed reconnects by itself, and says it once an attempt
 to reconnect has failed too, or once the attempts are over; a `websocket` one also when its first
 attempt stays three seconds without an answer. Coming back says nothing.
+
+### A polling feed is never answered by a copy
+
+`url` is asked with `cache: "no-store"`: neither the browser nor the service worker of GeoLeaf keeps its answers or serves
+an old one. Without a network, the layer keeps what it last received while the page is open, and the feed is said to be out
+once the device is online again. The `fallbackUrl` snapshot is a file like the others, and may come from the cache.
+
+One request is open at a time: a round that comes while the one before is waiting is skipped. A server that has not
+answered in full **after 15 seconds**, or after `intervalMs` when it is longer and within a minute, counts as out.
+
+### Limits
+
+What a feed brings is bounded. Each limit is said in the log, once per start of the feed.
+
+- **`maxFeatures`**: beyond it, entities the feed added leave the layer, those not updated for longest first. The data the
+  layer came with never leave: when they fill the limit by themselves, what the feed adds is set aside. In `replace`, the
+  first entities of the answer are kept.
+- **`maxMessageBytes`**: a larger answer or message is set aside whole, and the feed is said to be out until the next one it can read. For
+  a `websocket` feed the size is the application's to set: `maxMessageBytes` of `GeoLeaf.Ws.init()`, 32 MiB by default too.
+- **Positions**: an entity whose position does not exist is set aside, whatever the decoder: a latitude over 90 degrees, a
+  longitude over 360, a value that is not a finite number. A longitude between 180 and 360 is kept, for a line that
+  crosses the antimeridian.
+- **Channels** of a `websocket` feed: `+`, `#` and `$share/` are refused unless the application allows them, with
+  `allowProfileWildcards: true` in `GeoLeaf.Ws.init()`. A refused channel leaves its layer out until a message comes, even when
+  the connection comes back. Two layers, or a layer and your code, may read the same channel.
 
 ### Entities that leave the feed's window
 

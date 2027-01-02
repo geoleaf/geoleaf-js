@@ -41,6 +41,40 @@ Some configuration keys only take effect once the matching plugin is loaded. Wit
 
 ---
 
+## Addresses and credentials: write them together
+
+The application's `modules.<id>` block and the profile's are merged key by key, the profile winning.
+One thing of the application's does not survive a profile: **a credential whose address the profile
+changes**. Within a block, a key that carries a credential — `authHeader`, `serverHeaders`,
+`headers`, `token`, `jwt`, `query`, `apiKey`, `serviceKey`, `password`, `pass`, `basicAuth`,
+`secret`, `credentials`, and the names that end that way, in a list too — is left out when the profile, in the same object, in one around it or in one inside it:
+
+- writes another address over the application's (`baseUrl`, `endpoint`, `serverEndpoint`, `url`…) —
+  another path of the same server included; equivalent forms of one address change nothing;
+- gives an address where the application wrote none, on a server that is neither the page's nor
+  one the application named beside it.
+
+Only the address of a service counts: a key that is or ends with `url`, `uri`, `href`, `endpoint`,
+`origin`, `host`, `hostname`, `domain`, `server`, `address`, `proxy`, `gateway` or `broker`. An
+address that is shown does not (`logoUrl`, `iconUrl`, `imageUrl`, `helpUrl`, `docUrl`,
+`attributionUrl`…), nor does a text that happens to start with `https://`. Under any other key, an
+address counts when it replaces one of the application's.
+
+Each profile is merged over what the application wrote, never over the profile before: the keys of
+the previous one are gone from `modules`, and a credential left out for it is back when the new one
+leaves the address alone. What your code writes with `GeoLeaf.Config.set`, or by a second
+`Config.init`, counts as the application's.
+
+The log then says which keys were left out of which module, never their value. What the profile
+writes itself is kept. So write the address and its credential in the same place, in the
+application's configuration (`geoleaf.config.json`) — or set the credential from the `beforeBoot`
+hook, once the profile is merged, if the profile is yours and has to name the address.
+
+⚠️ Credentials and addresses are recognised by the name of their key. A plugin of your own that reads
+one under another name is not covered: name it as above.
+
+---
+
 ## Plugin Offline UI — `@geoleaf-plugins/offline-ui`
 
 ### Offer the offline panel
@@ -472,21 +506,23 @@ This plugin enables auto-refreshing layers over HTTP polling, WebSocket or Serve
 
 ### Supported keys (`data.realtime` block)
 
-| Key              | Type                                | Required                        | Description                                                                                                                                                                                                                                      |
-| ---------------- | ----------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled`        | `boolean`                           | yes                             | Starts the RT layer at boot. When `false`, the block stays descriptive.                                                                                                                                                                          |
-| `source`         | `"polling" \| "websocket" \| "sse"` | yes                             | Transport type.                                                                                                                                                                                                                                  |
-| `decoder`        | `"json" \| "gtfs-rt" \| <custom>`   | yes                             | Decoder applied to the received payload. Custom decoders via `registerDecoder()`.                                                                                                                                                                |
-| `url`            | `string`                            | when `source` = polling/sse     | URL of the remote endpoint.                                                                                                                                                                                                                      |
-| `intervalMs`     | `number`                            | no (default 30 000)             | Polling period. Polling only.                                                                                                                                                                                                                    |
-| `fallbackUrl`    | `string`                            | no                              | Fallback URL served when `url` returns a non-2xx status or fails (network). Polling only. The snapshot is emitted once per outage; the primary is used again on its first success.                                                               |
-| `channel`        | `string`                            | when `source` = websocket       | Channel consumed through `GeoLeaf.Ws.subscribe()`.                                                                                                                                                                                               |
-| `updateMode`     | `"upsert" \| "replace" \| "merge"`  | no (default `"upsert"`)         | Strategy used to apply updates.                                                                                                                                                                                                                  |
-| `idField`        | `string`                            | required for `upsert` / `merge` | Property used as the stable feature identifier.                                                                                                                                                                                                  |
-| `timeField`      | `string`                            | no                              | Property carrying the date of a reading (ISO 8601 string or epoch in milliseconds). In `upsert` and `merge`, a reading strictly older than the one the feature carries is set aside, within one answer and across answers. Ignored by `replace`. |
-| `staleTimeoutMs` | `number`                            | no                              | Delay after which a feature that has not been refreshed becomes stale.                                                                                                                                                                           |
-| `staleAction`    | `"remove" \| "dim" \| <custom>`     | no (default `"remove"`)         | Action applied to stale features. Custom actions via `registerStaleAction()`.                                                                                                                                                                    |
-| `mapping`        | `object`                            | no                              | Hints for the GTFS-RT decoder (`idField`, `delayField`, `targetLayerId`).                                                                                                                                                                        |
+| Key               | Type                                | Required                        | Description                                                                                                                                                                                                                                      |
+| ----------------- | ----------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`         | `boolean`                           | yes                             | Starts the RT layer at boot. When `false`, the block stays descriptive.                                                                                                                                                                          |
+| `source`          | `"polling" \| "websocket" \| "sse"` | yes                             | Transport type.                                                                                                                                                                                                                                  |
+| `decoder`         | `"json" \| "gtfs-rt" \| <custom>`   | yes                             | Decoder applied to the received payload. Custom decoders via `registerDecoder()`.                                                                                                                                                                |
+| `url`             | `string`                            | when `source` = polling/sse     | URL of the remote endpoint.                                                                                                                                                                                                                      |
+| `intervalMs`      | `number`                            | no (default 30 000)             | Polling period, one second at least; a value that is not a positive number leaves the default. Polling only.                                                                                                                                     |
+| `fallbackUrl`     | `string`                            | no                              | Fallback URL served when `url` returns a non-2xx status or fails (network). Polling only. The snapshot is emitted once per outage; the primary is used again on its first success.                                                               |
+| `channel`         | `string`                            | when `source` = websocket       | Channel consumed through `GeoLeaf.Ws.subscribe()`. An MQTT wildcard (`#`, `+`) is refused unless the application allows it with `allowProfileWildcards`.                                                                                         |
+| `updateMode`      | `"upsert" \| "replace" \| "merge"`  | no (default `"upsert"`)         | Strategy used to apply updates.                                                                                                                                                                                                                  |
+| `idField`         | `string`                            | required for `upsert` / `merge` | Property used as the stable feature identifier.                                                                                                                                                                                                  |
+| `timeField`       | `string`                            | no                              | Property carrying the date of a reading (ISO 8601 string or epoch in milliseconds). In `upsert` and `merge`, a reading strictly older than the one the feature carries is set aside, within one answer and across answers. Ignored by `replace`. |
+| `staleTimeoutMs`  | `number`                            | no                              | Delay after which a feature that has not been refreshed becomes stale.                                                                                                                                                                           |
+| `staleAction`     | `"remove" \| "dim" \| <custom>`     | no (default `"remove"`)         | Action applied to stale features. Custom actions via `registerStaleAction()`.                                                                                                                                                                    |
+| `maxFeatures`     | `number`                            | no (default 100 000)            | Most entities the layer holds. Beyond it, those the feed added leave, the ones not updated for longest first; never those of the layer's own data.                                                                                               |
+| `maxMessageBytes` | `number`                            | no                              | Largest answer or message read, in bytes: 32 MiB by default for `sse`, 50 MiB for `polling` and at most. Beyond it, the layer is said to be out. Not used by `websocket`.                                                                        |
+| `mapping`         | `object`                            | no                              | Hints for the GTFS-RT decoder (`idField`, `delayField`, `targetLayerId`).                                                                                                                                                                        |
 
 ### Example — GeoJSON polling with a CDN fallback (USGS)
 

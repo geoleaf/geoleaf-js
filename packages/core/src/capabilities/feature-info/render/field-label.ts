@@ -22,6 +22,7 @@
 import { safeHtml, type SafeHtml } from "../../../kernel/security/index.js";
 import { getActiveLang } from "../../../utils/i18n/i18n.js";
 import { el, escapeHtml, type RenderField } from "./dom.js";
+import { valueText } from "../../../utils/general/value-text.js";
 
 /**
  * Whether a field asks for its label on the reading surfaces.
@@ -75,12 +76,12 @@ export function labelledHtml(field: RenderField, html: SafeHtml): SafeHtml {
  * The text of a `number` value, in the active language.
  *
  * @param value - Already-resolved value, never empty.
- * @returns The localized number for a finite number, `String(value)` otherwise.
+ * @returns The localized number for a finite number, its text otherwise.
  * @example
  * textOfNumber(16.8); // → "16,8" when the active language is French
  */
 export function textOfNumber(value: unknown): string {
     return typeof value === "number" && Number.isFinite(value)
         ? value.toLocaleString(getActiveLang())
-        : String(value);
+        : valueText(value);
 }

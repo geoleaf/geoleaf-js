@@ -8,6 +8,8 @@
  * https://geoleaf.dev
  */
 
+import { convertible } from "./convertible.js";
+
 const _ALLOWED_DATA_MIME = [
     "image/png",
     "image/jpeg",
@@ -23,7 +25,7 @@ const _ALLOWED_DATA_MIME = [
  */
 export function escapeHtml(str: string | null | undefined): string {
     if (str == null) return "";
-    if (typeof str !== "string") str = String(str);
+    if (typeof str !== "string") str = String(convertible(str));
     const div = document.createElement("div");
     div.textContent = str;
     return div.innerHTML;

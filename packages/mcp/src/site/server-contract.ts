@@ -19,6 +19,11 @@
  * content policy is sent as a header on every file: a worker takes the policy of its own file's
  * answer, never its page's, so a policy written in the page alone leaves the map's workers free.
  *
+ * Two more things hold for both kinds of folder. A text says its character set: a browser left to
+ * guess one can read markup, or a script, where the file holds none. And the server refuses what a
+ * folder carries for its keeper alone: a path through a name that begins with a dot (a `.git` left
+ * by a clone holds the whole history), this contract and its recipe.
+ *
  * The first requirement is the one that blocks: the engine is made of `.mjs` modules, and a
  * browser refuses to run a module served under another type than JavaScript.
  */
@@ -45,6 +50,11 @@ const FRAME = contract.securityHeaders.find((h) => h.name === "Content-Security-
 /** The type the contract gives the engine's modules. */
 const MODULE_TYPE = types.find((t) => t.extension === "mjs")?.type ?? "text/javascript";
 
+const charset = contract.charset;
+
+/** The files written for whoever serves the folder, as a pattern; a precompressed twin included. */
+const KEEPERS = `/(SERVER\\.md|${contract.refused.recipe.replace(/\./g, "\\.")})(\\.(gz|br))?$`;
+
 function nginx(headers: ReturnType<typeof headersOf>): string {
     return [
         "# GeoLeaf map — nginx recipe. What each line is for: SERVER.md.",
@@ -64,6 +74,20 @@ function nginx(headers: ReturnType<typeof headersOf>): string {
         "",
         "    root /var/www/YOUR-FOLDER;",
         "    index index.html;",
+        "",
+        "    # Every text says its character set; a browser never guesses one.",
+        `    charset ${charset.name};`,
+        `    charset_types ${charset.types.join(" ")};`,
+        "",
+        "    # Never served: a name that begins with a dot (`.git`, `.env`, `.htaccess`), whatever the",
+        "    # folder it is in, except `.well-known`; then the two files written for you. nginx keeps",
+        "    # the FIRST pattern that matches: these two stay above any other one you add.",
+        `    location ~ ${contract.refused.hidden} {`,
+        "        return 404;",
+        "    }",
+        `    location ~* ${KEEPERS} {`,
+        "        return 404;",
+        "    }",
         "",
         "    location / {",
         "        # A file that is not there is a 404, never the page: a fallback on index.html would",
@@ -90,8 +114,17 @@ function apache(headers: ReturnType<typeof headersOf>): string {
             (t) => `AddType ${t.type} ${t.extensions.map((e) => `.${e}`).join(" ")}`
         ),
         "",
+        "# Every text says its character set; a browser never guesses one.",
+        `AddDefaultCharset ${charset.name}`,
+        `AddCharset ${charset.name} ${charset.extensions.map((e) => `.${e}`).join(" ")}`,
+        "",
         "Options -MultiViews -Indexes",
         "DirectoryIndex index.html",
+        "",
+        "# Never served: a name that begins with a dot (`.git`, `.env`), whatever the folder it is in,",
+        "# except `.well-known`; then the two files written for you.",
+        `RedirectMatch 404 "${contract.refused.hidden}"`,
+        `RedirectMatch 404 "(?i)${KEEPERS}"`,
         "",
         "<IfModule mod_headers.c>",
         "    # The names of the engine's files do not change with their content: revalidated.",
@@ -139,6 +172,10 @@ function requirements(headers: ReturnType<typeof headersOf>): string {
         "Without the `Content-Security-Policy` header, the map works the same; its workers are then held by no policy. The recipes also give the files of the profile that no server knows (`.qml`, `.fgb`…) a type a browser never renders as a page.",
         "",
         `To show the map inside a page of another site, widen \`${frame}\` to that site's address, and drop \`X-Frame-Options\`.`,
+        "",
+        "Every text leaves with its character set, UTF-8 (`charset` in nginx, `AddCharset` in Apache): without it, a browser may guess another one and read in the file what is not there.",
+        "",
+        "The recipes refuse, with a 404, every path through a name that begins with a dot, except `.well-known` — a folder deposited by `git clone` holds a `.git`, and with it the whole history and sometimes an access token — and the two files written for you, `SERVER.md` and `nginx.conf.example`. On another host, check that `https://YOUR-HOST/YOUR-PATH/.git/HEAD` answers 404 or 403, or deposit the files without that folder.",
         "",
         "## 4. Any path, no rewriting",
         "",

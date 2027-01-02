@@ -27,9 +27,11 @@ import {
     EXCHANGE_TIMEOUT_MS,
     TRANSIENT_RENEWAL_STATUSES,
     codeOf,
+    isRedirected,
     readWithin,
     refusalOf,
     signInRefusal,
+    withoutRedirect,
 } from "./auth-client.js";
 import { anonymousInit } from "./request-mark.js";
 import type { ReadRefusal } from "./config.js";
@@ -57,7 +59,8 @@ type PairSignIn =
  * 🛑 The `"token"` contract's single « unavailable » is TWO here, and telling them apart is the
  * whole point: one leaves the token usable, the other does not.
  *
- * - `notProcessed` — the server answered that it did not do it: `408`, `429`, `500`, `503`. The
+ * - `notProcessed` — the server answered that it did not do it: `408`, `429`, `500`, `503`, or a
+ *   redirection, never followed. The
  *   token was not taken, and the server contract says so (`SERVER_CONTRACT.md` §3.3).
  * - `lost` — no answer, or not a whole one: the network, the time budget, a body cut in transit,
  *   and `502` / `504`, where an intermediary says it lost the server's. The token MAY be spent.
@@ -115,13 +118,16 @@ function pairFrom(text: string): PairSession | null {
 
 /**
  * POSTs a JSON body within the exchange budget — the one transport of the three exchanges. Marked:
- * an exchange is never this plugin's to intercept, whoever configured its route.
+ * an exchange is never this plugin's to intercept, whoever configured its route. A redirection is
+ * not followed: every one of these bodies is a secret.
  */
 function _post(url: string, body: unknown): Promise<Response> {
     return fetchWithTimeout(
         fetch,
         url,
-        anonymousInit({ method: "POST", headers: jsonHeaders(), body: JSON.stringify(body) }),
+        withoutRedirect(
+            anonymousInit({ method: "POST", headers: jsonHeaders(), body: JSON.stringify(body) })
+        ),
         EXCHANGE_TIMEOUT_MS
     );
 }
@@ -176,7 +182,8 @@ function _secondStepOf(
  * @returns The pair issued, or the challenge of the second step.
  * @throws AuthError `"Invalid credentials"` on a 401, `"Too many attempts"` on a 429 (with
  *   `retryAfter` when the server said how long), `"Network unavailable"` when the exchange
- *   does not conclude in time or in transit, another message otherwise. A refusal carries its
+ *   does not conclude in time or in transit, `"Redirection refused"` when the server answers with
+ *   a redirection, another message otherwise. A refusal carries its
  *   `status`, its `problem` and the application `code` it declared.
  */
 async function loginPair(
@@ -195,6 +202,7 @@ async function loginPair(
         } catch {
             throw new AuthError("Network unavailable");
         }
+        if (isRedirected(response)) throw new AuthError("Redirection refused");
         if (!response.ok) {
             const refusal = await refusalOf(response, deadline, readRefusal, !!secondFactor);
             const step = _secondStepOf(refusal, secondFactor);
@@ -225,7 +233,8 @@ async function loginPair(
  * @param readRefusal - `auth.readRefusal`, when the host declared it.
  * @returns The pair issued.
  * @throws AuthError on a refusal (`"Invalid credentials"` on a 401, `"Too many attempts"` on a
- *   429…), `"Network unavailable"` when the exchange does not conclude.
+ *   429…), `"Network unavailable"` when the exchange does not conclude, `"Redirection refused"`
+ *   when the server answers with a redirection.
  */
 async function confirmPair(
     url: string,
@@ -243,6 +252,7 @@ async function confirmPair(
         } catch {
             throw new AuthError("Network unavailable");
         }
+        if (isRedirected(response)) throw new AuthError("Redirection refused");
         if (!response.ok) {
             const refusal = await refusalOf(response, deadline, readRefusal, true);
             const refusalCode = codeOf(refusal) ?? bodyCodeOf(refusal.body);
@@ -293,6 +303,7 @@ async function refreshPair(
             reason: error instanceof HttpFetchError ? error.kind : "network",
         };
     }
+    if (isRedirected(response)) return { verdict: "notProcessed", reason: "redirect" };
     if (TRANSIENT_RENEWAL_STATUSES.has(response.status)) {
         const verdict = GATEWAY_STATUSES.has(response.status) ? "lost" : "notProcessed";
         return { verdict, reason: `status ${response.status}` };

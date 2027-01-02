@@ -18,6 +18,7 @@ import {
     type SavedFeature,
     type UpdateOptions,
 } from "./adapter-interface.js";
+import { directWriteRoot } from "./direct-write-address.js";
 import { restFetch, restHeaders, parseJson, toSaved, statusError } from "./rest-wire-mapping.js";
 
 /** Configuration for {@link createRestAdapter}. */
@@ -34,9 +35,9 @@ interface RestAdapterOptions {
     onConflict?: (detail: ConflictEventDetail) => void;
 }
 
-/** Builds the request URL for a feature collection or a single feature. */
+/** The request URL of a collection or of one feature. Throws when the base is refused. */
 function _buildUrl(baseUrl: string, layerId: string, featureId?: string): string {
-    const root = baseUrl.replace(/\/+$/, "");
+    const root = directWriteRoot(baseUrl);
     const q = `?layerId=${encodeURIComponent(layerId)}`;
     return featureId
         ? `${root}/features/${encodeURIComponent(featureId)}${q}`

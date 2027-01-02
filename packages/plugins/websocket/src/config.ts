@@ -49,7 +49,10 @@ export interface WsPluginConfig {
      * Custom transports registered via registerTransport() are also valid.
      */
     transport: string;
-    /** Endpoint URL: wss://, or https:// for "socket.io". Plain ws:// or http:// in development only. */
+    /**
+     * Endpoint URL: wss://, or https:// for "socket.io". Plain ws:// or http:// in development
+     * only, and never with a credential unless the server is this machine.
+     */
     url: string;
     /**
      * Auth configuration, given by the application at run time: never written in a profile. Used
@@ -68,6 +71,18 @@ export interface WsPluginConfig {
     queueOnDisconnect?: boolean;
     /** Maximum messages held in the send queue. Default: 100. */
     maxQueueSize?: number;
+    /**
+     * Largest message read, in bytes; a larger one is set aside with a warning and
+     * `geoleaf:ws:message-dropped`. Default: 32 MiB.
+     * "socket.io" does not apply it: its library hands over messages already decoded.
+     */
+    maxMessageBytes?: number;
+    /**
+     * Lets the channels written in a profile hold wildcards (`+`, `#`, `$share/`), through which a
+     * layer listens to every channel the account may read. Default: false. The application's own
+     * subscriptions are not concerned.
+     */
+    allowProfileWildcards?: boolean;
 }
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
@@ -83,10 +98,14 @@ export interface ResolvedWsConfig {
     heartbeat: { enabled: boolean; intervalMs: number; timeoutMs: number };
     queueOnDisconnect: boolean;
     maxQueueSize: number;
+    /** As declared: what measures the messages judges it, and holds the default. */
+    maxMessageBytes?: number;
+    allowProfileWildcards: boolean;
 }
 
 /** Apply defaults to a validated WsPluginConfig. */
 export function applyDefaults(config: WsPluginConfig): ResolvedWsConfig {
+    const { reconnect, heartbeat } = config;
     return {
         transport: config.transport,
         url: config.url,
@@ -94,26 +113,33 @@ export function applyDefaults(config: WsPluginConfig): ResolvedWsConfig {
         ...(config.socketIo && { socketIo: config.socketIo }),
         ...(config.mqtt && { mqtt: config.mqtt }),
         reconnect: {
-            initialDelayMs: config.reconnect?.initialDelayMs ?? 1000,
-            maxDelayMs: config.reconnect?.maxDelayMs ?? 30000,
-            maxRetries: config.reconnect?.maxRetries ?? 10,
+            initialDelayMs: reconnect?.initialDelayMs ?? 1000,
+            maxDelayMs: reconnect?.maxDelayMs ?? 30000,
+            maxRetries: reconnect?.maxRetries ?? 10,
         },
         heartbeat: {
-            enabled: config.heartbeat?.enabled ?? false,
-            intervalMs: config.heartbeat?.intervalMs ?? 25000,
-            timeoutMs: config.heartbeat?.timeoutMs ?? 5000,
+            enabled: heartbeat?.enabled ?? false,
+            intervalMs: heartbeat?.intervalMs ?? 25000,
+            timeoutMs: heartbeat?.timeoutMs ?? 5000,
         },
         queueOnDisconnect: config.queueOnDisconnect ?? true,
         maxQueueSize: config.maxQueueSize ?? 100,
+        ...(config.maxMessageBytes !== undefined && { maxMessageBytes: config.maxMessageBytes }),
+        allowProfileWildcards: config.allowProfileWildcards === true,
     };
 }
 
 // ─── Validation ───────────────────────────────────────────────────────────────
 
 /** Addresses that travel in clear. */
-const IN_CLEAR = /^(ws|http|mqtt|tcp):\/\//i;
+const IN_CLEAR = /^(ws|http|mqtt|tcp):$/i;
+/** The names of this machine: what is sent there does not leave it. */
+const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/i;
+/** A parameter of an address that carries a credential. */
+const CREDENTIAL_KEY =
+    /^(access_?token|token|jwt|auth|authorization|api_?key|key|secret|password)$/i;
 /** The only addresses a page reaches an MQTT server by. */
-const WEBSOCKET = /^wss?:\/\//i;
+const WEBSOCKET = /^\s*wss?:\/\//i;
 
 /** Thrown when the provided WsPluginConfig fails validation. */
 export class WsConfigError extends Error {
@@ -125,6 +151,46 @@ export class WsConfigError extends Error {
     }
 }
 
+/** The address as the browser will read it, blanks and page included; `null` when it cannot. */
+function readAddress(url: string): URL | null {
+    try {
+        return new URL(url, typeof location === "undefined" ? undefined : location.href);
+    } catch {
+        return null;
+    }
+}
+
+/** Whether the configuration sends a credential: its own member, or one written in the address. */
+function carriesCredential(config: WsPluginConfig, address: URL): boolean {
+    if (config.auth || address.username || address.password) return true;
+    return [...address.searchParams.keys()].some((key) => CREDENTIAL_KEY.test(key));
+}
+
+/**
+ * Refuses an address in clear where it must not be used: in production, on an https page, and with
+ * a credential anywhere but on this machine.
+ */
+function assertEncrypted(config: WsPluginConfig, transport: string): void {
+    const address = readAddress(config.url);
+    if (!address || !IN_CLEAR.test(address.protocol)) return;
+    const expected = `Use ${transport === "socket.io" ? "https://" : "wss://"} URL.`;
+    // ⚠️ The `process` test is inert in a browser bundle (no `process` there): alone, it never
+    // refused anything where it mattered. A `ws://` endpoint under an https page is refused by
+    // the browser anyway, or silently upgraded by the page's `upgrade-insecure-requests` — said
+    // here, with the reason, instead.
+    const isHttpsPage = typeof location !== "undefined" && location.protocol === "https:";
+    const isProduction = typeof process !== "undefined" && process.env["NODE_ENV"] === "production";
+    if (isProduction || isHttpsPage) refuse(`TLS required in production. ${expected}`, transport);
+    if (carriesCredential(config, address) && !LOOPBACK.test(address.hostname)) {
+        refuse(`A credential would travel in clear. ${expected}`, transport);
+    }
+}
+
+/** Refuses a configuration, and says why. */
+function refuse(message: string, transport: string): never {
+    throw new WsConfigError("CONNECTION_REFUSED", message, transport);
+}
+
 /**
  * Validate a WsPluginConfig.
  * Throws WsConfigError on the first rule violation.
@@ -132,47 +198,23 @@ export class WsConfigError extends Error {
  * of TransportRegistry at create() time.
  *
  * Rules:
- *   1. url in clear ("ws://", "http://", "mqtt://") in production or on an https page, and any
- *      address but a WebSocket's for "mqtt" → CONNECTION_REFUSED
+ *   1. url in clear ("ws://", "http://", "mqtt://") in production, on an https page, or with a
+ *      credential unless the server is this machine (localhost, 127.0.0.1, ::1, *.localhost), and
+ *      any address but a WebSocket's for "mqtt" → CONNECTION_REFUSED
  *   2. heartbeat enabled + timeoutMs >= intervalMs → CONNECTION_REFUSED
  */
 export function validateConfig(config: WsPluginConfig): void {
     const transport = config.transport ?? "unknown";
 
-    // Rule 1 — TLS required in production, and on any page served over https.
-    // ⚠️ The `process` test is inert in a browser bundle (no `process` there): alone, it never
-    // refused anything where it mattered. A `ws://` endpoint under an https page is refused by
-    // the browser anyway, or silently upgraded by the page's `upgrade-insecure-requests` — said
-    // here, with the reason, instead.
-    const httpsPage = typeof location !== "undefined" && location.protocol === "https:";
-    const production = typeof process !== "undefined" && process.env["NODE_ENV"] === "production";
-    if ((production || httpsPage) && IN_CLEAR.test(config.url)) {
-        throw new WsConfigError(
-            "CONNECTION_REFUSED",
-            transport === "socket.io"
-                ? "TLS required in production. Use https:// URL."
-                : "TLS required in production. Use wss:// URL.",
-            transport
-        );
-    }
+    // Rule 1 — TLS
+    assertEncrypted(config, transport);
     if (transport === "mqtt" && !WEBSOCKET.test(config.url)) {
-        throw new WsConfigError(
-            "CONNECTION_REFUSED",
-            "A page reaches an MQTT server through its WebSocket address. Use wss:// URL.",
-            transport
-        );
+        refuse("A page reaches MQTT over WebSocket only. Use wss:// URL.", transport);
     }
 
     // Rule 2 — heartbeat timeoutMs < intervalMs
-    if (config.heartbeat?.enabled) {
-        const intervalMs = config.heartbeat.intervalMs ?? 25000;
-        const timeoutMs = config.heartbeat.timeoutMs ?? 5000;
-        if (timeoutMs >= intervalMs) {
-            throw new WsConfigError(
-                "CONNECTION_REFUSED",
-                "heartbeat.timeoutMs must be less than intervalMs.",
-                transport
-            );
-        }
+    const { enabled, intervalMs, timeoutMs } = applyDefaults(config).heartbeat;
+    if (enabled && timeoutMs >= intervalMs) {
+        refuse("heartbeat.timeoutMs must be less than intervalMs.", transport);
     }
 }

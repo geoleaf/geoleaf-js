@@ -11,13 +11,42 @@ import { isUnknownArray } from "@geoleaf/host-runtime";
 import type { IsochroneGeometry, IsochronePosition } from "./model.js";
 
 /**
+ * Whether a position exists. A longitude may run past ±180, up to a full turn, as a zone across
+ * the antimeridian is often written.
+ */
+function isPlace(position: readonly unknown[]): boolean {
+    const [lon, lat] = position;
+    return (
+        typeof lon === "number" &&
+        typeof lat === "number" &&
+        Math.abs(lon) <= 360 &&
+        Math.abs(lat) <= 90
+    );
+}
+
+/**
+ * Whether every position of a zone exists — what an engine registered by the application is held
+ * to, whose zones were not read by {@link readGeometry}.
+ *
+ * @param geometry The zone.
+ * @returns `false` as soon as one position is missing, is not a number or is off the Earth.
+ */
+export function isOnEarth(geometry: IsochroneGeometry): boolean {
+    const isRing = (ring: readonly IsochronePosition[]): boolean =>
+        ring.every((position) => isUnknownArray(position) && isPlace(position));
+    return geometry.type === "Polygon"
+        ? geometry.coordinates.every(isRing)
+        : geometry.coordinates.every((polygon) => polygon.every(isRing));
+}
+
+/**
  * Copies a position, keeping numbers only.
  *
  * @param value What the engine sent where a position is expected.
- * @returns The position, or `null` when it is not at least two finite numbers.
+ * @returns The position, or `null` when it is not at least two finite numbers, or off the Earth.
  */
 function readPosition(value: unknown): IsochronePosition | null {
-    if (!isUnknownArray(value) || value.length < 2) return null;
+    if (!isUnknownArray(value) || !isPlace(value)) return null;
     return value.every((n): n is number => typeof n === "number" && Number.isFinite(n))
         ? [...value]
         : null;

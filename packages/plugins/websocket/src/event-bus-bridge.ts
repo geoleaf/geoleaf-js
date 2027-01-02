@@ -51,6 +51,12 @@ interface WsChannelRefusedPayload {
     message: string;
 }
 
+interface WsMessageDroppedPayload {
+    transport: TransportType;
+    channel: string;
+    maxMessageBytes: number;
+}
+
 interface WsSendQueuedPayload {
     channel: string;
     queueLength: number;
@@ -73,7 +79,7 @@ interface WsHeartbeatTimeoutPayload {
 
 function emit(name: string, detail: unknown): void {
     if (typeof document === "undefined") return;
-    document.dispatchEvent(new CustomEvent(name, { detail, bubbles: false, cancelable: false }));
+    document.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
 /** Transport established and ready. */
@@ -101,7 +107,7 @@ export function emitAuthRequired(payload: WsAuthRequiredPayload): void {
     emit("geoleaf:ws:auth-required", payload);
 }
 
-/** Channel subscription added or replaced. */
+/** A subscriber was added to a channel. */
 export function emitChannelSubscribed(payload: WsChannelPayload): void {
     emit("geoleaf:ws:channel-subscribed", payload);
 }
@@ -114,6 +120,11 @@ export function emitChannelUnsubscribed(payload: WsChannelPayload): void {
 /** The server refused one channel; the connection and the others go on. */
 export function emitChannelRefused(payload: WsChannelRefusedPayload): void {
     emit("geoleaf:ws:channel-refused", payload);
+}
+
+/** A message over `maxMessageBytes` was set aside: a subscriber of this channel missed it. */
+export function emitMessageDropped(payload: WsMessageDroppedPayload): void {
+    emit("geoleaf:ws:message-dropped", payload);
 }
 
 /** Message placed in the send queue while disconnected. */

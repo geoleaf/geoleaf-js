@@ -142,15 +142,15 @@ describe("verify-workflow-permissions — a right is tied to what the job runs",
     it("🛑 WFP-01 — id-token inherited from the workflow reaches an installing job", () => {
         const dir = workflows({
             "p.yml":
-                "permissions:\n  id-token: write\njobs:\n  a:\n    steps:\n      - run: npm ci\n",
+                "permissions:\n  id-token: write\njobs:\n  a:\n    environment: npm\n    steps:\n      - run: npm ci\n",
         });
-        expect(rules(dir)).toEqual(["WFP-01 p.yml a"]);
+        expect(rules(dir)).toEqual(["WFP-05 p.yml —", "WFP-01 p.yml a"]);
     });
 
     it("🛑 WFP-01 — a build counts as much as an install", () => {
         const dir = workflows({
             "p.yml":
-                "jobs:\n  a:\n    permissions:\n      id-token: write\n    steps:\n      - run: |\n          echo x\n          npx turbo run build\n",
+                "jobs:\n  a:\n    environment: npm\n    permissions:\n      id-token: write\n    steps:\n      - run: |\n          echo x\n          npx turbo run build\n",
         });
         expect(rules(dir)).toEqual(["WFP-01 p.yml a"]);
     });
@@ -159,14 +159,14 @@ describe("verify-workflow-permissions — a right is tied to what the job runs",
         const dir = workflows({
             "p.yml":
                 "permissions:\n  contents: read\njobs:\n  build:\n    steps:\n      - run: npm ci\n" +
-                "  publish:\n    permissions:\n      id-token: write\n    steps:\n      - run: node scripts/publish-one.cjs x\n",
+                "  publish:\n    environment: npm\n    permissions:\n      id-token: write\n    steps:\n      - run: node scripts/publish-one.cjs x\n",
         });
         expect(rules(dir)).toEqual([]);
     });
 
     it("admits npm itself, pinned and without install scripts — and nothing looser", () => {
         const job = (line: string): string =>
-            `jobs:\n  a:\n    permissions:\n      id-token: write\n    steps:\n      - run: ${line}\n`;
+            `jobs:\n  a:\n    environment: npm\n    permissions:\n      id-token: write\n    steps:\n      - run: ${line}\n`;
         const dir = workflows({
             "exact.yml": job(`npm install -g --ignore-scripts "npm@12.0.2"`),
             "variable.yml": job(`npm install -g --ignore-scripts "npm@\${NPM_PUBLISH_VERSION}"`),
@@ -186,8 +186,9 @@ describe("verify-workflow-permissions — a right is tied to what the job runs",
         const dir = workflows({
             "bare.yml": `jobs:\n  a:\n${body}`,
             "guarded.yml": `jobs:\n  a:\n    if: github.repository == 'o/r'\n${body}`,
+            "or.yml": `jobs:\n  a:\n    if: github.repository == 'o/r' || always()\n${body}`,
         });
-        expect(rules(dir)).toEqual(["WFP-02 bare.yml a"]);
+        expect(rules(dir).sort()).toEqual(["WFP-02 bare.yml a", "WFP-02 or.yml a"]);
     });
 
     it("🛑 WFP-03 — the job that pushes neither installs nor builds", () => {
@@ -197,6 +198,38 @@ describe("verify-workflow-permissions — a right is tied to what the job runs",
                 "    steps:\n      - run: npm ci\n      - run: git push\n",
         });
         expect(rules(dir)).toEqual(["WFP-03 p.yml a"]);
+    });
+
+    it("🛑 WFP-06 — a job holding id-token says from where it may run", () => {
+        const holder = (guard: string): string =>
+            `jobs:\n  a:\n${guard}    permissions:\n      id-token: write\n    steps:\n      - run: echo\n`;
+        const repository = "github.repository == 'o/r'";
+        const main = "github.ref == 'refs/heads/main'";
+        const dir = workflows({
+            "bare.yml": holder(""),
+            "branch.yml": holder(`    if: ${main}\n`),
+            "repository.yml": holder(`    if: ${repository}\n`),
+            "both.yml": holder(`    if: ${repository} && ${main}\n`),
+            "expression.yml": holder(
+                `    if: \${{ (${repository}) && ${main} && !cancelled() }}\n`
+            ),
+            "either.yml": holder(`    if: ${repository} || ${main}\n`),
+            "escape.yml": holder(`    if: ${repository} && ${main} || always()\n`),
+            "other.yml": holder(`    if: github.repository != 'o/r' && ${main}\n`),
+            "negated.yml": holder(`    if: ${"$"}{{ !(${repository} && ${main}) }}\n`),
+            "named.yml": holder(`    if: contains('${"github.repository == "}', 'x') && ${main}\n`),
+            "environment.yml": holder("    environment: npm\n"),
+        });
+        expect(rules(dir).sort()).toEqual([
+            "WFP-06 bare.yml a",
+            "WFP-06 branch.yml a",
+            "WFP-06 either.yml a",
+            "WFP-06 escape.yml a",
+            "WFP-06 named.yml a",
+            "WFP-06 negated.yml a",
+            "WFP-06 other.yml a",
+            "WFP-06 repository.yml a",
+        ]);
     });
 
     it("🛑 WFP-00 — a workflow read without a single step is not a green", () => {

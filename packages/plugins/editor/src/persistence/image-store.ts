@@ -19,6 +19,7 @@
  * re-implemented a component `field-renderer` already carries.
  * `setImageUploadStrategy` replaces all of it.
  */
+import { isWriteListSet } from "./direct-write-address.js";
 import { Log, fetchWithTimeout, getGeoLeaf, isUnknownRecord } from "@geoleaf/host-runtime";
 import { setImageUploadStrategy, setImagePreviewResolver } from "@geoleaf/field-renderer";
 import { reconcileDeliveredImage } from "./image-reconcile.js";
@@ -45,7 +46,13 @@ type ImagesDb = Pick<
     | "getLocalImage"
     | "bindLocalImage"
     | "cleanUploadedImages"
->;
+> & {
+    /**
+     * Whether an image may leave under the session open now. Absent from a core that stamps no
+     * photo with the session that took it: every photo then leaves, as before.
+     */
+    mayUploadImage?: (id: string) => Promise<unknown>;
+};
 
 /**
  * Prefix of the stable token a locally-stored image is represented by.
@@ -113,6 +120,8 @@ interface PendingImage extends StoredImageBody {
     layerId?: string | null;
     localId?: string | null;
     fieldPath?: string | null;
+    /** The address the server already gave it, when its feature could not take it yet. */
+    url?: string | null;
 }
 
 /** Time any upload is given, whatever its size. */
@@ -136,6 +145,18 @@ function _uploadBudgetMs(file: Blob): number {
 }
 
 /**
+ * The address an upload's answer gives the stored image, under `url` or `path`. Anything else — a
+ * body that is not an object, a number where the address goes — is an upload that failed.
+ *
+ * @throws {Error} when the answer carries no address.
+ */
+function _storedUrl(answer: unknown): string {
+    const url = isUnknownRecord(answer) ? (answer.url ?? answer.path) : undefined;
+    if (typeof url !== "string" || !url) throw new Error("Upload response carried no url");
+    return url;
+}
+
+/**
  * Uploads to the server.
  *
  * 🛑 **Abandoned after {@link _uploadBudgetMs}.** Without a signal, a stalled uplink left the
@@ -153,7 +174,8 @@ function _uploadBudgetMs(file: Blob): number {
  *
  * 🛑 **An endpoint outside the origins the host lists is refused, and nothing is sent**
  * (`GeoLeaf.Sync.setWriteOrigins`, core ≥ 3.33.0): the address comes from the profile, as the
- * one a capture is written to does. The caller keeps the photo on the device.
+ * one a capture is written to does. With such a list, a redirection fails the upload too: a `307`
+ * would hand the photo to an address nobody judged. The caller keeps the photo on the device.
  *
  * @param file     - File to send.
  * @param endpoint - POST endpoint.
@@ -170,16 +192,11 @@ async function _postToServer(file: File, endpoint: string): Promise<string> {
     const res = await fetchWithTimeout(
         fetch,
         endpoint,
-        { method: "POST", body: form },
+        { method: "POST", body: form, ...(isWriteListSet() && { redirect: "error" }) },
         _uploadBudgetMs(file)
     );
     if (!res.ok) throw new Error(`Upload failed: HTTP ${res.status}`);
-    // The answer names the stored image under `url` or `path`. Anything else — a body that
-    // is not an object, a number where the address goes — is an upload that failed.
-    const data: unknown = await res.json();
-    const url = isUnknownRecord(data) ? (data.url ?? data.path) : undefined;
-    if (typeof url !== "string" || !url) throw new Error("Upload response carried no url");
-    return url;
+    return _storedUrl(await res.json());
 }
 
 /**
@@ -401,6 +418,8 @@ export interface RetryReport {
      * `{attempted: 0}` while every photo waited forever.
      */
     skipped: number;
+    /** Images left for the session that took them, or for the capture their feature waits for. */
+    held: number;
 }
 
 let _retrying = false;
@@ -454,6 +473,50 @@ function _isRetryable(img: PendingImage, report: RetryReport): boolean {
         return false;
     }
     return true;
+}
+
+/** Whether the session open now may send this image — always, on a core that does not say. */
+async function _mayLeave(db: ImagesDb, img: PendingImage): Promise<boolean> {
+    return !db.mayUploadImage || (await db.mayUploadImage(img.id)) === true;
+}
+
+/**
+ * Sends one pending image, and writes its address on the feature that holds it.
+ *
+ * 🛑 A PHOTO IS SENT UNDER THE SESSION THAT TOOK IT. The session is asked before the upload, and
+ * again after it: an upload lasts, and the edit that carries the address would otherwise be made
+ * in the name of whoever signed in meanwhile.
+ *
+ * 🛑 THE FILE LEAVES ONCE. When the address cannot be written yet, it is kept on the image, which
+ * stays pending: the next pass writes it, without sending the file again.
+ *
+ * @returns whether the image is settled — delivered, and its address written.
+ */
+async function _deliver(db: ImagesDb, img: PendingImage): Promise<boolean> {
+    let url = img.url;
+    if (!url) {
+        // `_isRetryable` vouched for it: the record carries a blob, or its bytes.
+        const blob = _blobOf(img) as Blob;
+        const file = new File([blob], img.filename ?? "image.jpg", {
+            type: blob.type || "image/jpeg",
+        });
+        // 🛑 THE URL IS KEPT. It used to be thrown away — `await _postToServer(...)`
+        // with no assignment — so the file reached the server and the feature never
+        // learnt where it landed.
+        url = await _postToServer(file, img.endpoint as string);
+        if (!(await _mayLeave(db, img))) {
+            await db.updateImageUploadStatus?.(img.id, { uploaded: false, url });
+            return false;
+        }
+    }
+    // 🛑 AN OBJECT, NOT THE STRING `"uploaded"`. The core reads `status.uploaded`;
+    // a string made it `undefined`, the record was rewritten as still pending, the
+    // URL was never stored and the purge never found anything to reclaim. The same
+    // photo therefore left again on every reconnection and every boot, forever.
+    await db.updateImageUploadStatus?.(img.id, { uploaded: true, url });
+    if (await reconcileDeliveredImage(img, `${_TOKEN_PREFIX}${img.id}`, url)) return true;
+    await db.updateImageUploadStatus?.(img.id, { uploaded: false, url });
+    return false;
 }
 
 /**
@@ -512,6 +575,9 @@ async function _purgeAcknowledged(db: ImagesDb, report: RetryReport): Promise<vo
  * cosmetic: without it, every empty retry would open a `readwrite` transaction
  * to delete nothing.
  *
+ * 🛑 **An image taken under another session waits for its own** ({@link _deliver}): on a device
+ * several people use, it left with the token of whoever signed in next.
+ *
  * @returns the tally, or `null` when the retry did not happen (off-network,
  *   already running, or store absent).
  */
@@ -524,27 +590,23 @@ export async function retryPendingImages(): Promise<RetryReport | null> {
     _retrying = true;
     try {
         const pending = ((await db.getPendingImages()) ?? []) as PendingImage[];
-        const report: RetryReport = { attempted: 0, uploaded: 0, failed: 0, skipped: 0 };
+        const report: RetryReport = {
+            attempted: 0,
+            uploaded: 0,
+            failed: 0,
+            skipped: 0,
+            held: 0,
+        };
         for (const img of pending) {
             if (_awaitsItsForm(img) || !_isRetryable(img, report)) continue;
-            report.attempted += 1;
             try {
-                // `_isRetryable` vouched for it: the record carries a blob, or its bytes.
-                const blob = _blobOf(img) as Blob;
-                const file = new File([blob], img.filename ?? "image.jpg", {
-                    type: blob.type || "image/jpeg",
-                });
-                // 🛑 THE URL IS KEPT. It used to be thrown away — `await _postToServer(...)`
-                // with no assignment — so the file reached the server and the feature never
-                // learnt where it landed.
-                const url = await _postToServer(file, img.endpoint as string);
-                // 🛑 AN OBJECT, NOT THE STRING `"uploaded"`. The core reads `status.uploaded`;
-                // a string made it `undefined`, the record was rewritten as still pending, the
-                // URL was never stored and the purge never found anything to reclaim. The same
-                // photo therefore left again on every reconnection and every boot, forever.
-                await db.updateImageUploadStatus(img.id, { uploaded: true, url });
-                await reconcileDeliveredImage(img, `${_TOKEN_PREFIX}${img.id}`, url);
-                report.uploaded += 1;
+                if (!(await _mayLeave(db, img))) {
+                    report.held += 1;
+                    continue;
+                }
+                report.attempted += 1;
+                if (await _deliver(db, img)) report.uploaded += 1;
+                else report.held += 1;
             } catch (e) {
                 // The entry STAYS pending — a failure destroys nothing.
                 report.failed += 1;

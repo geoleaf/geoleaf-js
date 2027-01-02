@@ -18,7 +18,8 @@
  * A list asks its providers in order and keeps their results in that order, so
  * `["layers", "nominatim"]` lists what the map holds before any address. While the browser
  * says it is offline, the providers that need the network are not asked at all: a request
- * that can only fail costs the user its timeout, and nothing else.
+ * that can only fail costs the user its timeout, and nothing else. Each is given 8 seconds
+ * (`bounded-search.ts`): one that stays silent does not hold back what the others found.
  *
  * 🛑 **An unknown name is refused.** A `provider` nobody registered — a typo, an `http://` URL —
  * asks nothing, alone as inside a list, and a warning names it with the known ones. Until 1.2.x
@@ -37,6 +38,7 @@ import {
 } from "./provider.js";
 import { getGeoLeaf, Log } from "@geoleaf/host-runtime";
 import { withDefaults } from "./config.js";
+import { askProvider } from "./bounded-search.js";
 
 /** Builds a provider from the plugin's configuration. */
 export type GeocodingProviderFactory = (config: GeocodingConfig) => IGeocodingProvider;
@@ -58,16 +60,20 @@ class LayersProvider implements IGeocodingProvider {
 
 /**
  * Asks several providers in order and keeps their results in that order, within `limit`.
- * Off-network, a provider that needs the network is skipped; a provider that fails answers
- * nothing rather than taking the others down with it.
+ * Off-network, a provider that needs the network is skipped; a provider that fails, or stays
+ * silent past its time, answers nothing rather than taking the others down with it.
  */
 class ProviderList implements IGeocodingProvider {
+    readonly isList = true;
+
     constructor(private readonly _providers: readonly IGeocodingProvider[]) {}
 
-    async search(query: string, limit: number): Promise<GeocodingResult[]> {
+    async search(query: string, limit: number, signal?: AbortSignal): Promise<GeocodingResult[]> {
         const offline = typeof navigator !== "undefined" && navigator.onLine === false;
         const asked = this._providers.filter((p) => !(offline && p.network !== false));
-        const answers = await Promise.all(asked.map((p) => p.search(query, limit).catch(() => [])));
+        const answers = await Promise.all(
+            asked.map((p) => askProvider(p, { query, limit, ...(signal && { cancelled: signal }) }))
+        );
         return answers.flat().slice(0, limit);
     }
 }

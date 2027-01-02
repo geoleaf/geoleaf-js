@@ -11,6 +11,7 @@
  * `profile.ts` and `profile-loader.ts`.
  */
 
+import { readBounded, readProfileJson } from "../../utils/general/fetch-bounded.js";
 import { asObject } from "../../utils/general/type-guards.js";
 import { extractRawLayers, expandLayerTemplates } from "./profile-loader-helpers.js";
 import { errorMessage } from "../../utils/errors/error-message.js";
@@ -101,11 +102,10 @@ export async function resolveProfileLayers(
 
     try {
         opts.validateUrl?.(url);
-        const response = await fetch(url);
-        if (!response.ok) {
-            opts.onWarn?.(`[ProfileLayers] Failed to load ${url}: ${response.status}`);
-            return [];
-        }
+        const json: unknown = await readBounded(url, (response) => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return readProfileJson(response, url);
+        });
         // 🛑 THIS BLOCK DID `json.layers` AND IGNORED `layerTemplates`.
         //
         // Measured consequence: that profile declared **18 direct layers and 24
@@ -121,7 +121,6 @@ export async function resolveProfileLayers(
         // this path lacked.
         // The file is an object carrying `layers`, or a bare list of layers: both are
         // read by the helpers below, and nothing else is.
-        const json: unknown = await response.json();
         const regular = extractRawLayers(json) ?? [];
         return expandLayerTemplates(regular, asObject(json)) as LayerLike[];
     } catch (error) {

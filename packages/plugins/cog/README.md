@@ -198,8 +198,8 @@ interface CogLayerHandle {
 - **Memory guard** — `maxBytes` (50 MB default) caps a single raster fetch; raise it for large
   overviews or use a higher overview index.
 - **Hostile files** — a file is refused with a `CogRefusedError` (its `code` says why) when its
-  images cite each other in a loop, when a block declares more bytes than its pixels need, or
-  when a Deflate, LZW or PackBits block inflates past its own size.
+  images cite each other in a loop, when its fields announce more values than `maxBytes` holds
+  (16 MB at least), when a block declares more bytes than its pixels need, or when a Deflate, LZW or PackBits block inflates past its own size.
 
 ---
 

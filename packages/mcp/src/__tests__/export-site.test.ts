@@ -394,7 +394,7 @@ describe("export_profile with site", () => {
         for (const other of [
             "../profiles/kourou/icons/absent.svg",
             "../profiles/other/icons/sprite.svg",
-            "//profiles/kourou/icons/sprite.svg",
+            "//icons.example.org/profiles/kourou/icons/sprite.svg",
             "https://icons.example.org/profiles/kourou/icons/sprite.svg",
         ]) {
             await addSprite(other);
@@ -517,6 +517,10 @@ const workshop = fromRepo("./scripts/lib/server-contract.cjs") as {
     missingSecurityHeaders(body: string): string[];
     frameContradictions(body: string): string[];
     serverContractFiles(): Record<string, string>;
+    REFUSED_PATHS: string[];
+    SERVED_PATHS: string[];
+    refusesPath(body: string, server: "nginx" | "apache", file: string): boolean;
+    textsWithoutCharset(body: string, server: "nginx" | "apache"): string[];
 };
 
 /** A recipe without one of its lines. */
@@ -556,6 +560,36 @@ describe("the server contract of a site", () => {
             expect(split, name).not.toBe(recipe(name));
             expect(workshop.frameContradictions(split), name).toHaveLength(1);
         }
+    });
+
+    it.each([
+        ["nginx.conf.example", "nginx", /location ~ .*well-known/],
+        [".htaccess", "apache", /RedirectMatch .*well-known/],
+    ] as const)(
+        "🔴 %s refuses what the folder holds for its keeper, and nothing else",
+        (...row) => {
+            const [name, server, refusal] = row;
+            const refused = (body: string, paths: string[]) =>
+                paths
+                    .map((file) => file.replace("SERVEUR.md", "SERVER.md"))
+                    .filter((file) => workshop.refusesPath(body, server, file));
+            expect(refused(recipe(name), workshop.REFUSED_PATHS)).toHaveLength(
+                workshop.REFUSED_PATHS.length
+            );
+            expect(refused(recipe(name), workshop.SERVED_PATHS)).toEqual([]);
+            // The judge bites: without that line, a deposited clone serves its history.
+            expect(refused(without(recipe(name), refusal), [".git/config"])).toEqual([]);
+        }
+    );
+
+    it.each([
+        ["nginx.conf.example", "nginx", /charset_types/],
+        [".htaccess", "apache", /AddCharset/],
+    ] as const)("🔴 %s names the character set of every text", (name, server, line) => {
+        expect(workshop.textsWithoutCharset(recipe(name), server)).toEqual([]);
+        expect(
+            workshop.textsWithoutCharset(without(recipe(name), line), server).length
+        ).toBeGreaterThan(5);
     });
 
     it("writes the directives the workshop's deliverables carry, line for line", () => {

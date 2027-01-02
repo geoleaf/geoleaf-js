@@ -127,12 +127,42 @@ describe("the files a profile may ask for", () => {
         expect(isConfinedProfilePath(path)).toBe(false);
     });
 
-    it.each([["config/core/ui.json"], ["ui.json"], ["config/a..b/ui.json"], ["./ui.json"]])(
-        "accepts %j",
-        (path) => {
-            expect(isConfinedProfilePath(path)).toBe(true);
-        }
-    );
+    it.each([
+        // A URL parser drops tabs and line ends before it reads the segments.
+        ".\t./other/x.json",
+        ".\n./other/x.json",
+        ".\r./other/x.json",
+        ".%2\te/other/x.json",
+        "\t../other/x.json",
+        "config/\0x.json",
+        "config/x.json%00",
+        "config/%09x.json",
+        // A server decodes what a browser leaves encoded.
+        "..%2fother/x.json",
+        "%2e%2e%2Fother/x.json",
+        "config%5c..%5cx.json",
+        "config%5Cx.json",
+        "%252e%252e/other/x.json",
+        "..%252fother/x.json",
+        ".%2e/other/x.json",
+        // Encoded past what anything decodes: refused without following it.
+        `config/%${"25".repeat(20)}2e/x.json`,
+    ])("refuses %j, which a parser or a server reads as a climb", (path) => {
+        expect(isConfinedProfilePath(path)).toBe(false);
+    });
+
+    it.each([
+        ["config/core/ui.json"],
+        ["ui.json"],
+        ["config/a..b/ui.json"],
+        ["./ui.json"],
+        ["config/mon plan.json"],
+        ["config/mon%20plan.json"],
+        ["config/100%.json"],
+        ["config/%C3%A9t%C3%A9.json"],
+    ])("accepts %j", (path) => {
+        expect(isConfinedProfilePath(path)).toBe(true);
+    });
 
     it("a section path that leaves the profile is not requested, and is reported", async () => {
         serve({

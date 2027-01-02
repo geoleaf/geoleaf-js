@@ -78,6 +78,9 @@ const lang_pt: LangDict = {
     "editor.sync.detail.state.quarantined": "Posta de parte",
     "editor.sync.detail.quarantined.title": "Capturas postas de parte",
     "editor.sync.detail.requeueAll": "Repetir tudo",
+    "editor.sync.detail.held": "Captura de outra pessoa, à espera de que volte a iniciar sessão",
+    "editor.sync.detail.discardHeld.confirm":
+        "Esta captura é o trabalho de outra pessoa: será perdida e nunca enviada.",
     "editor.sync.detail.discard": "Descartar",
     "editor.sync.detail.discard.confirm": "Esta captura nunca será enviada.",
     "editor.sync.detail.discard.yes": "Descartar definitivamente",
@@ -87,11 +90,15 @@ const lang_pt: LangDict = {
     "editor.error.editionNotPermitted": "Esta camada não permite esta operação.",
     "editor.error.noWriteTarget":
         "Esta camada não declara nenhum endereço de escrita: nada foi enviado.",
+    "editor.error.writeTargetRefused":
+        "A aplicação não autoriza este endereço de escrita: nada foi enviado.",
     "editor.error.operationNotSupported":
         "O servidor não suporta esta operação. Contacte o administrador.",
     "editor.error.server": "Erro do servidor. Tente novamente.",
     "editor.error.storageUnavailable":
         "O armazenamento offline não está pronto: nada foi guardado. Os seus dados continuam no formulário; tente novamente dentro de momentos.",
+    "editor.error.heldByAnotherSession":
+        "Uma edição deste objeto feita por outra pessoa aguarda que esta volte a iniciar sessão: nada foi guardado. Tente novamente depois de enviada, ou descarte-a na lista de operações pendentes.",
     "editor.error.permissionDenied": "Permissão recusada.",
     "editor.error.conflict": "Conflito de versão detetado.",
     "editor.error.minVertices": "Número mínimo de vértices atingido.",

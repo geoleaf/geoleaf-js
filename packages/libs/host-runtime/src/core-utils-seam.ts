@@ -29,6 +29,15 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 /** The drawing primitives an icon may be made of. */
 const SVG_SHAPE_TAG = /^(path|line|circle|ellipse|rect|polygon|polyline)$/;
 
+/** The attributes a shape may carry: its geometry and its paint, nothing that runs or fetches. */
+const SVG_SHAPE_ATTRIBUTES: ReadonlySet<string> = new Set(
+    (
+        "d points x y x1 y1 x2 y2 cx cy r rx ry width height transform opacity vector-effect " +
+        "fill fill-opacity fill-rule stroke stroke-dasharray stroke-dashoffset stroke-linecap " +
+        "stroke-linejoin stroke-miterlimit stroke-opacity stroke-width"
+    ).split(" ")
+);
+
 /** One shape of an icon: an SVG drawing primitive and its attributes. */
 export type SvgShape = readonly [tag: string, attributes: Readonly<Record<string, string>>];
 
@@ -123,8 +132,9 @@ export function createSVGIcon(
  * of their own (a filled dot beside stroked lines).
  *
  * @security Drawing primitives only: a shape list can never introduce a `script`, a
- * `foreignObject` or a `use` pointing elsewhere — any other tag is skipped. Attribute names are
- * not checked here: pass shapes written in the source, never data.
+ * `foreignObject` or a `use` pointing elsewhere — any other tag is skipped. Attributes are
+ * filtered the same way: geometry and paint are written, any other name (`onclick`, `style`,
+ * `href`…) is skipped.
  * @param width - Width attribute, or `null` to leave the size to the stylesheet.
  * @param height - Height attribute, or `null`.
  * @param shapes - The shapes, in paint order.
@@ -141,7 +151,9 @@ export function createShapesIcon(
     for (const [tag, attributes] of shapes) {
         if (!SVG_SHAPE_TAG.test(tag)) continue;
         const shape = document.createElementNS(SVG_NS, tag);
-        for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+        for (const [name, value] of Object.entries(attributes)) {
+            if (SVG_SHAPE_ATTRIBUTES.has(name)) shape.setAttribute(name, value);
+        }
         svg.appendChild(shape);
     }
     return svg;

@@ -37,6 +37,15 @@ describe("elevation-profile — forget step", () => {
         await expect(forgetAllKept()).resolves.toBeUndefined();
     });
 
+    it("🛑 rejects when the database refuses, so that what stayed is said", async () => {
+        vi.stubGlobal("indexedDB", {
+            open: () => {
+                throw new Error("database refused");
+            },
+        });
+        await expect(forgetAllKept()).rejects.toThrow("database refused");
+    });
+
     it("is what the entry hands to the host, under the plugin's id", async () => {
         const registerForgetStep = vi.fn<(id: string, step: () => unknown) => void>();
         vi.stubGlobal("GeoLeaf", { Storage: { registerForgetStep } });

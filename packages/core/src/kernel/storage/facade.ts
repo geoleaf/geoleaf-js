@@ -34,6 +34,7 @@ import { Log } from "../../utils/log/index.js";
 import { StorageContract } from "../shared/storage-contract.js";
 import { ForgetDeviceContract, type ForgetStep } from "../shared/forget-device-seam.js";
 import {
+    DB_NAME,
     forgetDevice,
     type ForgetDeviceOptions,
     type ForgetDeviceReport,
@@ -57,6 +58,7 @@ interface GeoLeafStorageGlobal {
 }
 
 interface StorageInitOptions {
+    /** `name` is accepted only as the engine's own: another one is refused, and said. */
     indexedDB?: { name?: string; version?: number };
     cache?: Record<string, unknown>;
     offline?: Record<string, unknown>;
@@ -467,7 +469,7 @@ const Storage = {
      * Initialise every available storage sub-module (IndexedDB, CacheManager, and
      * optionally the offline detector).
      * @param options - per-module options; `enableOfflineDetector` is opt-in (default
-     * `false`). The Service Worker is not started from here: it is the PWA capability's.
+     * `false`). `indexedDB.name` is refused, with a warning, when it is not the engine's own. The Service Worker is not started from here: it is the PWA capability's.
      * @returns `true` once all available modules are initialised.
      * @throws if a sub-module initialisation fails.
      * @remarks Emits `geoleaf:storage:initialized` on success.
@@ -479,7 +481,14 @@ const Storage = {
 
         try {
             if (this.DB) {
-                if (indexedDB.name) this.DB._dbName = indexedDB.name;
+                // 🛑 THE DATABASE IS NOT RENAMED. Under another name, `forgetDevice` emptied a
+                // database nobody used and answered that all was erased, and the service
+                // worker found no tile: both know the engine's by this one name.
+                if (indexedDB.name && indexedDB.name !== DB_NAME) {
+                    Log.warn(
+                        `[Storage] \`indexedDB.name\` is not accepted: the database stays "${DB_NAME}", the one \`forgetDevice()\` empties.`
+                    );
+                }
                 if (indexedDB.version) this.DB._dbVersion = indexedDB.version;
 
                 await this.DB.init();
@@ -900,7 +909,9 @@ const Storage = {
     },
 
     /**
-     * Destroys a quarantined entry, on EXPLICIT confirmation.
+     * Destroys a quarantined entry, on EXPLICIT confirmation — or one that waits for another
+     * person's session (`heldForOwner` in `listPendingEdits`), which nobody present can send.
+     * Any other waiting entry is refused (`notQuarantined`).
      *
      * 🛑 `confirmedLocalId` must be the entry's `localId` — a value the caller only
      * knows by having LISTED it. That is what makes it structurally true that the

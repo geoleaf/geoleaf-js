@@ -98,7 +98,7 @@ function _appendCircleIconSvg(
         if (!spriteExists) {
             svg.setAttribute("data-sprite-missing", "true");
             Log.warn("[UIComponents] Icon", "#" + iconId, "referenced but sprite not found in DOM");
-        } else if (!spriteExists.querySelector("#" + iconId)) {
+        } else if (!spriteExists.querySelector("#" + CSS.escape(iconId))) {
             svg.setAttribute("data-symbol-missing", "#" + iconId);
             Log.warn("[UIComponents] Symbol", "#" + iconId, "not found in SVG sprite");
         }

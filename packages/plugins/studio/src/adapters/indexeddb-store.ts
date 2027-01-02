@@ -12,19 +12,34 @@
  * Nothing the profile would not publish is written here: no token, no credential. An access key in
  * a source address is kept, as the profile publishes it. Any page of the same origin can read this
  * database, and the studio reads it back as untrusted input.
+ *
+ * 🛑 **A database that was there and is gone was erased, and is not made again by a write.** The
+ * device may be forgotten while a studio is open, in this tab or in another: its next save would
+ * create the database anew, draft included. Only {@link canKeepBytes}, which opens a session, makes
+ * it again.
  */
 
 import type { AssetStore, DraftSnapshot } from "@geoleaf/profile-kit";
 import type { DraftStore } from "../services/persistence.js";
+import { STUDIO_DB_NAME } from "./forget-draft.js";
 
-/** The studio's database. Its name is the studio's, never one the core or a plugin uses. */
-const STUDIO_DB_NAME = "geoleaf-studio";
 const STUDIO_DB_VERSION = 1;
 /** The draft, under a single key. */
 const DRAFT_STORE = "draft";
 const DRAFT_KEY = "current";
 /** The bytes of the data files a draft refers to, by key. Created with the database. */
 const ASSETS_STORE = "assets";
+
+/** Thrown when the database this page knew is gone. */
+class ErasedError extends Error {
+    constructor() {
+        super("the studio's draft was erased from this device");
+        this.name = "ErasedError";
+    }
+}
+
+/** The factories whose database this page has opened: theirs exists, or was erased. */
+const opened = new WeakSet<IDBFactory>();
 
 /** Settles a request as a promise. */
 function settle<T>(request: IDBRequest<T>): Promise<T> {
@@ -71,21 +86,43 @@ async function runOn<T>(
     }
 }
 
-function openStudioDb(factory: IDBFactory): Promise<IDBDatabase> {
+async function openStudioDb(factory: IDBFactory): Promise<IDBDatabase> {
     const request = factory.open(STUDIO_DB_NAME, STUDIO_DB_VERSION);
-    request.onupgradeneeded = () => {
+    let isErased = false;
+    request.onupgradeneeded = ({ oldVersion }) => {
         const db = request.result;
+        if (oldVersion === 0 && opened.has(factory)) {
+            // Aborted, the creation leaves no database behind, not even an empty one.
+            isErased = true;
+            request.transaction?.abort();
+            return;
+        }
         if (!db.objectStoreNames.contains(DRAFT_STORE)) db.createObjectStore(DRAFT_STORE);
         if (!db.objectStoreNames.contains(ASSETS_STORE)) db.createObjectStore(ASSETS_STORE);
     };
-    return settle(request);
+    try {
+        const db = await settle(request);
+        opened.add(factory);
+        return db;
+    } catch (error) {
+        throw isErased ? new ErasedError() : error;
+    }
+}
+
+/** What a request on an erased database comes to when it only reads or removes: nothing. */
+function unlessErased<T>(request: Promise<T>): Promise<T | undefined> {
+    return request.catch((error: unknown) => {
+        if (error instanceof ErasedError) return undefined;
+        throw error;
+    });
 }
 
 /**
  * Creates the IndexedDB store of the draft.
  *
  * @param factory - The `IDBFactory` to use — the page's `indexedDB` in the browser.
- * @returns The store; each call opens the database and closes it when done.
+ * @returns The store; each call opens the database and closes it when done. Once the draft was
+ *   erased from the device, `write` rejects and the others find nothing.
  */
 export function createIndexedDbStore(factory: IDBFactory): DraftStore {
     const run = <T>(
@@ -93,12 +130,12 @@ export function createIndexedDbStore(factory: IDBFactory): DraftStore {
         op: (store: IDBObjectStore) => IDBRequest<T>
     ): Promise<T> => runOn(factory, DRAFT_STORE, mode, op);
     return {
-        read: () => run("readonly", (store) => store.get(DRAFT_KEY)),
+        read: () => unlessErased(run("readonly", (store) => store.get(DRAFT_KEY))),
         write: async (snapshot: DraftSnapshot) => {
             await run("readwrite", (store) => store.put(snapshot, DRAFT_KEY));
         },
         clear: async () => {
-            await run("readwrite", (store) => store.delete(DRAFT_KEY));
+            await unlessErased(run("readwrite", (store) => store.delete(DRAFT_KEY)));
         },
     };
 }
@@ -107,13 +144,14 @@ export function createIndexedDbStore(factory: IDBFactory): DraftStore {
  * Creates the IndexedDB store of the data files' bytes, keyed by the SHA-256 of their content.
  *
  * @param factory - The `IDBFactory` to use — the page's `indexedDB` in the browser.
- * @returns The store; each call opens the database and closes it when done.
+ * @returns The store; each call opens the database and closes it when done. Once the draft was
+ *   erased from the device, `put` rejects and the others find nothing.
  */
 export function createIndexedDbAssetStore(factory: IDBFactory): AssetStore {
     return {
         get: async (key) => {
-            const value: unknown = await runOn(factory, ASSETS_STORE, "readonly", (store) =>
-                store.get(key)
+            const value: unknown = await unlessErased(
+                runOn(factory, ASSETS_STORE, "readonly", (store) => store.get(key))
             );
             // Read back as untrusted: anything but bytes is as good as absent.
             return value instanceof Blob ? value : undefined;
@@ -122,12 +160,14 @@ export function createIndexedDbAssetStore(factory: IDBFactory): AssetStore {
             await runOn(factory, ASSETS_STORE, "readwrite", (store) => store.put(bytes, key));
         },
         prune: async (keep) => {
-            const keys = await runOn(factory, ASSETS_STORE, "readonly", (store) =>
-                store.getAllKeys()
+            const keys = await unlessErased(
+                runOn(factory, ASSETS_STORE, "readonly", (store) => store.getAllKeys())
             );
-            for (const key of keys) {
+            for (const key of keys ?? []) {
                 if (typeof key === "string" && keep.has(key)) continue;
-                await runOn(factory, ASSETS_STORE, "readwrite", (store) => store.delete(key));
+                await unlessErased(
+                    runOn(factory, ASSETS_STORE, "readwrite", (store) => store.delete(key))
+                );
             }
         },
     };
@@ -139,12 +179,14 @@ const PROBE_KEY = "probe";
 /**
  * Tells whether IndexedDB keeps bytes here. Some private windows expose a working-looking
  * `indexedDB` whose transactions then fail on the first `Blob` written: the studio must know it
- * before it trusts the draft and the data files to it.
+ * before it trusts the draft and the data files to it. It opens a session: a database erased since
+ * the last one is made again here, and here only.
  *
  * @param factory - The `IDBFactory` to try.
  * @returns `true` once a small `Blob` was written, read back and removed; `false` on any failure.
  */
 export async function canKeepBytes(factory: IDBFactory): Promise<boolean> {
+    opened.delete(factory);
     try {
         await runOn(factory, ASSETS_STORE, "readwrite", (store) =>
             store.put(new Blob(["probe"]), PROBE_KEY)

@@ -4,8 +4,8 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e9183bc24
-date: 1er janvier 2027
+verifie_contre: dbadcf493
+date: 2 janvier 2027
 ---
 
 # profile-kit — la boîte à outils de profils, partagée par leurs éditeurs
@@ -75,7 +75,7 @@ Le baril ré-exporte chaque module ; le détail de chaque export est dans son TS
 | Commandes   | `commands/*.ts`, `session.ts`, `snapshot.ts`                                                                          | `addLayer`, `setValue`, `execute`, `undo`, `toSnapshot`                 |
 | Couches     | `layer-files.ts`, `source.ts`, `draw-rank.ts`, `style-rules.ts`, `layer-clustering.ts`, `start-view.ts`, `basemap.ts` | `registerLayer`, `sourceKindOf`, `categorizedRules`                     |
 | Données     | `assets.ts`, `inspect.ts`, `flatgeobuf-head.ts`, `field-hints.ts`, `url-policy.ts`                                    | `readAsset`, `summarize`, `checkUrl`, `carriesKey`, `maskUrl`           |
-| Descripteur | `descriptor.ts`                                                                                                       | `loadDescriptor`, `entryFor`, `defaultsOf`                              |
+| Descripteur | `descriptor.ts`                                                                                                       | `moduleOf`, `loadDescriptor`, `entryFor`, `defaultsOf`                  |
 | Validation  | `validate.ts`, `schema-findings.ts`, `checks.ts`                                                                      | `validate`, `loadValidators`, `schemaFindings`                          |
 | Sortie      | `profile-out.ts`, `compile.ts`, `export.ts`, `readme.ts`                                                              | `writeOut`, `compileProfile`, `archiveFiles`                            |
 | Ouverture   | `profile-tree.ts`, `open-draft.ts`                                                                                    | `profileFileKind`, `isTooCostlyToRead`, `sortEntries`, `draftFromFiles` |

@@ -7,6 +7,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import { askEngine } from "./ask-engine.js";
 import { removeRouteAttribution } from "./ui/attribution.js";
 import { isRoutingOffered } from "./offered.js";
 import {
@@ -41,6 +42,7 @@ import { closeGaps } from "./stop-gap.js";
 import { showStopPins } from "./stop-pins.js";
 import { exportItinerary } from "./track-export.js";
 import { isRoutable, maxWaypoints } from "./composition.js";
+import { unawaited } from "./unawaited.js";
 
 /**
  * ## Why the labels are resolved HERE and passed down
@@ -336,7 +338,10 @@ function modeHandler(): Pick<PanelHandlers, "modes"> {
  */
 function guidanceHandler(): { onStartGuidance?: () => void } {
     if (!isGuidanceReachable()) return {};
-    return { onStartGuidance: () => void startGuidance() };
+    return {
+        onStartGuidance: () =>
+            unawaited(startGuidance(), "The guidance", () => panel?.showFailure("refused")),
+    };
 }
 
 /**
@@ -373,7 +378,7 @@ async function startGuidance(): Promise<void> {
             // first computation: the route being followed is better than a line to the arrival.
             let answer: RouteOutcome;
             try {
-                answer = await provider.route(requestFor(stops, mode));
+                answer = await askEngine(provider, requestFor(stops, mode));
             } catch (err) {
                 // Same protection as a first computation: guidance does not catch, and a
                 // rejection would have it ask again at every position, with nothing said.
@@ -431,6 +436,10 @@ async function useMyPosition(): Promise<boolean> {
         panel?.setWaypoints(next);
         if (isRoutable(next)) void compute(next);
         return true;
+    } catch (err) {
+        Log.warn("[GeoLeaf.Routing] The position could not be asked for:", err);
+        fail("origin-unavailable");
+        return false;
     } finally {
         seekingPosition = false;
     }
@@ -454,9 +463,26 @@ let computing: number | null = null;
 /**
  * Asks the configured engine and publishes what comes back.
  *
+ * ⚠️ Never rejects: its callers do not wait for it, so whatever throws on the way is said in the
+ * panel and logged.
+ *
  * @param next The itinerary to compute.
  */
 async function compute(next: readonly Waypoint[]): Promise<void> {
+    try {
+        await computeAndShow(next);
+    } catch (err) {
+        Log.warn("[GeoLeaf.Routing] The route could not be shown:", err);
+        fail("malformed");
+    }
+}
+
+/**
+ * What {@link compute} does, without its safety net.
+ *
+ * @param next The itinerary to compute.
+ */
+async function computeAndShow(next: readonly Waypoint[]): Promise<void> {
     const asked = itineraryEpoch;
     if (computing === asked) return;
 
@@ -483,9 +509,7 @@ async function compute(next: readonly Waypoint[]): Promise<void> {
     try {
         outcome = await computeRoute(provider, request);
     } catch (err) {
-        // 🛑 The caller does not wait for this promise (`void compute(next)`): a rejection
-        // here would be an unhandled one, and the panel would stay on its last figures with
-        // nothing said. An adapter that throws answered something it could not read.
+        // An adapter that throws answered something it could not read.
         Log.warn("[GeoLeaf.Routing] The route computation failed:", err);
         outcome = { ok: false, reason: "malformed" };
     } finally {

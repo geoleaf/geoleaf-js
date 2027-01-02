@@ -16,6 +16,8 @@ export interface TestImage {
     readonly tile?: number;
     /** Rows of the strip, as written in the file. Default: the height. */
     readonly rowsPerStrip?: number;
+    /** A field whose values are elsewhere in the file, and how many it announces. */
+    readonly field?: readonly [tag: number, count: number];
     /** Version of LERC, and the compression added on top: 0 none, 1 Deflate, 2 Zstandard. */
     readonly lercParameters?: readonly [version: number, added: number];
 }
@@ -23,6 +25,8 @@ export interface TestImage {
 const SHORT = 3;
 const LONG = 4;
 const DOUBLE = 12;
+/** StripByteCounts, which the image already has. */
+const BYTE_COUNTS = 279;
 
 /**
  * Builds a little-endian, single-strip, 8-bit greyscale GeoTIFF covering the whole globe.
@@ -32,7 +36,9 @@ export function tiffOf(image: TestImage): Uint8Array {
     const doubles: Array<[index: number, values: number[]]> = [];
     const ifdAt = 8;
     const entryCount =
-        (image.tile === undefined ? 11 : 12) + (image.lercParameters === undefined ? 0 : 1);
+        (image.tile === undefined ? 11 : 12) +
+        (image.lercParameters === undefined ? 0 : 1) +
+        (image.field === undefined || image.field[0] === BYTE_COUNTS ? 0 : 1);
     const ifdSize = 2 + entryCount * 12 + 4;
     const scaleAt = ifdAt + ifdSize;
     const tiepointAt = scaleAt + 3 * 8;
@@ -65,6 +71,13 @@ export function tiffOf(image: TestImage): Uint8Array {
         entries.push([50674, SHORT, 2, version + added * 65536]);
     }
 
+    if (image.field) {
+        const [tag, count] = image.field;
+        const own = entries.find(([known]) => known === tag);
+        if (own) own[2] = count;
+        else entries.push([tag, DOUBLE, count, stripAt]);
+    }
+
     const file = new Uint8Array(stripAt + image.strip.length);
     const view = new DataView(file.buffer);
     file.set([0x49, 0x49]);
@@ -91,15 +104,20 @@ export function tiffOf(image: TestImage): Uint8Array {
 export function tiffHost(file: Uint8Array): {
     fetch: (url: string, init?: RequestInit) => Promise<Response>;
     requests: () => number;
+    /** The largest range asked for, in bytes. */
+    largest: () => number;
 } {
     let requests = 0;
+    let largest = 0;
     return {
         requests: () => requests,
+        largest: () => largest,
         fetch: async (_url, init) => {
             requests += 1;
             const range = new Headers(init?.headers).get("Range") ?? "";
             const match = /^bytes=(\d+)-(\d+)?/.exec(range);
             const begin = match ? Number(match[1]) : 0;
+            if (match?.[2]) largest = Math.max(largest, Number(match[2]) + 1 - begin);
             const end = Math.min(match?.[2] ? Number(match[2]) + 1 : file.length, file.length);
             const part = file.slice(begin, end);
             return {

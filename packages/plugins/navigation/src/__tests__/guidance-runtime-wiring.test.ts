@@ -185,6 +185,38 @@ describe("a position far from a line never reached", () => {
         g.runtime.stop();
     });
 
+    it.each([
+        ["a latitude over 90 degrees", [[-58.38, 95]]],
+        ["a longitude over a turn", [[554.5, -34.6]]],
+        ["a position that is not a number", [[Number.NaN, -34.6]]],
+    ])("keeps the route it has when the new one holds %s", async (_what, wrong) => {
+        const line = [[-58.38, -34.6], ...wrong, [-58.37, -34.6]];
+        const g = guided(() => ({ ok: true, route: makeRoute("b") }), "route", line);
+        g.geo.at(-58.38, -34.6);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        expect(g.recompute).toHaveBeenCalledTimes(1);
+        expect(g.drawn).toEqual([]);
+        g.runtime.stop();
+    });
+
+    it("a recomputation that throws is a failure like another, and rejects nothing", async () => {
+        const unhandled: unknown[] = [];
+        const hear = (reason: unknown): void => void unhandled.push(reason);
+        process.on("unhandledRejection", hear);
+        const g = guided(() => {
+            throw new Error("broken engine");
+        });
+        for (let i = 0; i < 4; i++) {
+            g.geo.at(-58.38, -34.6);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        process.off("unhandledRejection", hear);
+        expect(unhandled).toEqual([]);
+        // Backed off: the fixes that follow a failure wait before the next attempt.
+        expect(g.recompute).toHaveBeenCalledTimes(2);
+        g.runtime.stop();
+    });
+
     it("asks no engine for the way to a circuit", () => {
         const g = guided(() => ({ ok: false, reason: "network" }), "circuit");
         g.geo.at(-58.38, -34.6);

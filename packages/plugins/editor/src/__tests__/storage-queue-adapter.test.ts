@@ -127,6 +127,13 @@ describe("createStorageQueueAdapter — écriture par le core", () => {
         );
     });
 
+    it("🛑 la saisie d'une autre personne attend : ni une permission, ni une panne de réseau", async () => {
+        mountStorage({ entryId: null, refused: "heldByAnotherSession" });
+        await expect(createStorageQueueAdapter().save(FEATURE, "l1")).rejects.toMatchObject({
+            kind: "held",
+        });
+    });
+
     it("sans moteur de stockage, l'écriture jette au lieu d'avaler la saisie", async () => {
         (globalThis as Record<string, unknown>).GeoLeaf = { Storage: {} };
         await expect(createStorageQueueAdapter().save(FEATURE, "l1")).rejects.toThrow();

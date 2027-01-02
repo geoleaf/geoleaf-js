@@ -236,12 +236,18 @@ function placeJson(found: Found, rank: number): ToolJson {
     };
 }
 
-/** The coordinates of a point as numbers; none for any other geometry. */
+/** One coordinate; `NaN` for what is neither a number nor its text, which `Number()` may refuse. */
+function coordinateOf(value: unknown): number {
+    return typeof value === "number" || typeof value === "string" ? Number(value) : Number.NaN;
+}
+
+/** The position of a point as two numbers; none for any other geometry. */
 function pointOf(geometry: unknown): number[] {
     if (geometry === null || typeof geometry !== "object") return [];
     if (!("type" in geometry) || geometry.type !== "Point") return [];
     const at: unknown = "coordinates" in geometry ? geometry.coordinates : null;
-    return Array.isArray(at) ? at.map(Number).filter(Number.isFinite) : [];
+    const position = Array.isArray(at) ? at.slice(0, 2).map(coordinateOf) : [];
+    return position.every(Number.isFinite) ? position : [];
 }
 
 /** The place a feature marks, or `null` when it is no point. */

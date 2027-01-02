@@ -37,7 +37,7 @@ const URL_CREDENTIALS = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]+@/gi;
  * not one of them: it names the deployment that answered, and support needs it.
  */
 const SECRET_PARAMETER =
-    /(^|[?&#;\s])((?:[a-z0-9_-]*(?:token|secret|passw(?:or)?d|pwd|signature|credentials?|api[_-]?key|session[_-]?id|(?:access|app|map|user|subscription)key|[_-]key)|key|code|sig|sas|auth|authorization|bearer|jwt|client[_-]?id|app[_-]?(?:code|id))=)[^&#\s"'<>]+/gim;
+    /(^|[?&#;\s])((?:[a-z0-9_-]*(?:token|secret|passw(?:or)?d|pwd|signature|credentials?|api[_-]?key|session[_-]?id|(?:access|app|auth|licen[cs]e|map|secret|subscription|user)key|[_-]key)|key|pass|code|sig|sas|auth|authorization|bearer|jwt|client[_-]?id|app[_-]?(?:code|id))=)[^&#\s"'<>]+/gim;
 
 /**
  * A key carried in the PATH of an absolute URL: the segment that follows one naming it
@@ -89,10 +89,11 @@ function _looksEncoded(token: string): boolean {
  * Removes from a piece of text the secrets this module knows the shape of.
  *
  * Redacted: the userinfo of a URL (`https://user:password@host`); query, fragment or
- * space-separated parameters whose name says secret (`key`, `code`, `sig`, `sas`, `auth`,
+ * space-separated parameters whose name says secret (`key`, `pass`, `code`, `sig`, `sas`, `auth`,
  * `authorization`, `bearer`, `jwt`, `client_id`, `app_id`, `app_code`, and any name ending in
  * `token`, `secret`, `password`, `signature`, `credential`, `credentials`, `apikey`, `sessionid`,
- * `accesskey`, `appkey`, `mapkey`, `userkey`, `subscriptionkey`, `-key` or `_key` —
+ * `accesskey`, `appkey`, `authkey`, `licensekey`, `licencekey`, `mapkey`, `secretkey`,
+ * `subscriptionkey`, `userkey`, `-key` or `_key` —
  * `subscription-key`, `access_key`);
  * the path segment of an absolute URL that follows one naming a key (`/key/<value>/`,
  * `/token/<value>`), and the one NASA FIRMS takes unnamed; the value of a `Cookie` or `Set-Cookie` header; `Bearer` credentials, and

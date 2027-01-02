@@ -4,8 +4,8 @@ title: filter — le filtre attributaire générique, et son contrat sérialisab
 capability_id: filter
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8ac30354f
-date: 1er janvier 2027
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # filter — le filtre attributaire générique, et son contrat sérialisable

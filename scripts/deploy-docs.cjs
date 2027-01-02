@@ -39,6 +39,7 @@
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { copyTree } = require("./lib/copy-tree.cjs");
 const registry = require("./lib/packages.cjs");
 
 // ── Paths ────────────────────────────────────────────────────────────────────
@@ -127,17 +128,7 @@ function copyDir(src, dest) {
         console.warn(`  ⚠ Source not found, skipping copy: ${src}`);
         return;
     }
-    fs.mkdirSync(dest, { recursive: true });
-    const entries = fs.readdirSync(src, { withFileTypes: true });
-    for (const entry of entries) {
-        const srcPath = path.join(src, entry.name);
-        const destPath = path.join(dest, entry.name);
-        if (entry.isDirectory()) {
-            copyDir(srcPath, destPath);
-        } else {
-            fs.copyFileSync(srcPath, destPath);
-        }
-    }
+    copyTree(src, dest);
 }
 
 /**
@@ -153,6 +144,9 @@ function copyDir(src, dest) {
  *
  * Same family as the deleted mirror workflows' `continue`: a destructive device
  * treating an absent source as a benign case.
+ *
+ * The copy is made beside the target first: it refuses a symbolic link midway, and a refusal
+ * must leave the published docs as they were.
  */
 function syncDir(src, dest) {
     if (!fs.existsSync(src)) {
@@ -166,10 +160,19 @@ function syncDir(src, dest) {
                 `  Rien n'a été supprimé. Publier un répertoire vide effacerait la doc en ligne.`
         );
     }
-    if (fs.existsSync(dest)) {
-        fs.rmSync(dest, { recursive: true, force: true });
+    const staged = `${dest}.neuf`;
+    fs.rmSync(staged, { recursive: true, force: true });
+    try {
+        copyTree(src, staged);
+    } catch (cause) {
+        fs.rmSync(staged, { recursive: true, force: true });
+        throw new DeployError(
+            `${cause instanceof Error ? cause.message : String(cause)}\n` +
+                `  Rien n'a été supprimé. La cible ${dest} est intacte.`
+        );
     }
-    copyDir(src, dest);
+    fs.rmSync(dest, { recursive: true, force: true });
+    fs.renameSync(staged, dest);
 }
 
 function countFiles(dir) {

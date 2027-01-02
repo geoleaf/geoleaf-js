@@ -28,6 +28,7 @@ import type {
 } from "../types.js";
 import { ownDetail, patchContent, rereadFeature } from "./live-content.js";
 import { mapFocusTarget, restoreFocus, setReturnFocus } from "./return-focus.js";
+import { valueText } from "../../../utils/general/value-text.js";
 
 interface GeoLeafHost {
     GeoLeaf?: { I18n?: { t?: (key: string, fallback?: string) => string } };
@@ -90,7 +91,7 @@ function _withTitle(
     const path = layout?.titleField ?? resolveTitleField(detail.layerId);
     if (!path) return fields;
     const value = resolvePath(buildNormalizedModel(detail.properties), path);
-    if (value === undefined || value === null || String(value).trim() === "") return fields;
+    if (valueText(value).trim() === "") return fields;
     return [{ field: path, type: "text", variant: "title" }, ...fields];
 }
 
@@ -302,7 +303,7 @@ function _emitPanelOpened(detail: GeoLeafFeatureClickDetail, fields: readonly Re
     _openPoiId = poiId;
     dispatchGeoLeafEvent("geoleaf:poi:panel:open", {
         poiId,
-        poiName: rawName === undefined || rawName === null ? "" : String(rawName),
+        poiName: valueText(rawName),
     });
 }
 

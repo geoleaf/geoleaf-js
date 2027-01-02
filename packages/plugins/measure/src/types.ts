@@ -81,6 +81,7 @@ export interface MeasureConfig {
     tooltipDefaultSize: { width: number; height: number };
     labelMaxChars: number;
     persist: boolean;
+    /** The `localStorage` key of the measures; one that does not start with `geoleaf.measure` is put behind it. */
     storageKey: string;
     maxFeatures: number;
     gpsCloseThresholdM: number;

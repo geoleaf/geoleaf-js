@@ -89,37 +89,55 @@ export function downloadGeoJSON(geojson: unknown, layerId?: string): void {
     downloadFile(json, (layerId || "export") + "_selection.geojson", "application/geo+json");
 }
 
-/**
- * Is a signed cell a number written as text — `-5`, `+3.2`, `-0,75`, `-1.5e-3`?
- *
- * @param cell - A cell that starts with `+` or `-`.
- */
-function _isSignedNumber(cell: string): boolean {
-    const [mantissa = "", exponent, ...rest] = cell.slice(1).replace(",", ".").split(/e/i);
-    if (rest.length > 0 || !/^[\d.]+$/.test(mantissa)) return false;
-    if (exponent !== undefined && !/^[+-]?\d+$/.test(exponent)) return false;
-    return Number.isFinite(Number(mantissa));
+/** A whole cell a spreadsheet could run. */
+const RUNNABLE_CELL = /^(?:"*[=+@-]|[\t\r])/;
+/** A whole cell that is one signed number, its decimal written with a point or a comma. */
+const SIGNED_NUMBER = /^[+-](?=[.,]?\d)\d*(?:|[.,]\d*)(?:|e[+-]?\d+)$/i;
+/** Where a part of a cell a spreadsheet could run starts: right after what may be a separator. */
+const RUNNABLE_PART = /([,;|\t\r\n])"*[=+@-]/g;
+/** Signed numbers and what separates them, with no operator between two of them: `-5]`, `-1,5;-2`. */
+const SIGNED_NUMBERS =
+    /^"*[+-][\d.,]+(?:|e[+-]?\d+)(?:|(?:[\s;|[\]{})"]|[,;|[]-(?=\d))(?:[\d\s.,;|[\]{})"]|[,;|[]-(?=\d))*)$/i;
+/** A dash before plain words: a list mark (`- two items`), or one word (`-north`). */
+const DASHED_WORDS = /^-(?: [\p{L}\p{M}\p{N} .,:;'’«»°?…]*|[\p{L}\p{M}\p{N}_]+)$/u;
+
+/** What a spreadsheet may take for one cell: up to the same separator, or the end of the line. */
+function _partFrom(text: string, start: number, separator: string): string {
+    let end = start;
+    while (end < text.length && !["\r", "\n", separator].includes(text.charAt(end))) end++;
+    return text.slice(start, end);
 }
 
 /**
- * Keeps a spreadsheet from running a cell as a formula.
+ * Keeps a spreadsheet from running a cell, or a part of one, as a formula.
  *
  * A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is evaluated by the
  * spreadsheet that opens the file: it is written behind an apostrophe, which the spreadsheet
- * reads as "this is text". A cell that is a NUMBER is left as it is — `-5` and `+3.2` are data,
- * and an apostrophe would turn them into text.
+ * reads as "this is text". A cell that is a NUMBER is left as it is — `-5` and `-0,75` are data,
+ * and an apostrophe would turn them into text. The cell is judged whole: cut at its comma,
+ * `-1,5+cmd|…` would pass for a number.
+ *
+ * So is what follows a `,`, a `;`, a `|`, a tab or a line break inside the cell: the reader
+ * chooses the separator, not the file, and a file written with commas and opened with semicolons
+ * makes a cell of its own of that part. Numbers are left there too, and so is a dash before plain
+ * words: with no operator, parenthesis or reference behind it, there is nothing to run.
  */
 function _neutraliseFormula(cell: string): string {
-    const first = cell.charAt(0);
-    if (first === "+" || first === "-") return _isSignedNumber(cell) ? cell : "'" + cell;
-    return first === "=" || first === "@" || first === "\t" || first === "\r" ? "'" + cell : cell;
+    const text = cell.replace(RUNNABLE_PART, (match: string, before: string, at: number) => {
+        const part = _partFrom(cell, at + 1, before);
+        const isPlain = SIGNED_NUMBERS.test(part) || DASHED_WORDS.test(part);
+        return isPlain ? match : `${before}'${match.slice(1)}`;
+    });
+    return RUNNABLE_CELL.test(cell) && !SIGNED_NUMBER.test(cell) ? `'${text}` : text;
 }
 
 /**
  * Builds a CSV string with UTF-8 BOM (Excel Windows compatibility).
  *
  * A cell — or a column name — that a spreadsheet would run as a formula is written behind an
- * apostrophe; a number keeps its sign untouched.
+ * apostrophe, and so is the part of a cell that follows a separator, whichever one the
+ * spreadsheet reads the file with; a number keeps its sign untouched, and a dash that opens a line
+ * of plain words inside a cell stays a list mark.
  *
  * A moment whose zone is known is written in the reader's time, with its offset.
  *
@@ -166,9 +184,15 @@ export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): s
     return "\uFEFF" + rows.join("\r\n");
 }
 
-/** Text for a CDATA section: the `]]>` that would close it is split across two sections. */
+/** What XML 1.0 forbids in a document, as `escapeXml` drops it: no CDATA section makes it legal. */
+const NOT_XML = /(?![\t\n\r\x7f-\x9f])[\p{Cc}\p{Cs}\uFFFE\uFFFF]/gu;
+
+/**
+ * Text for a CDATA section: the `]]>` that would close it is split across two sections, and the
+ * characters a document may not hold are dropped.
+ */
 function _cdata(text: string): string {
-    return text.replaceAll("]]>", "]]]]><![CDATA[>");
+    return text.replace(NOT_XML, "").replaceAll("]]>", "]]]]><![CDATA[>");
 }
 
 /** A position as KML writes it: "lon,lat[,alt]". */

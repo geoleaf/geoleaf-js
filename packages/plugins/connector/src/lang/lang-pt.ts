@@ -17,6 +17,8 @@ const langConnectorPt: LangDict = {
     "connector.error.noEndpoint": "Configuração inválida: endpoint em falta.",
     "connector.error.invalidCredentials": "Nome de utilizador ou palavra-passe incorretos.",
     "connector.error.networkUnavailable": "Servidor inacessível. Verifique a sua ligação.",
+    "connector.error.redirected":
+        "O servidor redireciona para outro endereço: nada foi enviado para lá. Contacte o administrador.",
     "connector.error.invalidResponse":
         "O servidor respondeu sem token de sessão. Contacte o administrador.",
     "connector.session.hostManaged": "A sessão é gerida pela aplicação.",

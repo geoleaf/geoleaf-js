@@ -26,6 +26,7 @@
  */
 
 import type { RealtimeConfig } from "./config.js";
+import { addedTo } from "./feed-limits.js";
 import { resolveFeatureId } from "./feature-index.js";
 import { log } from "./log.js";
 
@@ -52,7 +53,7 @@ const _g = globalThis as { GeoLeaf?: { GeoJSON?: GeoLeafGeoJSON } };
 
 const STALE_CHECK_INTERVAL_MS = 10_000;
 
-/** Per-layer feature timestamp tracking. */
+/** When each feature of a layer was last updated, the one not updated for longest first. */
 const _lastSeen = new Map<string, Map<string, number>>();
 
 /** Custom stale action handlers. */
@@ -77,7 +78,20 @@ export function touch(layerId: string, featureId: string): void {
     if (!_lastSeen.has(layerId)) {
         _lastSeen.set(layerId, new Map());
     }
-    _lastSeen.get(layerId)?.set(featureId, Date.now());
+    const seen = _lastSeen.get(layerId);
+    // Taken out first: a key already in a `Map` keeps its rank.
+    seen?.delete(featureId);
+    seen?.set(featureId, Date.now());
+}
+
+/** Forget a feature that has left the layer. */
+export function forget(layerId: string, featureId: string): void {
+    _lastSeen.get(layerId)?.delete(featureId);
+}
+
+/** The ids of the features updated so far, the one not updated for longest first. */
+export function idsByLastUpdate(layerId: string): string[] {
+    return [...(_lastSeen.get(layerId)?.keys() ?? [])];
 }
 
 /** Start tracking stale features for a layer. */
@@ -126,6 +140,7 @@ function _runCheck(): void {
 
             _applyAction(layerId, featureId, action, config.idField);
             layer.delete(featureId);
+            if (action === "remove") addedTo(layerId).delete(featureId);
             _staleCounts.set(layerId, (_staleCounts.get(layerId) ?? 0) + 1);
             gone++;
         }

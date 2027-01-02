@@ -4,8 +4,8 @@ title: connector — l'authentification et l'injection de jeton
 plugin_id: connector
 package: "@geoleaf-plugins/connector"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e2983f2a6
-date: 30 décembre 2026
+verifie_contre: 386dcc701
+date: 2 janvier 2027
 ---
 
 # connector — l'authentification et l'injection de jeton
@@ -201,6 +201,7 @@ imbriqué ne résoudrait rien. Les entrées françaises reproduisent exactement 
 | CN-64 | Le volet suit l'état de la session                                          | `authenticated`, `token-refreshed`, `signed-out`, `auth-error` de sa `baseUrl`, volet ouvert                                                                                     | Le formulaire laisse la place à « Session ouverte » (`connector.button.signedIn`, région `status`) et au bouton « Se déconnecter » (`connector.account.signOut`), ou l'inverse. Une session d'une autre `baseUrl` ne le change pas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `account-pane.ts`                                                                                     |
 | CN-65 | La fin d'une session `"pair"` se dit avant de venir (1.6.2)                 | Session `"pair"` tenue par le plugin (`auth.endpoint`, sans `getToken`) dont l'échéance du jeton de renouvellement est connue (`refreshExpiresAt`)                               | Cinq minutes avant (`WARN_BEFORE_MS`, interne), un dialogue `alertdialog` de la coque dit l'heure de fin et offre « Prolonger la session » — une nouvelle connexion, seule capable de redonner une durée au jeton de renouvellement — ou « Plus tard ». Réarmé à chaque `authenticated` ou `token-refreshed` (une échéance glissante bouge), fermé par `signed-out` ou `auth-error`, démonté par `configure()`. ⚠️ L'ancienne session n'est pas révoquée par la reconnexion : son jeton de renouvellement expire dans les minutes qui restent. En mode `getToken` la fin est celle de l'hôte, à lui de la dire (décision ⑧ intacte)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `session-warning.ts`, `connector-api.ts`                                                              |
 | CN-66 | Connexion en deux temps : le second facteur (1.7.0)                         | `auth.secondFactor` sous `"pair"` ; `403` dont le code de refus est `refusalCode` et dont le corps porte un défi                                                                 | Le premier appel `{ login, password }` rend un défi au lieu d'échouer ; la fenêtre remplace les deux champs par un champ code (`inputmode="numeric"`, `autocomplete="one-time-code"`), Valider et Recommencer. Le second appel poste `{ challenge, code }` (noms réglables) au même `endpoint` et reçoit la paire, stockée par `PairSessions.establish` comme une autre : elle se renouvelle à l'identique. Code faux (`invalidCodeRefusal`) : le défi est gardé. Défi expiré (`expiredRefusal`, tout autre `401`/`400`, ou `expires_in` écoulé sur l'appareil) : retour au mot de passe avec un message. Le code de refus se lit aussi, sous ce réglage seul, dans le `code`/`error` d'un corps JSON simple. 🛑 Le mot de passe n'est pas gardé ; ni mot de passe, ni défi, ni code dans un événement, un message ou la console : le `403` qui demande le code n'émet rien, un refus du second temps arrive en `login-failed` sans `problem` (ce corps peut renvoyer le défi). Sans réglage, rien ne change ; réglage actif mais `403` sans défi, la connexion finit comme avant. Sans fenêtre : `signIn()` puis `confirmSecondFactor()` | `second-factor.ts`, `second-factor-step.ts`, `sign-in.ts`, `auth-pair-client.ts`, `connector-api.ts`  |
+| CN-67 | Une redirection d'une route d'authentification n'est pas suivie             | Réponse de redirection à la connexion, au second facteur, au renouvellement ou à la révocation                                                                                   | La connexion échoue et le dit (`connector.error.redirected`) ; un renouvellement est tenu pour injoignable, session gardée ; la révocation est tenue pour manquée. Suivre enverrait le mot de passe ou le jeton à une adresse que l'hôte n'a pas écrite. ⚠️ Vaut aussi pour la même origine : déclarer l'adresse finale                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | requêtes en `redirect: "manual"`                                                                      |
 
 🛑 **CN-32 EXISTE PARCE QUE LE CŒUR NE PEUT PAS VOIR UNE SESSION REVENIR, et son contrat le dit.**
 Son drain s'arrête au premier 401 et met la saisie de tête à l'écart sous `authRequired` — un motif
@@ -540,8 +541,8 @@ nommerait mal ce qui s'est passé.
 ⚠️ **Il ne purge PAS les données de terrain mises en cache** : c'est une décision distincte, avec sa
 propre confirmation à obtenir — une file d'écriture peut porter des saisies qu'aucun serveur n'a
 encore reçues. Elle est nommée ici plutôt qu'à moitié faite. Depuis le core 3.32.0, ce geste
-existe et il est à l'hôte : `GeoLeaf.Storage.forgetDevice()`, qui refuse tant que des saisies
-attendent.
+existe et il est à l'hôte : `GeoLeaf.Storage.forgetDevice()`, qui refuse tant que des saisies ou
+des photos attendent.
 
 #### Appareil partagé — ce que la 1.8.0 ajoute
 
@@ -564,7 +565,11 @@ attendent.
   envoyer sous une session les saisies faites sous une autre
   ([`capacites/offline.md`](../capacites/offline.md)).
 - **Le connector inscrit sa part de « oublier cet appareil »** (`Storage.registerForgetStep`) :
-  elle appelle `logout()`. Un core antérieur à 3.32.0 n'inscrit rien.
+  elle appelle `logout()`, vide la mémoire, puis **tout** le magasin de jetons, sessions d'autres
+  serveurs comprises, et prévient les autres onglets (`forget-sessions.ts`). Inscrite au chargement
+  de l'entrée : une session laissée par une visite précédente part aussi quand `configure()` n'a pas
+  été appelé. Un effacement que le navigateur refuse rejette, et l'hôte le lit dans `failed`. Un core
+  antérieur à 3.32.0 n'inscrit rien.
 
 ⚠️ **La façade ne porte que six membres, et son propre en-tête dit pourquoi elle existe.** La gate
 de pureté des façades énumère ses sujets **par existence de fichier** : un paquet sans

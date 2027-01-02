@@ -137,15 +137,25 @@
     color: var(--gl-color-text-muted, #6b7280);
 }
 
+/* Once asked, the warning takes the width and the confirmation goes under it when it has to: side
+   by side on a phone, the sentence was one word wide and the button was cut by the window. */
 .gl-editor-queue-detail__discard-wrap {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    max-width: 100%;
+}
+
+/* The button's own `display` wins over the `hidden` attribute. */
+.gl-editor-queue-detail__discard[hidden] {
+    display: none;
 }
 
 /* ⚠️ The warning sits BESIDE the confirm button, never inside it: a destructive control
    whose own label carries the warning is read as one string and clicked as one gesture. */
 .gl-editor-queue-detail__discard-warn {
+    flex: 1 1 14rem;
     font-size: 0.78rem;
     color: var(--gl-color-danger, #b91c1c);
 }

@@ -298,6 +298,8 @@ const langStudioFr = {
         "Conversion : ce TopoJSON a trop de sommets une fois ses arcs déroulés (plus de {max}).",
     "studio.convert.more": "Conversion : autres avertissements : {n}.",
     "studio.import.badSvg": "Ce fichier n'est pas un SVG lisible.",
+    "studio.import.svgNotUtf8":
+        "Ce SVG n'est pas en UTF-8. L'enregistrer en UTF-8, puis le réimporter.",
     "studio.import.svgCleaned":
         "Des éléments actifs (scripts, gestionnaires d'événements, liens externes) ont été retirés du SVG.",
     "studio.data.current": "Source actuelle",

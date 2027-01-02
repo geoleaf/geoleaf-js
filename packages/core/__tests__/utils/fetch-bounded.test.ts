@@ -131,6 +131,12 @@ import calcSrc from "../../src/capabilities/offline/cache/calculator.ts?raw";
 import enumSrc from "../../src/capabilities/offline/cache/resource-enumerator.ts?raw";
 import fmSrc from "../../src/capabilities/offline/cache/fetch-manager.ts?raw";
 import swSrc from "../../src/kernel/storage/sw-core.js?raw";
+import loaderSrc from "../../src/kernel/config/loader.ts?raw";
+import layersSrc from "../../src/kernel/config/profile-layers.ts?raw";
+import wmtsSrc from "../../src/kernel/basemaps/wmts-resolver.ts?raw";
+import styleLoaderSrc from "../../src/utils/loaders/style-loader-core.ts?raw";
+import spriteSrc from "../../src/utils/loaders/profile-sprite-loader.ts?raw";
+import legendSrc from "../../src/capabilities/legend/legend.ts?raw";
 
 describe("3.8 — aucun `fetch` non borné ne revient dans le périmètre", () => {
     /**
@@ -149,6 +155,12 @@ describe("3.8 — aucun `fetch` non borné ne revient dans le périmètre", () =
         ["cache/calculator.ts", calcSrc, []],
         ["cache/resource-enumerator.ts", enumSrc, []],
         ["cache/fetch-manager.ts", fmSrc, []],
+        ["kernel/config/loader.ts", loaderSrc, []],
+        ["kernel/config/profile-layers.ts", layersSrc, []],
+        ["kernel/basemaps/wmts-resolver.ts", wmtsSrc, []],
+        ["utils/loaders/style-loader-core.ts", styleLoaderSrc, []],
+        ["utils/loaders/profile-sprite-loader.ts", spriteSrc, []],
+        ["capabilities/legend/legend.ts", legendSrc, []],
         [
             "kernel/storage/sw-core.js",
             swSrc,
@@ -179,7 +191,7 @@ describe("3.8 — aucun `fetch` non borné ne revient dans le périmètre", () =
                 // sought: neither dot-preceded, nor preceded by `async`/`function`.
                 if (!/(?<![.\w])fetch\(/.test(line)) return;
                 if (/\b(async|function)\s+fetch\(/.test(line)) return;
-                if (/fetchBounded|fetchWithTimeout/.test(line)) return;
+                if (/fetchBounded|readBounded|fetchWithTimeout/.test(line)) return;
                 if (/^\s*(\*|\/\/)/.test(line)) return; // ni TSDoc ni commentaire de ligne
                 if (allowed.some((a) => line.includes(a))) return;
                 // A `signal:` may live a few lines below, in the init.

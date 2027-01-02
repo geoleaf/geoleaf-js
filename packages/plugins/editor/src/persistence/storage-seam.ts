@@ -69,6 +69,8 @@ export interface PendingEdit {
     state: string;
     createdAt: number;
     feature: unknown;
+    /** Waits for the session of the person who made it, somebody else holding the open one. */
+    heldForOwner?: true;
 }
 
 /** An `outbox` entry, reduced to what the pending modal reads from it. */
@@ -180,7 +182,7 @@ export interface StorageWriteFacade {
      */
     requeueAll?(reason?: string): Promise<{ ok: boolean; requeued: number; skipped: number }>;
     /**
-     * Destroys one set-aside entry, on explicit confirmation.
+     * Destroys one entry set aside, or held for another person's session, on explicit confirmation.
      *
      * ⚠️ `confirmedLocalId` is the guarantee, not a formality: the core demands a value the
      * caller only knows by having LISTED the entry, so that it is structurally true the

@@ -89,8 +89,8 @@ describe("GeocodingRegistry", () => {
             mocks.provider.search.mockResolvedValueOnce(fakeResults);
 
             const res = await GeocodingRegistry.search("  Paris  ", 3);
-            expect(res).toBe(fakeResults);
-            expect(mocks.provider.search).toHaveBeenCalledWith("Paris", 3);
+            expect(res).toEqual(fakeResults);
+            expect(mocks.provider.search).toHaveBeenCalledWith("Paris", 3, expect.any(AbortSignal));
         });
 
         it("uses resultLimit from config as default limit", async () => {
@@ -98,7 +98,7 @@ describe("GeocodingRegistry", () => {
             mocks.provider.search.mockResolvedValueOnce([]);
 
             await GeocodingRegistry.search("test");
-            expect(mocks.provider.search).toHaveBeenCalledWith("test", 10);
+            expect(mocks.provider.search).toHaveBeenCalledWith("test", 10, expect.any(AbortSignal));
         });
 
         it("defaults limit to 5 when no config", async () => {
@@ -106,7 +106,7 @@ describe("GeocodingRegistry", () => {
             mocks.provider.search.mockResolvedValueOnce([]);
 
             await GeocodingRegistry.search("test");
-            expect(mocks.provider.search).toHaveBeenCalledWith("test", 5);
+            expect(mocks.provider.search).toHaveBeenCalledWith("test", 5, expect.any(AbortSignal));
         });
     });
 

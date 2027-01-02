@@ -76,7 +76,7 @@ describe("typing", () => {
     it("shows the results in the panel, their number and their detail", async () => {
         ask.mockResolvedValueOnce(ROSARIO);
         await type("Rosario");
-        expect(ask).toHaveBeenCalledWith("Rosario", 5);
+        expect(ask).toHaveBeenCalledWith("Rosario", 5, expect.any(AbortSignal));
         expect(ui.openPane).toHaveBeenCalledWith("geocoding");
         expect(options()).toHaveLength(3);
         expect(options()[1]?.querySelector("span")?.textContent).toBe("city");

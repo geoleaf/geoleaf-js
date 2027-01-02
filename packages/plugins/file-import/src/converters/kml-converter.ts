@@ -163,6 +163,60 @@ function _normaliseProperties(props: Record<string, unknown>, placemark: Element
     }
 }
 
+// ─── Shape ────────────────────────────────────────────────────────────────────
+
+/** Elements that hold placemarks: folders may nest as deep as the file likes. */
+const CONTAINERS: ReadonlySet<string> = new Set([
+    "kml",
+    "Document",
+    "Folder",
+    "NetworkLinkControl",
+    "Update",
+    "Create",
+    "Change",
+    "Delete",
+]);
+
+/** Levels of elements a placemark, a style or a schema may hold. */
+const MAX_ELEMENT_LEVELS = 64;
+
+/**
+ * Whether an element is a placemark or inside one.
+ *
+ * @param el - The element.
+ * @param isHeld - Whether its parent is a placemark or inside one.
+ * @throws RangeError when it is a placemark inside another.
+ */
+function _isInPlacemark(el: Element, isHeld: boolean): boolean {
+    if (el.tagName !== "Placemark") return isHeld;
+    if (isHeld) throw new RangeError("nested Placemark");
+    return true;
+}
+
+/**
+ * Refuses a placemark inside another, and elements nested past any real file.
+ *
+ * Every placemark is searched for its name, its times, its data and its geometry, down to its
+ * last descendant: one held by another is searched again by each of those around it, and a small
+ * file froze the page. Each element is looked at once here, whatever the nesting.
+ *
+ * @throws RangeError when the document is refused.
+ */
+function _assertShallow(doc: Document): void {
+    const levels = new Map<Element, number>();
+    const inPlacemark = new Set<Element>();
+    for (const el of [...doc.getElementsByTagName("*")]) {
+        const parent = el.parentElement;
+        const above = (parent && levels.get(parent)) ?? 0;
+        if (above > 0 || !CONTAINERS.has(el.tagName)) levels.set(el, above + 1);
+        if (above >= MAX_ELEMENT_LEVELS) {
+            throw new RangeError(`elements nested deeper than ${MAX_ELEMENT_LEVELS} levels`);
+        }
+        const isHeld = parent !== null && inPlacemark.has(parent);
+        if (_isInPlacemark(el, isHeld)) inPlacemark.add(el);
+    }
+}
+
 // ─── Main converter ───────────────────────────────────────────────────────────
 
 /**
@@ -170,7 +224,8 @@ function _normaliseProperties(props: Record<string, unknown>, placemark: Element
  * Uses @tmcw/togeojson for geometry extraction, then enriches with
  * ExtendedData, folders, temporal info, and a name and description reduced to plain text.
  *
- * Never throws: a file that cannot be read gives an empty collection and a warning.
+ * Never throws: a file that cannot be read gives an empty collection and a warning, and so does
+ * one that nests a placemark in another.
  */
 export const kmlConverter: IFileConverter = {
     formatName: "KML",
@@ -191,6 +246,8 @@ export const kmlConverter: IFileConverter = {
             if (parseError) {
                 return refused("xml", { detail: parseError.textContent ?? "" });
             }
+
+            _assertShallow(kmlDoc);
 
             // Check for GroundOverlay (not convertible to vector)
             const overlays = kmlDoc.getElementsByTagName("GroundOverlay");

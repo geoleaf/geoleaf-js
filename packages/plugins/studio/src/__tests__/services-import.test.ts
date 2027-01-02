@@ -262,6 +262,37 @@ describe("importFile — the icon sprite", () => {
         });
     });
 
+    const latin = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+    const utf16 = (text: string) =>
+        Uint8Array.from([0xff, 0xfe, ...[...text].flatMap((c) => [c.charCodeAt(0), 0])]);
+    it.each([
+        ["bytes that are not UTF-8", latin("<svg><title>\xe9</title></svg>"), "svgNotUtf8"],
+        ["UTF-16", utf16("<svg/>"), "svgNotUtf8"],
+        [
+            "another declared encoding",
+            latin('<?xml version="1.0" encoding="ISO-2022-JP"?><svg/>'),
+            "svgNotUtf8",
+        ],
+        ["an escape character", latin("<svg><title>\x1b$B</title></svg>"), "badSvg"],
+        ["a null character", latin("<svg>\0</svg>"), "badSvg"],
+    ])("🔴 refuses %s before the sanitizer judges it", async (_name, bytes, key) => {
+        const sanitizeSvg = vi.fn((text: string) => text);
+        const { file } = dropped("a.svg", bytes);
+        expect(await importFile(file, "icons", ROOMY, { sanitizeSvg })).toMatchObject({
+            ok: false,
+            reason: { key: `studio.import.${key}` },
+        });
+        expect(sanitizeSvg).not.toHaveBeenCalled();
+    });
+
+    it.each(['encoding="UTF-8"', "encoding='us-ascii'", ""])(
+        "takes a sprite that declares `%s`",
+        async (encoding) => {
+            const { file } = dropped("a.svg", `<?xml version="1.0" ${encoding}?><svg/>`);
+            expect(await importFile(file, "icons", ROOMY, deps)).toMatchObject({ ok: true });
+        }
+    );
+
     it("takes nothing but SVG as the sprite", async () => {
         const { file, read } = dropped("a.png", "x");
         expect(await importFile(file, "icons", ROOMY, deps)).toMatchObject({

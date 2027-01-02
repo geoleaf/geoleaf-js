@@ -9,6 +9,7 @@
 
 import { openAccount, withdrawAccount } from "./account-pane.js";
 import { isAccountOffered, isConfigured, offerAccountAgain } from "./connector-api.js";
+import { registerForgetSessions } from "./forget-sessions.js";
 import { buildPublicApi } from "./public-api.js";
 import { registerPluginModule, registerLang } from "@geoleaf/host-runtime";
 import type { GeoLeafHost } from "@geoleaf/host-runtime";
@@ -49,6 +50,10 @@ declare global {
 if (_g.GeoLeaf) {
     _g.GeoLeaf.Connector = buildPublicApi();
 }
+
+// At evaluation, not in `configure()`: a device is often forgotten by a page that never
+// configured the connector, and the previous page's tokens are in the database all the same.
+registerForgetSessions();
 
 // ─── The account, for each application of the page ──────────────────────────
 //

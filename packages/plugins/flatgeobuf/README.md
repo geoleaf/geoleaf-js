@@ -272,6 +272,16 @@ interface FgbLoadResult {
 }
 ```
 
+### When a file is refused
+
+A load rejects with a `FgbRefusedError`, whose `code` says why: `not-flatgeobuf`, `header-size`,
+`malformed-header` or `empty-index` (a header no reader survives), `too-large` (more than
+`maxBytes`, every range of a bbox load taken together), `range-ignored` (bbox mode, on a host that
+does not serve byte ranges), `malformed-geometry` (rings that do not match the vertices, parts
+nested deeper than 8 levels, or counts larger than the file) and `too-many-vertices` (more than
+5 000 000 vertices once unfolded; a `maxBytes` above 80 000 000 raises it, one vertex per 16 bytes;
+or one feature that unfolds into more than four times its own bytes, by naming the same part again and again).
+
 ---
 
 ## Converting GeoJSON to FlatGeobuf

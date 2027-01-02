@@ -353,7 +353,9 @@ back. A tab the browser has frozen keeps its copy until the token expires, and c
 renew it.
 
 `logout()` erases the token and nothing else. To hand a device over, the host calls the core's
-`GeoLeaf.Storage.forgetDevice()` (3.32.0), which also runs this plugin's part — a `logout()`.
+`GeoLeaf.Storage.forgetDevice()` (3.32.0), which also runs this plugin's part: a `logout()`, then the erasure of **every** session stored on
+the device, whatever its API — even from a page that never called `configure()`. An erasure the
+browser refuses is named in the report's `failed`.
 
 ```javascript
 await GeoLeaf.Connector.logout();
@@ -550,6 +552,11 @@ It is not `geoleaf:connector:auth-error`, which says an established session ende
 - The password field is emptied as soon as the sign-in request leaves, and the plugin drops its
   own reference to the password once the exchange ends (`OWASP A02`). A JavaScript string cannot
   be wiped from memory: this bounds how long the plugin holds it, nothing more.
+- A redirection of the authentication server is never followed: a `307` or a `308` would hand the
+  password, the code or the refresh token to the address it names. A sign-in then fails
+  (`login-failed`, error `"Redirection refused"`), and the window says so; a renewal keeps the
+  session and is tried again later; a revocation is not confirmed. Configure the final address of
+  each route, trailing slash included when the server asks for one.
 - `baseUrl` and `auth.endpoint` must use HTTPS (an error is raised otherwise): the first
   receives the token, the second the password — and so must `auth.refreshEndpoint` and
   `auth.revokeEndpoint`, which receive the refresh token, and `auth.probeEndpoint`. `http://` is tolerated, with a console warning,

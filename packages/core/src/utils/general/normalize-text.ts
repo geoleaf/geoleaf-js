@@ -19,6 +19,8 @@
  * matches `Le Récif — Saint-Gilles`).
  */
 
+import { valueText } from "./value-text.js";
+
 /**
  * Normalizes a text for matching: decomposes accents (NFD), drops the combining marks, then
  * lowercases. Nothing else changes — punctuation and spacing are kept.
@@ -49,8 +51,8 @@ export function searchTerms(query: string): string[] {
 }
 
 /**
- * Whether a value contains every term, in any order. The value is coerced with `String()`
- * and normalized; the terms are expected already normalized (see {@link searchTerms}).
+ * Whether a value contains every term, in any order. The value is written with
+ * {@link valueText} and normalized; the terms are expected already normalized (see {@link searchTerms}).
  *
  * @param value - Value to test (a property value, typically).
  * @param terms - Normalized terms.
@@ -59,7 +61,7 @@ export function searchTerms(query: string): string[] {
  * containsAllTerms("Le Récif — Saint-Gilles", searchTerms("gilles recif")); // true
  */
 export function containsAllTerms(value: unknown, terms: readonly string[]): boolean {
-    return matchesNormalized(normalizeText(String(value)), terms);
+    return matchesNormalized(normalizeText(valueText(value)), terms);
 }
 
 /**

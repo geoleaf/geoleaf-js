@@ -35,6 +35,17 @@ describe("the memory of the device", () => {
         expect(readResumePoint()).toBeNull();
     });
 
+    it("🛑 says it when the browser refuses, and forgets the rest", () => {
+        noteResumePoint(POINT);
+        vi.stubGlobal("localStorage", {
+            removeItem: () => {
+                throw new Error("storage refused");
+            },
+        });
+        expect(() => forgetMemory()).toThrow("storage refused");
+        expect(readResumePoint()).toBeNull();
+    });
+
     it.each(["{", "3", '"x"', "null", '{"seen":"map"}'])("survives %s", (text) => {
         localStorage.setItem("gl-guided-tour", text);
         expect(readMemory()).toEqual({ hasAnswered: false, seen: [] });

@@ -46,19 +46,3 @@ export function resolveFeatureId(
     const fallback = props["id"] ?? props["_id"] ?? props["_realtimeId"] ?? "";
     return typeof fallback === "string" || typeof fallback === "number" ? String(fallback) : "";
 }
-
-/**
- * Find the index of a feature by id, honouring `idField` first and otherwise
- * falling back to `id` → `_id` → `_realtimeId`. Returns `-1` when absent.
- *
- * @param features - Features to search.
- * @param id       - Target id (as produced by the decoder).
- * @param idField  - The configured id field, if any.
- */
-export function findFeatureIndex<
-    T extends { id?: unknown; properties?: Record<string, unknown> | null },
->(features: T[], id: string, idField: string | undefined): number {
-    // One rule for both: read only in `properties`, the identity the boot drew in `feature.id`
-    // was never found, and each refresh added its features beside them.
-    return features.findIndex((f) => resolveFeatureId(f.properties, idField, f.id) === id);
-}

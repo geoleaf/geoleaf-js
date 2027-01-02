@@ -25,7 +25,9 @@
  * ⚠️ **The change takes nothing away**: any file accepted before still is. It
  * widens — which is why it is treated as additive on a published surface.
  */
+import type { FieldConfig } from "../contract.js";
 import { _validateFile } from "./field-media.js";
+import { sniffImageType, stripMetadata } from "./photo-bytes.js";
 
 /**
  * Longest edge kept when an image is resized, in pixels.
@@ -198,12 +200,76 @@ export function _fitWithin(w: number, h: number, max: number): { width: number; 
         : { width: Math.round((w / h) * max), height: max };
 }
 
+/** How a field wants its photos handed on. */
+interface PhotoOptions {
+    /**
+     * `true` to hand the file on with its metadata — position, date, device. Default `false`:
+     * they are taken out. An image compressed to fit loses them either way.
+     *
+     * Typed as a profile hands it over, unchecked: nothing but `true` keeps them.
+     */
+    readonly keepMetadata?: unknown;
+}
+
+/** The descriptor of a field that takes photos: what it says of them has a name. */
+export interface PhotoFieldConfig extends FieldConfig, PhotoOptions {}
+
+/** A file holding `bytes` under the name and the date of `file`. */
+function _rewrite(file: File, bytes: Uint8Array<ArrayBuffer>, type: string): File {
+    return new File([bytes], file.name, { type, lastModified: file.lastModified });
+}
+
 /**
- * Validates then, when needed, compresses an image to fit under `maxSizeMb`.
+ * The file as its own bytes describe it: under its real type, and without its metadata unless
+ * the field keeps them.
  *
- * The entry point the `image` and `gallery` components call: it replaces the
- * direct `_validateFile` call and returns either a file ready to upload or an
- * error key.
+ * ⚠️ A JPEG that cannot be followed is drawn again on a canvas, which carries the picture and
+ * nothing else. A PNG, a GIF or a WebP never is: the canvas writes a JPEG, without transparency
+ * nor animation. That file, and a JPEG the canvas cannot draw either, is handed on as it is and the
+ * console says so: a capture made in the field is not lost over what it may contain.
+ *
+ * @returns The file and whether the canvas produced it; an i18n key when the bytes are of no
+ *   accepted type, or cannot be read.
+ */
+async function _readPhoto(file: File, options: PhotoOptions): Promise<CompressionOutcome> {
+    let bytes: Uint8Array<ArrayBuffer>;
+    try {
+        bytes = new Uint8Array(await file.arrayBuffer());
+    } catch {
+        return { file, compressed: false, error: "form.error.imageRead" };
+    }
+    // 🛑 THE DECLARED TYPE COMES FROM THE FILE'S NAME, so it proves nothing: a page renamed
+    // `photo.png` was sent, and stored on a server that may serve it back as what it is.
+    const type = sniffImageType(bytes);
+    if (type === null) return { file, compressed: false, error: "form.error.imageType" };
+    const typed = type === file.type ? file : _rewrite(file, bytes, type);
+    if (options.keepMetadata === true) return { file: typed, compressed: false, error: null };
+
+    const clean = stripMetadata(bytes, type);
+    if (clean === bytes) return { file: typed, compressed: false, error: null };
+    if (clean) return { file: _rewrite(file, clean, type), compressed: false, error: null };
+    if (type === "image/jpeg") {
+        try {
+            return { file: await compressImage(typed), compressed: true, error: null };
+        } catch {
+            // Said below.
+        }
+    }
+    console.warn(
+        "[field-renderer] The metadata of an image could not be taken out: it is sent as it is."
+    );
+    return { file: typed, compressed: false, error: null };
+}
+
+/**
+ * Checks an image, takes its metadata out and, when needed, compresses it to fit under
+ * `maxSizeMb`.
+ *
+ * The one road of the `image` and `gallery` components, before the upload and before a host
+ * keeps the file: it returns either a file ready to send or an error key. The type is judged on
+ * the file's CONTENT: bytes of no accepted type are refused, and a file declared under another
+ * accepted type leaves under its real one. A file with nothing to take out and under the target
+ * is returned as it is.
  *
  * ⚠️ **An image still overshooting AFTER compression is refused**, and that is
  * deliberate: returning it anyway would fail the upload further on, with a
@@ -211,6 +277,7 @@ export function _fitWithin(w: number, h: number, max: number): { width: number; 
  *
  * @param file      - File the user picked.
  * @param maxSizeMb - Size aimed for after compression, in MB.
+ * @param options   - `keepMetadata: true` to leave the metadata in.
  * @returns the outcome, with the i18n error key when applicable.
  *
  * @example
@@ -220,17 +287,22 @@ export function _fitWithin(w: number, h: number, max: number): { width: number; 
  * else await upload(out.file);
  * ```
  */
-export async function compressToFit(file: File, maxSizeMb: number): Promise<CompressionOutcome> {
-    // The MIME type is refused outright: compressing a PDF makes no sense.
-    const typeError = _validateFile(file, maxSizeMb * PRECOMPRESSION_FACTOR);
-    if (typeError) return { file, compressed: false, error: typeError };
+export async function compressToFit(
+    file: File,
+    maxSizeMb: number,
+    options: PhotoOptions = {}
+): Promise<CompressionOutcome> {
+    // Refused on the declared type and the size first, before a byte is read.
+    const refusal = _validateFile(file, maxSizeMb * PRECOMPRESSION_FACTOR);
+    if (refusal) return { file, compressed: false, error: refusal };
 
+    const read = await _readPhoto(file, options);
     const maxBytes = maxSizeMb * 1024 * 1024;
-    if (file.size <= maxBytes) return { file, compressed: false, error: null };
+    if (read.error || read.file.size <= maxBytes) return read;
 
     try {
-        const quality = pickCompressionQuality(file.size, maxBytes);
-        const out = await compressImage(file, quality);
+        const quality = pickCompressionQuality(read.file.size, maxBytes);
+        const out = await compressImage(read.file, quality);
         if (out.size > maxBytes) {
             return { file, compressed: true, error: "form.error.imageSize" };
         }

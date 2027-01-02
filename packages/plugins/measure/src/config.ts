@@ -41,6 +41,52 @@ const MEASURE_CONFIG_DEFAULTS: MeasureConfig = {
     exportFileName: "mesures.geojson",
 };
 
+/** What every key of this plugin in `localStorage` starts with. */
+export const STORAGE_KEY_PREFIX = "geoleaf.measure";
+
+/** Declared keys already reported as rewritten — once each. */
+const _saidKeys = new Set<string>();
+
+/**
+ * The `localStorage` key a profile declares, kept among this plugin's own.
+ *
+ * The key is written, read and removed: taken as it came, a profile could name one of the page's.
+ * A key that does not start with {@link STORAGE_KEY_PREFIX} is put behind it — always the same
+ * way, so the measures are found again at the next visit — and the console says so once.
+ */
+function _storageKey(declared: unknown): string {
+    if (typeof declared !== "string" || declared.trim() === "") {
+        return MEASURE_CONFIG_DEFAULTS.storageKey;
+    }
+    if (declared.startsWith(STORAGE_KEY_PREFIX)) return declared;
+    const key = `${STORAGE_KEY_PREFIX}.${declared}`;
+    if (!_saidKeys.has(declared)) {
+        _saidKeys.add(declared);
+        console.warn(
+            `[GeoLeaf.Measure] modules.measure.storageKey must start with "${STORAGE_KEY_PREFIX}": ` +
+                `"${declared}" is read as "${key}".`
+        );
+    }
+    return key;
+}
+
+/** The plain key that {@link _storageKey} put behind the prefix, if `key` is one it made. */
+export function formerKeyOf(key: string): string | undefined {
+    return key.startsWith(`${STORAGE_KEY_PREFIX}.`)
+        ? key.slice(STORAGE_KEY_PREFIX.length + 1)
+        : undefined;
+}
+
+/**
+ * The plain key the current profile declares, when {@link _storageKey} had to put it behind the
+ * prefix: measures saved before that are still under it. Derived from `storageKey`, and not a
+ * setting: it names a key outside the prefix, which a profile may not do.
+ */
+export function declaredFormerKey(): string | undefined {
+    const declared = coreConfigGet<Partial<MeasureConfig>>("modules.measure", {}).storageKey;
+    return formerKeyOf(_storageKey(declared)) === declared ? declared : undefined;
+}
+
 /** The decimals a profile fixes for one kind — 0 to 20, the engine's own range — else none. */
 function _decimals(n: number | undefined): number | undefined {
     return n !== undefined && Number.isInteger(n) && n >= 0 && n <= 20 ? n : undefined;
@@ -112,6 +158,7 @@ export function getMeasureConfig(): MeasureConfig {
         ...raw,
         showButton,
         enabledTools,
+        storageKey: _storageKey(raw.storageKey),
         snapPx,
         circleSteps,
         maxFeatures,

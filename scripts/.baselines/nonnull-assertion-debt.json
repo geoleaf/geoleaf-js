@@ -191,11 +191,10 @@
         "packages/plugins/websocket/src/connection-manager.ts::_onConnected::!::this._transport",
         "packages/plugins/websocket/src/send-queue.ts::dropped::!::this._queue.shift()"
     ],
-    "indexedAsCount": 177,
+    "indexedAsCount": 176,
     "indexedAs": [
         "packages/core/src/adapters/maplibre/maplibre-adapter.ts::maxBoundsRaw::as-indexed::options[\"maxBounds\"] as GeoLeafBounds | undefined",
         "packages/core/src/capabilities/feature-info/convert.ts::capabilities::as-indexed::layerConfig?.[\"capabilities\"] as Record<string, unknown> | undefined",
-        "packages/core/src/capabilities/feature-info/render/fields.ts::buildDataTableBody::as-indexed::row[col.key] as string",
         "packages/core/src/capabilities/offline/cache/resource-enumerator.ts::_addInlineConfigResource::as-indexed::layer.inlineConfig?.[\"type\"] as string",
         "packages/core/src/capabilities/offline/write/local-edit-api.ts::write::as-indexed::config[\"write\"] as { enabled?: boolean; endpoint?: string } | undefined",
         "packages/core/src/kernel/basemaps/ui.ts::def::as-indexed::_baseLayers[key] as BaseLayerEntry",

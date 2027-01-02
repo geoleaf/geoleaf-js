@@ -43,6 +43,8 @@ export interface EditorQueueEntry {
     quarantineStatus?: number | null;
     /** Attempts already spent — `undefined` on an engine that predates the counter. */
     attempts?: number;
+    /** Waits for the session of the person who made it: nobody present can send it. */
+    heldForOwner?: true;
 }
 
 /**
@@ -72,13 +74,20 @@ export interface EditorQueueEntry {
  * — a user asking "what has not left yet?" wants the complete answer, not the
  * share of a plugin they cannot name.
  *
+ * The core says which ones it holds for another person's session: the rule is its own.
+ *
  * @returns The entries owed to the server, in insertion order.
  */
 export async function listPendingEditorEntries(): Promise<EditorQueueEntry[]> {
-    const outbox = storageDb()?._ensureModule?.("Outbox");
+    const db = storageDb();
+    const outbox = db?._ensureModule?.("Outbox");
     if (!outbox?.list) return [];
     const all = await outbox.list();
-    return all.filter((e) => e.state !== "synced");
+    const pending = (await db?.listPendingEdits?.()) ?? [];
+    const held = new Set(pending.filter((e) => e.heldForOwner === true).map((e) => e.entryId));
+    return all
+        .filter((e) => e.state !== "synced")
+        .map((e) => (held.has(e.id) ? { ...e, heldForOwner: true as const } : e));
 }
 
 /**
@@ -128,7 +137,7 @@ export async function requeueByReason(
 }
 
 /**
- * Destroys one set-aside entry no replay can repair.
+ * Destroys one set-aside entry no replay can repair, or one held for another person's session.
  *
  * 🛑 **`confirmedLocalId` IS THE GUARANTEE, not a formality.** The core demands the entry's
  * `localId` — a value the caller only knows by having LISTED it — so that it is structurally

@@ -62,6 +62,10 @@ describe("PMTiles", () => {
             layers: [{ id: "4ca78c714ea4", fields: { puissance: "Number" } }],
             truncated: false,
         });
+        const odd = '{"vector_layers":[{"id":"a","fields":{"f":{"toString":1,"valueOf":1}}}]}';
+        expect(readVectorLayers(bytes(odd), "none")?.layers).toEqual([
+            { id: "a", fields: { f: "" } },
+        ]);
         expect(readVectorLayers(bytes("{}"), "none")).toEqual({ layers: [], truncated: false });
         expect(readVectorLayers(bytes("x"), "zstd")).toBeNull();
         expect(readVectorLayers(bytes("not json"), "none")).toBeNull();

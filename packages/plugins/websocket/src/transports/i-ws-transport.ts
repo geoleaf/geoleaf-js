@@ -52,6 +52,8 @@ export interface TransportConfig {
     mqtt?: MqttOptions;
     /** How often the connection is to prove it is alive, when the heartbeat is enabled. */
     keepAliveMs?: number;
+    /** Largest message to read, in bytes: a transport that sees the size sets a larger one aside. */
+    maxMessageBytes?: number;
 }
 
 /** Options of the `"socket.io"` transport. */

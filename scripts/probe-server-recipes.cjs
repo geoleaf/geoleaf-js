@@ -26,7 +26,11 @@
  *           parent's `add_header` in any block that sets its own, and sends an empty variable
  *           as no header at all: only the wire says what left ;
  *   PSR-06  Apache, asked in plain HTTP under a host that is not the workstation, redirects to
- *           HTTPS — and does NOT when a proxy says it received the request over HTTPS.
+ *           HTTPS — and does NOT when a proxy says it received the request over HTTPS ;
+ *   PSR-07  every file served as a text says `charset=utf-8`, precompressed or not ;
+ *   PSR-08  what the folder holds for its keeper alone — a `.git`, a `.env`, the recipes — is
+ *           refused, and `.well-known` is not. Those files are really there: laid beside the
+ *           deliverable, as a `git clone` or a certificate client would leave them.
  *
  * ## Why it is NOT a gate
  *
@@ -58,8 +62,11 @@ const path = require("node:path");
 const {
     carriesServerContract,
     declaredCacheControl,
+    CHARSET,
     SECURITY_HEADER_TOKENS,
 } = require("./lib/server-contract.cjs");
+
+const { PROBE_IMAGES } = require("./lib/probe-images.cjs");
 
 const CODE = "PROBE-SERVER-RECIPES";
 const ROOT = path.resolve(__dirname, "..");
@@ -72,6 +79,11 @@ const RECIPE_FILES = new Set([".htaccess", "nginx.conf.example", "SERVEUR.md"]);
 const REDIRECT_PROBE = "<redirection>";
 /** A precompressed twin is asked for through its original, never by its own name. */
 const TWIN_RE = /\.(gz|br)$/;
+/** Files laid beside the deliverable (PSR-08), and the one among them a visitor may read. */
+const WELL_KNOWN = ".well-known/security.txt";
+const LAID = [".git/HEAD", ".git/config", ".env", "sous-dossier/.git/config", WELL_KNOWN];
+/** What a recipe must refuse: the laid files, and its own. */
+const REFUSED = [...LAID.filter((file) => file !== WELL_KNOWN), ...RECIPE_FILES];
 
 /**
  * Runs Docker and returns its standard output.
@@ -102,6 +114,48 @@ function servedFiles() {
     };
     walk(SERVED, "");
     return out.sort();
+}
+
+/**
+ * Lays the files of PSR-08 in an empty folder, with an empty place for each entry of the
+ * deliverable, and returns the mounts that fill those places: the deliverable stays untouched.
+ *
+ * @param {string} laid The empty folder.
+ * @param {string} target Where the server reads its files.
+ * @returns {string[]} Arguments of `docker run`.
+ */
+function mountsOver(laid, target) {
+    for (const file of LAID) {
+        fs.mkdirSync(path.join(laid, path.dirname(file)), { recursive: true });
+        fs.writeFileSync(path.join(laid, file), "laid by the probe\n", "utf8");
+    }
+    const mounts = ["-v", `${laid}:${target}:ro`];
+    for (const entry of fs.readdirSync(SERVED, { withFileTypes: true })) {
+        const place = path.join(laid, entry.name);
+        if (entry.isDirectory()) fs.mkdirSync(place, { recursive: true });
+        else fs.writeFileSync(place, "");
+        mounts.push("-v", `${path.join(SERVED, entry.name)}:${target}/${entry.name}:ro`);
+    }
+    return mounts;
+}
+
+/**
+ * Judges what the recipe says of the files nobody should read (PSR-08).
+ *
+ * @param {string} server
+ * @param {ReturnType<typeof parseAnswers>} answers
+ * @returns {string[]}
+ */
+function judgeRefusals(server, answers) {
+    const status = (/** @type {string} */ file) =>
+        answers.get(file)?.plain?.[":status"] ?? "no answer";
+    const defects = REFUSED.filter((file) => !/^40[34]$/.test(status(file))).map(
+        (file) => `[PSR-08] ${server}  ${file} — ${status(file)}, where a refusal is expected`
+    );
+    if (status(WELL_KNOWN) !== "200") {
+        defects.push(`[PSR-08] ${server}  ${WELL_KNOWN} — ${status(WELL_KNOWN)}, expected 200`);
+    }
+    return defects;
 }
 
 /**
@@ -206,7 +260,7 @@ function mediaType(value) {
  * @param {string} server
  * @param {string[]} files
  * @param {ReturnType<typeof parseAnswers>} answers
- * @returns {{ defects: string[], judgedCache: number, twinsServed: number, judgedHeaders: number }}
+ * @returns {{ defects: string[], judgedCache: number, twinsServed: number, judgedHeaders: number, texts: number }}
  */
 function judge(server, files, answers) {
     /** @type {string[]} */
@@ -214,6 +268,8 @@ function judge(server, files, answers) {
     let judgedCache = 0;
     let twinsServed = 0;
     let judgedHeaders = 0;
+    let texts = 0;
+    defects.push(...judgeRefusals(server, answers));
     if (server === "apache") {
         const { remote, proxied } = answers.get(REDIRECT_PROBE) ?? {};
         if (remote?.[":status"] !== "301" || !/^https:\/\//.test(remote.location ?? "")) {
@@ -251,6 +307,19 @@ function judge(server, files, answers) {
                     );
                 }
             }
+            // A server that knows no type for an extension sends bytes, which no browser reads as text.
+            const isText =
+                CHARSET.extensions.includes(path.extname(file).slice(1)) &&
+                mediaType(headers["content-type"]) !== "application/octet-stream";
+            if (isText) {
+                texts++;
+                if (!/;\s*charset=utf-8$/i.test(headers["content-type"] ?? "")) {
+                    defects.push(
+                        `[PSR-07] ${server}  ${file} (${mode}) — ` +
+                            `\`${headers["content-type"] ?? "(none)"}\` names no character set`
+                    );
+                }
+            }
             const declared = declaredCacheControl(file);
             if (declared !== null) {
                 judgedCache++;
@@ -278,7 +347,7 @@ function judge(server, files, answers) {
             }
         }
     }
-    return { defects, judgedCache, twinsServed, judgedHeaders };
+    return { defects, judgedCache, twinsServed, judgedHeaders, texts };
 }
 
 /**
@@ -311,7 +380,7 @@ function probe(server, files) {
         }
         const shell = server.client === "nc" ? "sh" : "bash";
         const raw = docker(["exec", "-i", id, shell], {
-            input: askScript(server.client, server.port, files),
+            input: askScript(server.client, server.port, [...files, ...REFUSED, WELL_KNOWN]),
         });
         return judge(server.name, files, parseAnswers(raw));
     } finally {
@@ -355,15 +424,14 @@ function main() {
     const servers = [
         {
             name: "nginx",
-            image: "nginx:alpine",
+            image: PROBE_IMAGES.nginx,
             client: /** @type {const} */ ("nc"),
             port: 8080,
             run: [
-                "-v",
-                `${SERVED}:/srv:ro`,
+                ...mountsOver(path.join(work, "nginx"), "/srv"),
                 "-v",
                 `${nginxConf}:/etc/nginx/conf.d/default.conf:ro`,
-                "nginx:alpine",
+                PROBE_IMAGES.nginx,
             ],
             ready: [
                 "sh",
@@ -373,15 +441,14 @@ function main() {
         },
         {
             name: "apache",
-            image: "httpd:2.4",
+            image: PROBE_IMAGES.apache,
             client: /** @type {const} */ ("bash"),
             port: 80,
             // The stock configuration ignores `.htaccess` and leaves `mod_rewrite` unloaded:
             // the two things SERVEUR.md asks an integrator to turn on, and nothing more.
             run: [
-                "-v",
-                `${SERVED}:/usr/local/apache2/htdocs:ro`,
-                "httpd:2.4",
+                ...mountsOver(path.join(work, "apache"), "/usr/local/apache2/htdocs"),
+                PROBE_IMAGES.apache,
                 "sh",
                 "-c",
                 "sed -i -e 's/^#\\(LoadModule rewrite_module\\)/\\1/' " +
@@ -402,7 +469,8 @@ function main() {
             scope.push(
                 `${server.name} (${server.image}) : ${files.length} file(s) asked twice, ` +
                     `${result.judgedCache} Cache-Control compared, ${result.twinsServed} twin(s) served, ` +
-                    `${result.judgedHeaders} security header(s) read`
+                    `${result.judgedHeaders} security header(s) and ${result.texts} character set(s) read, ` +
+                    `${REFUSED.length} refusal(s) asked`
             );
         }
     } finally {

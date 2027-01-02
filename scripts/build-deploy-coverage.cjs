@@ -33,6 +33,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { copyTree } = require("./lib/copy-tree.cjs");
 
 // @security (audit L1) Disable the shell on POSIX (CI ubuntu + WSL). Static
 // literal args only; on Windows `npx` resolves to npx.cmd which Node refuses to
@@ -80,26 +81,6 @@ const log = {
     info: (m) => console.log(`${C.cyan}ℹ${C.reset}  ${m}`),
     section: (m) => console.log(`\n${C.cyan}── ${m} ──${C.reset}\n`),
 };
-
-/**
- * Recursive directory copy, with an optional per-file filter.
- *
- * @param {string} src
- * @param {string} dest
- * @param {(name: string) => boolean} [keepFile] receives the BASENAME of each regular file;
- *   return `false` to skip it. Omitted ⇒ copy all. Added with the sourcemap purge,
- *   same rationale as its twin in `build-deploy.cjs`: a wholesale `copyDir`
- *   reintroduces sourcemaps without any line of the script naming them.
- */
-function copyDirRecursive(src, dest, keepFile) {
-    if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
-    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-        const s = path.join(src, entry.name);
-        const d = path.join(dest, entry.name);
-        if (entry.isDirectory()) copyDirRecursive(s, d, keepFile);
-        else if (!keepFile || keepFile(entry.name)) fs.copyFileSync(s, d);
-    }
-}
 
 // ── Pre-checks ──────────────────────────────────────────
 if (!fs.existsSync(DEPLOY_CORE)) {
@@ -169,7 +150,7 @@ if (fs.existsSync(DEPLOY_COV)) {
 // `check-build-determinism` excludes it), and an absent file cannot diverge from its
 // source.
 const PRECOMPRESSED = /\.(gz|br)$/;
-copyDirRecursive(DEPLOY_CORE, DEPLOY_COV, (n) => !PRECOMPRESSED.test(n));
+copyTree(DEPLOY_CORE, DEPLOY_COV, (n) => !PRECOMPRESSED.test(n));
 log.ok("Copied deploy-core → deploy-coverage (sans les pré-compressés)");
 
 // ── Step 2b: Relax CSP for Istanbul (needs 'unsafe-eval' for Function()) ──
@@ -211,7 +192,7 @@ if (fs.existsSync(chunksSrc)) {
     for (const name of fs.existsSync(chunksDest) ? fs.readdirSync(chunksDest) : []) {
         if (!name.startsWith("geoleaf-app-lang-")) fs.rmSync(path.join(chunksDest, name));
     }
-    copyDirRecursive(chunksSrc, chunksDest, (n) => !n.endsWith(".map"));
+    copyTree(chunksSrc, chunksDest, (n) => !n.endsWith(".map"));
     const count = fs.readdirSync(chunksDest).filter((f) => f.endsWith(".js")).length;
     log.ok(`${count} chunk(s) copied`);
 }

@@ -50,4 +50,6 @@ createServer({
             else res.emit("next");
         },
     ],
-}).listen(Number(port));
+    // Loopback only: `cors: true` and no credentials make this a server for the suite, never for
+    // the network the machine sits on. IPv4, which every client tries for `localhost`.
+}).listen(Number(port), "127.0.0.1");

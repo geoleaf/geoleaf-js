@@ -77,6 +77,9 @@ const lang_it: LangDict = {
     "editor.sync.detail.state.quarantined": "Messa da parte",
     "editor.sync.detail.quarantined.title": "Acquisizioni messe da parte",
     "editor.sync.detail.requeueAll": "Riprova tutto",
+    "editor.sync.detail.held": "Acquisizione di un'altra persona, in attesa che acceda di nuovo",
+    "editor.sync.detail.discardHeld.confirm":
+        "Questa acquisizione è il lavoro di un'altra persona: andrà perso e non sarà mai inviato.",
     "editor.sync.detail.discard": "Abbandona",
     "editor.sync.detail.discard.confirm": "Questa acquisizione non sarà mai inviata.",
     "editor.sync.detail.discard.yes": "Abbandona definitivamente",
@@ -86,11 +89,15 @@ const lang_it: LangDict = {
     "editor.error.editionNotPermitted": "Questo livello non consente questa operazione.",
     "editor.error.noWriteTarget":
         "Questo livello non dichiara alcun indirizzo di scrittura: non è stato inviato nulla.",
+    "editor.error.writeTargetRefused":
+        "L'applicazione non autorizza questo indirizzo di scrittura: non è stato inviato nulla.",
     "editor.error.operationNotSupported":
         "Il server non supporta questa operazione. Contatta l'amministratore.",
     "editor.error.server": "Errore del server. Riprova.",
     "editor.error.storageUnavailable":
         "L'archiviazione offline non è pronta: non è stato salvato nulla. I dati inseriti restano nel modulo; riprova tra un istante.",
+    "editor.error.heldByAnotherSession":
+        "Una modifica di questo oggetto fatta da un'altra persona attende che questa acceda di nuovo: non è stato salvato nulla. Riprova una volta inviata, oppure abbandonala dall'elenco delle operazioni in attesa.",
     "editor.error.permissionDenied": "Autorizzazione negata.",
     "editor.error.conflict": "Conflitto di versione rilevato.",
     "editor.error.minVertices": "Numero minimo di vertici raggiunto.",

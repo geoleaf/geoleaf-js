@@ -109,6 +109,26 @@ afterEach(() => {
     host.GeoLeaf = previous;
 });
 
+describe("an area that is not on Earth", () => {
+    it.each([
+        ["a latitude over 90 degrees", [55, -91]],
+        ["a longitude over a turn", [400, -21]],
+        ["a position that is not a number", [Number.NaN, -21]],
+        ["a position that is missing", null],
+    ])("is refused whole for %s, whatever the engine", async (_what, wrong) => {
+        const ring = [[55, -21], wrong, [56, -20], [55, -21]];
+        const geometry = { type: "MultiPolygon", coordinates: [[ring]] } as never;
+        answer = async ({ minutes }) => ({
+            ok: true,
+            contours: minutes.map((m) => ({ minutes: m, geometry })),
+        });
+        const result = await computeIsochrone({ origin: ORIGIN, minutes: [5, 10] });
+        expect(result).toEqual({ ok: false, reason: "malformed" });
+        expect(listLayers()).toEqual([]);
+        expect(isComputing()).toBe(false);
+    });
+});
+
 describe("compute — drawing", () => {
     it("draws one zone per duration, the shortest on top, in the order the stack lists", async () => {
         const result = await computeIsochrone({ origin: ORIGIN, minutes: [15, 5, 10] });

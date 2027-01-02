@@ -95,6 +95,12 @@ describe("a route of Valhalla", () => {
         });
     });
 
+    it("takes a stop whose kind is no text for a place passed by", () => {
+        const odd = { ...at([-2.2, 48.5]), type: { toString: 1, valueOf: 1 }, name: "odd" };
+        const { table } = read(route({ locations: [at(A), odd, at(B, { name: "b" }), at(C)] }));
+        expect(table.rows.map((row) => row.cells.get("name"))).toEqual(["b", "2"]);
+    });
+
     it("names a leg by its rank when its stop has no name, and converts miles", () => {
         const { table } = read(route({ locations: [at(A), at(B), at(C)], units: "miles" }));
         expect(table.rows.map((row) => row.cells.get("name"))).toEqual(["1", "2"]);

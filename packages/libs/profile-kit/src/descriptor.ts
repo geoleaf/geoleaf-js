@@ -83,6 +83,21 @@ export function loadDescriptor(): Promise<Descriptor> {
 }
 
 /**
+ * A module of the descriptor, by the name of its file. An own key only: the name comes from a file
+ * of the profile, and `constructor` or `toString` names a member every object inherits.
+ *
+ * @param descriptor - The descriptor.
+ * @param id - The name of the file, without its extension.
+ * @returns The module, or `undefined` when the descriptor has none of that name.
+ */
+export function moduleOf(
+    descriptor: Descriptor,
+    id: string
+): Descriptor["modules"][string] | undefined {
+    return Object.hasOwn(descriptor.modules, id) ? descriptor.modules[id] : undefined;
+}
+
+/**
  * The parameters of a file of the draft.
  *
  * @param descriptor - The descriptor.
@@ -99,7 +114,7 @@ export function entryFor(descriptor: Descriptor, path: string): FileEntry | null
         return listed(descriptor, path);
     }
     if (parts.length === 3 && `${parts[0]}/${parts[1]}` === PLUGINS_DIR) {
-        const module = descriptor.modules[(parts[2] ?? "").replace(/\.json$/, "")];
+        const module = moduleOf(descriptor, (parts[2] ?? "").replace(/\.json$/, ""));
         return module ? { params: module.params, origin: module.origin } : null;
     }
     if (parts[0] === LAYERS_DIR && parts.length === 3) {
@@ -175,6 +190,6 @@ export function defaultsOf(params: readonly Param[]): DefaultLookup {
 }
 
 function listed(descriptor: Descriptor, name: string): FileEntry | null {
-    const params = descriptor.files[name];
+    const params = Object.hasOwn(descriptor.files, name) ? descriptor.files[name] : undefined;
     return params ? { params } : null;
 }

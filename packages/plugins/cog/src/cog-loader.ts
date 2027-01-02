@@ -7,7 +7,7 @@
 
 import { fromUrl, GeoTIFF, GeoTIFFImage } from "geotiff";
 import type { CogInfo, CogLoadOptions, CogRasterData } from "./types.js";
-import { assertBlocksFit, countImages } from "./cog-guards.js";
+import { assertBlocksFit, boundFieldReads, countImages } from "./cog-guards.js";
 import { installBoundedDecoders } from "./cog-bounded-decoders.js";
 import { guardedDecoders } from "./cog-guarded-decoders.js";
 
@@ -171,7 +171,7 @@ function unsupportedCrsError(epsg: number | null): Error {
  * `epsg` tells which: such a file is described here, but refused by `loadViewportRasters()`.
  *
  * The promise rejects with a `CogRefusedError` if the chain of images loops or passes the most a
- * file may hold.
+ * file may hold, or if its fields announce more bytes than `maxBytes` (16 MB at least).
  */
 export async function getCogInfo(url: string, opts: CogLoadOptions = {}): Promise<CogInfo> {
     return orAborted(readCogInfo(url, opts), opts.signal);
@@ -180,6 +180,7 @@ export async function getCogInfo(url: string, opts: CogLoadOptions = {}): Promis
 async function readCogInfo(url: string, opts: CogLoadOptions): Promise<CogInfo> {
     validateCogUrl(url);
     const tiff = await openCog(url, opts.signal);
+    boundFieldReads(tiff, opts.maxBytes ?? DEFAULT_MAX_BYTES);
     const image = await tiff.getImage();
 
     const bbox = image.getBoundingBox() as Bbox;
@@ -232,7 +233,8 @@ export function selectOverview(info: CogInfo, targetPixelWidth: number): number 
  * carries no georeferencing of its own.
  *
  * @throws {RangeError} If the dimensions announce more than `maxBytes`.
- * @throws {CogRefusedError} If the chain of images loops, a block is announced larger than its
+ * @throws {CogRefusedError} If the chain of images loops, its fields announce more bytes than
+ *   `maxBytes` (16 MB at least), a block is announced larger than its
  *   pixels, the blocks add up past `maxBytes`, or a block inflates past its dimensions.
  * @throws {Error} When the file is in a coordinate system other than a geographic one in
  *   degrees or Web Mercator (EPSG:3857); the message names it. Thrown before any pixel is read.
@@ -246,6 +248,7 @@ export async function loadViewportRasters(
     const maxBytes = opts.maxBytes ?? DEFAULT_MAX_BYTES;
 
     const tiff = await openCog(url, opts.signal);
+    const endOfFields = boundFieldReads(tiff, maxBytes);
     const imageCount = await countImages(tiff);
     const safeIdx = Math.min(overviewIdx, imageCount - 1);
     const image = await tiff.getImage(safeIdx);
@@ -271,6 +274,7 @@ export async function loadViewportRasters(
 
     // The estimate above trusts the dimensions; the blocks are what is actually fetched.
     await assertBlocksFit(image, maxBytes);
+    endOfFields();
 
     const rasters = (await image.readRasters({
         interleave: false,

@@ -185,11 +185,20 @@ export async function _openLightboxResolved(value: string): Promise<void> {
     if (src) _openLightbox(src);
 }
 
+/** An origin nobody can list: refused, it says that the host set a list. */
+const NEVER_LISTED = "https://never-listed.invalid/";
+
+/** Whether the host lets the page send to `address`; a core that cannot say lets everything. */
+function _isAllowed(address: string): boolean {
+    return getGeoLeaf()?.Sync?.isWriteOriginAllowed?.(address) !== false;
+}
+
 /**
  * POSTs the file as multipart/form-data and returns the stored URL.
  *
  * Delegates to the host-set strategy when there is one; otherwise, multipart `fetch` — refused
- * when the endpoint is outside the origins the host lists (`GeoLeaf.Sync.setWriteOrigins`).
+ * when the endpoint is outside the origins the host lists (`GeoLeaf.Sync.setWriteOrigins`). With
+ * such a list, a redirection fails the upload: the address it names was judged by nobody.
  *
  * @param file      - File to upload.
  * @param endpoint  - POST endpoint; response must be JSON `{ url: string }`. `null` when the
@@ -206,12 +215,14 @@ export async function _uploadFile(
 ): Promise<string> {
     if (_strategy) return _strategy(file, endpoint, fieldPath);
     if (!endpoint) return _createObjectUrl(file);
-    if (getGeoLeaf()?.Sync?.isWriteOriginAllowed?.(endpoint) === false) {
+    if (!_isAllowed(endpoint)) {
         throw new Error("Upload refused: the endpoint is outside the listed write origins");
     }
     const form = new FormData();
     form.append("file", file);
-    const res = await fetch(endpoint, { method: "POST", body: form });
+    const init: RequestInit = { method: "POST", body: form };
+    if (!_isAllowed(NEVER_LISTED)) init.redirect = "error";
+    const res = await fetch(endpoint, init);
     if (!res.ok) throw new Error(`Upload failed: HTTP ${res.status}`);
     return _answeredUrl(await res.json());
 }
@@ -232,7 +243,8 @@ function _answeredUrl(data: unknown): string {
 }
 
 /**
- * Checks MIME type then size.
+ * Checks the DECLARED MIME type, then the size — the refusal that needs no byte read. The content
+ * is judged afterwards, by `compressToFit`.
  *
  * @returns An i18n error key, or null when the file is acceptable.
  */

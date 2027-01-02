@@ -272,11 +272,18 @@ A text the map shows — a label, a title, a legend, a unit, a licence, a credit
 plain text for every tool: no control or line break character, no bidirectional override, no
 markup, and no angle bracket at all in a credit, which the map writes as HTML.
 
-An SVG file of a profile (an icon sprite, a layer's legend) is read as text before the profile is
-opened: one that holds a script, an event handler, an embedded document, a link outside the file
-or a document type declaration makes every tool refuse the profile (`active-svg`), the export
-included. The server has no document parser and cleans nothing: the check errs on the side of
-refusing, and the file is cleaned or removed by hand.
+An SVG file of a profile (an icon sprite, a layer's legend) is read before the profile is opened,
+against a list of what a drawing is made of: the drawing elements and attributes of SVG, a style
+without an address, a comment or an escape, links that stay inside the file, pictures and fonts
+written in it. Anything else makes every tool refuse the profile (`active-svg`), the export
+included: a script, an event handler, an embedded document, an address outside the file, an
+animation of a link, an entity, a file that is not well-formed XML. What Inkscape, Illustrator, QGIS and the like add — metadata, attributes of their
+own, the public document type of SVG — is accepted. Nothing is rewritten: the file exported is
+the one checked, and a refused one is cleaned or removed by hand, most often by saving it as
+"plain SVG". An SVG is UTF-8 and says nothing else: one in UTF-16, one that declares another
+encoding or one that holds a control character is refused too, since a browser would not read in
+it what the check read.
+
 The export's README marks a layer whose address the sources guide does not know: found on the web or
 elsewhere, to check before publishing.
 
@@ -362,7 +369,9 @@ in it is relative: deposit it at the root of a host or under any path. It also h
 - `SERVER.md`, `nginx.conf.example` and `.htaccess`: what the host must do. First of all, serve
   `.mjs` files as JavaScript, without which the map does not start; then the headers only a server
   can set, the page's content policy among them — sent as a header, it also holds the map's
-  workers.
+  workers. Both recipes name the character set of every text, and answer 404 to what the folder
+  holds for you alone: any path through a name that begins with a dot (a `.git` left by a clone),
+  except `.well-known`, `SERVER.md` and `nginx.conf.example`.
 - `THIRD_PARTY_LICENSES.txt`: the licences of the code copied. A package installed without its
   licence file stops the export.
 - its weight, in the answer (`site.bytes`, `site.files`) and in the README. A map of one layer with

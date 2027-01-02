@@ -6,7 +6,8 @@
  * fieldConfig extras:
  *   options?: Array<{value: string; label: string}>  — static list; beside `fetchOptions`, the
  *                                                      fallback when the list cannot be loaded
- *   fetchOptions?: string                            — URL of a JSON array of {value,label}
+ *   fetchOptions?: string                            — URL of a JSON array of {value,label},
+ *                                                      given up after 30 seconds or 5 MiB
  *   emptyLabel?: string                              — placeholder option label; default
  *                                                      « form.label.noChoice », never empty
  *
@@ -21,6 +22,7 @@
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
 import { required as vRequired } from "../validators.js";
 import { _el, _getLabel } from "../helpers.js";
+import { requestOptions } from "../options-request.js";
 
 /** One choice of a dropdown. */
 export interface DropdownOption {
@@ -180,14 +182,7 @@ function formRender(
         const fromHost = _optionsResolver ? _optionsResolver(fetchUrl) : Promise.resolve(null);
         fromHost
             .catch(() => null)
-            .then(
-                (held) =>
-                    held ??
-                    fetch(fetchUrl).then((res) => {
-                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                        return res.json().then(_readOptions);
-                    })
-            )
+            .then((held) => held ?? requestOptions(fetchUrl).then(_readOptions))
             .then((fetched) => show(fetched))
             .catch(() => {
                 // The static list, when declared, is the fallback it looks like — no error then.

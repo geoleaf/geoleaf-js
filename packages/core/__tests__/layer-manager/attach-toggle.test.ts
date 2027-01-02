@@ -136,14 +136,14 @@ describe("layer-manager/attach-toggle — branch coverage", () => {
     });
 
     // ── layerItem class manipulation on hide ──────────────────────────────
-    it("adds gl-layer--hidden to layerItem on hide", () => {
+    it.each(["lyrItemHide", "parcs\\nord"])("adds gl-layer--hidden to the row of %s", (layerId) => {
         const btn = makeToggleBtn();
         const layerItem = document.createElement("div");
-        layerItem.setAttribute("data-layer-id", "lyrItemHide");
+        layerItem.setAttribute("data-layer-id", layerId);
         document.body.appendChild(layerItem);
-        mockGetLayerById.mockReturnValue({ id: "lyrItemHide" });
+        mockGetLayerById.mockReturnValue({ id: layerId });
         const checkVis = vi.fn().mockReturnValue(true);
-        attachToggleHandler(btn, "lyrItemHide", checkVis);
+        attachToggleHandler(btn, layerId, checkVis);
         btn.click();
         expect(layerItem.classList.contains("gl-layer--hidden")).toBe(true);
         cleanup(btn);

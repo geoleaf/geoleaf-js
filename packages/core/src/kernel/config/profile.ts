@@ -277,20 +277,17 @@ function _applyModularEnrichedProfile(
     // debug switch and the rest of the host's configuration are not its to change.
     const ignored: string[] = [];
     Object.keys(enrichedProfile).forEach((key) => {
-        if (key === "layers" || key === "themes" || key === "mapping") return;
+        if (["layers", "themes", "mapping", "modules"].includes(key)) return;
         if (!isProfileRootKey(key)) {
             ignored.push(key);
             return;
         }
-        if (key === "modules") {
-            // Per-module merge — a wholesale assignment would drop bag
-            // entries declared elsewhere (e.g. boot config) for plugins the
-            // profile does not configure.
-            mergeModulesBag(self._config as Record<string, unknown>, enrichedProfile.modules);
-            return;
-        }
         (self._config as Record<string, unknown>)[key] = enrichedProfile[key];
     });
+    // Per-module merge — a wholesale assignment would drop bag entries declared elsewhere (e.g.
+    // boot config) for plugins the profile does not configure. Called without a bag too: what the
+    // profile before had written there goes.
+    mergeModulesBag(self._config as Record<string, unknown>, enrichedProfile.modules);
     if (ignored.length > 0) {
         Log.warn(
             `[GeoLeaf.Config.Profile] Profile "${profileId}": root key(s) a profile may not set, ignored: ${ignored.join(", ")}`

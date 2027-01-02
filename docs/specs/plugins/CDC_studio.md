@@ -4,8 +4,8 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e9183bc24
-date: 1er janvier 2027
+verifie_contre: 386dcc701
+date: 2 janvier 2027
 ---
 
 # studio — l'éditeur de profil dans l'application
@@ -483,7 +483,7 @@ Choisi ou déposé, le fichier est routé par ce que la carte lit (`services/imp
 - Le fichier est écrit sous `layers/<id>/data/`, sous un nom sans accent ni espace, et la couche
   le nomme par `data.directory` et `data.file`. Un FlatGeobuf est nommé depuis la racine du profil,
   comme le plugin le résout.
-- **Le sprite d'icônes** s'importe depuis l'onglet `icons`, en SVG seulement, assaini par
+- **Le sprite d'icônes** s'importe depuis l'onglet `icons`, en SVG seulement, en UTF-8 (un autre encodage, déclaré ou non, est refusé), assaini par
   `GeoLeaf.Security.sanitizeSvgContent` — jamais par un second sanitiseur. Sans lui chez l'hôte,
   rien n'est écrit. L'import écrit aussi `icons.spriteUrl` du module taxonomy (créé s'il manque),
   relatif à la page comme le cœur le lit, dans la même étape d'historique. « Retirer le sprite »
@@ -609,7 +609,7 @@ l'exige.
   `.html`, `.js`, un chemin hors du profil, un JSON illisible, un doublon — est écarté, et la liste
   des fichiers écartés est montrée avec leur motif. Le bundle compilé n'est jamais lu comme
   source : il se recalcule à l'écriture. Une icône SVG est nettoyée par le cœur ; non nettoyable,
-  elle est écartée. Un JSON est relu comme le brouillon (`__proto__` et ses pareils retirés).
+  ou dans un autre encodage que l'UTF-8, elle est écartée. Un JSON est relu comme le brouillon (`__proto__` et ses pareils retirés).
 - **Les licences des données suivent le profil** : le fichier des licences de données
   (`LICENSE-DATA`), qu'aucun fichier du profil ne nomme, est demandé au serveur et ressort à l'export ; une page servie à sa place n'est pas prise pour
   lui.
@@ -738,7 +738,12 @@ demandent confirmation** dès que le brouillon affiché n'est pas un profil neuf
 repris ou ouvert est un travail en cours avant même son premier changement.
 
 Une base IndexedDB propre au studio, `geoleaf-studio`, distincte de celles du cœur et des autres
-plugins : vider le brouillon ne touche jamais au cache hors ligne. Le brouillon y est écrit peu
+plugins : vider le brouillon ne touche jamais au cache hors ligne. `GeoLeaf.Storage.forgetDevice()`
+supprime cette base, brouillon et fichiers compris : le greffon y inscrit sa part dès son entrée, et un
+studio ouvert est d'abord fermé, sinon il réécrirait son brouillon en partant. Les autres onglets
+l'apprennent par un `BroadcastChannel` : leur studio se ferme sans écrire. Un onglet qui n'entend rien
+(gelé, ou navigateur sans ce canal) n'y remet rien non plus : une écriture qui trouve absente une base
+déjà vue par la page est refusée, et seule l'ouverture d'un studio la crée à nouveau. Le brouillon y est écrit peu
 après chaque changement, et à `pagehide`. Une écriture n'est tenue pour faite qu'à la fin de sa
 transaction (`complete`), jamais au succès de sa requête.
 

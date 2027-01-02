@@ -266,7 +266,12 @@ function vectorLayerOf(layer: unknown): VectorLayer | null {
     const entries = fields && typeof fields === "object" ? Object.entries(fields) : [];
     // Built by `fromEntries`: a field named `__proto__` in the archive stays an own key.
     const typed: Record<string, string> = Object.fromEntries(
-        entries.slice(0, MAX_ITEMS).map(([name, type]) => [safeText(name), safeText(String(type))])
+        entries
+            .slice(0, MAX_ITEMS)
+            .map(([name, type]) => [
+                safeText(name),
+                safeText(typeof type === "object" ? "" : String(type)),
+            ])
     );
     return entries.length > MAX_ITEMS
         ? { id: safeText(id), fields: typed, fieldsTruncated: true }

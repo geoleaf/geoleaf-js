@@ -20,6 +20,12 @@
  *           context only exists once a job runs on its runner, so GitHub refuses the WHOLE
  *           file: no trigger starts it any more, and a publication workflow is then found
  *           broken on the day it is needed. Step-level `env:` and `with:` may read it.
+ *   WFP-05  `id-token: write` is granted to the JOB that uses it, never to the workflow: at
+ *           workflow level, the next job added receives it without anyone deciding so.
+ *   WFP-06  a job holding it says from where it may run: an `environment:` (whose branches and
+ *           approvals GitHub enforces), or an `if:` requiring both a `github.repository` and a
+ *           `github.ref`, joined by `&&` and by nothing else. A manual run accepts any branch, and the script of that branch would
+ *           receive the token.
  *   WFP-00  the corpus is not empty and every workflow was read down to its steps: a
  *           gate that parsed nothing would be green for the wrong reason.
  *
@@ -71,6 +77,7 @@ const PINNED_NPM = /^npm install -g --ignore-scripts "npm@(\$\{[A-Z_]+\}|\d+\.\d
  * @typedef {object} Job
  * @property {unknown} [permissions] - The job's own grant, when it declares one.
  * @property {string} [if] - The job's condition.
+ * @property {unknown} [environment] - The deployment environment the job runs in.
  * @property {unknown} [env] - The job's own `env:` block.
  * @property {Step[]} [steps] - The steps of the job.
  */
@@ -125,6 +132,27 @@ function firstInstallOrBuild(job) {
 }
 
 /**
+ * Tells whether a job's condition REQUIRES a context to equal a value: one of the comparisons the
+ * whole condition is the conjunction of. Naming the context is not requiring it — joined by `||`,
+ * negated, or compared with `!=`, the same words let every other branch or repository through.
+ *
+ * @param {string | undefined} condition - The job's `if:`.
+ * @param {"github.repository" | "github.ref"} context - The context compared.
+ * @returns {boolean} `true` when the job cannot run without the equality.
+ */
+function requires(condition, context) {
+    const text = String(condition ?? "")
+        .trim()
+        .replace(/^\$\{\{(.*)\}\}$/s, "$1");
+    if (text.includes("||")) return false;
+    return text.split("&&").some((part) => {
+        const bare = part.trim().replace(/^\((.*)\)$/s, "$1");
+        const [left, right, ...rest] = bare.split("==").map((side) => side.trim());
+        return left === context && rest.length === 0 && /^'[^']+'$/.test(right ?? "");
+    });
+}
+
+/**
  * Judges a job that holds `contents: write` against WFP-02 and WFP-03.
  *
  * @param {string} file - The workflow file name.
@@ -135,7 +163,7 @@ function firstInstallOrBuild(job) {
 function judgePush(file, id, job) {
     /** @type {Finding[]} */
     const findings = [];
-    if (!/github\.repository\s*==/.test(job.if ?? "")) {
+    if (!requires(job.if, "github.repository")) {
         findings.push({
             rule: "WFP-02",
             file,
@@ -156,7 +184,41 @@ function judgePush(file, id, job) {
 }
 
 /**
- * Judges one job against WFP-01, WFP-02 and WFP-03.
+ * Judges a job that holds `id-token: write` against WFP-01 and WFP-06.
+ *
+ * @param {string} file - The workflow file name.
+ * @param {string} id - The job identifier.
+ * @param {Job} job - The job.
+ * @returns {Finding[]} The findings of this job.
+ */
+function judgeIdentity(file, id, job) {
+    /** @type {Finding[]} */
+    const findings = [];
+    const line = firstInstallOrBuild(job);
+    if (line !== null) {
+        findings.push({
+            rule: "WFP-01",
+            file,
+            job: id,
+            detail: `détient \`id-token: write\` et exécute « ${line} »`,
+        });
+    }
+    const guarded = requires(job.if, "github.repository") && requires(job.if, "github.ref");
+    if (!job.environment && !guarded) {
+        findings.push({
+            rule: "WFP-06",
+            file,
+            job: id,
+            detail:
+                "détient `id-token: write` sans `environment:`, ni `if:` qui exige à la fois " +
+                "`github.repository == '…'` et `github.ref == '…'` (`&&`, jamais `||` ni `!=`)",
+        });
+    }
+    return findings;
+}
+
+/**
+ * Judges one job against WFP-01, WFP-02, WFP-03 and WFP-06.
  *
  * @param {string} file - The workflow file name.
  * @param {string} id - The job identifier.
@@ -168,17 +230,7 @@ function judgeJob(file, id, job, workflowPermissions) {
     /** @type {Finding[]} */
     const findings = [];
     const permissions = effectivePermissions(job, workflowPermissions);
-    if (grantsWrite(permissions, "id-token")) {
-        const line = firstInstallOrBuild(job);
-        if (line !== null) {
-            findings.push({
-                rule: "WFP-01",
-                file,
-                job: id,
-                detail: `détient \`id-token: write\` et exécute « ${line} »`,
-            });
-        }
-    }
+    if (grantsWrite(permissions, "id-token")) findings.push(...judgeIdentity(file, id, job));
     if (grantsWrite(permissions, "contents")) findings.push(...judgePush(file, id, job));
     return findings;
 }
@@ -222,6 +274,14 @@ function judgeDirectory(dir) {
         const declared = doc.jobs ?? {};
         const before = steps;
         findings.push(...judgeEarlyEnv(file, "—", doc.env));
+        if (grantsWrite(doc.permissions, "id-token")) {
+            findings.push({
+                rule: "WFP-05",
+                file,
+                job: "—",
+                detail: "accorde `id-token: write` au workflow entier : le donner au seul job qui s'en sert",
+            });
+        }
         for (const [id, job] of Object.entries(declared)) {
             jobs += 1;
             steps += (job.steps ?? []).length;
@@ -254,7 +314,8 @@ function main() {
     console.info(
         `✅ [WORKFLOW-PERMISSIONS] ${files} workflow(s), ${jobs} job(s), ${steps} étape(s) lus — ` +
             "aucun job ne détient `id-token: write` ou `contents: write` en installant ou " +
-            "en bâtissant, ni `contents: write` sans garde de dépôt ; aucun `env:` de " +
+            "en bâtissant, ni `contents: write` sans garde de dépôt, ni `id-token: write` hors " +
+            "d'un job qui dit d'où il tourne ; aucun `env:` de " +
             "workflow ou de job ne lit le contexte `runner`."
     );
 }

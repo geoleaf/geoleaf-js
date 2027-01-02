@@ -102,8 +102,18 @@ const _SW_DEBUG = typeof __SW_DEBUG__ !== "undefined" ? __SW_DEBUG__ : false;
 // construction — naming it `geoleaf-data-*` is enough.
 const CACHE_VERSION = "geoleaf-v__GEOLEAF_VERSION__";
 
-/** Purgeable: code, re-downloadable. */
+/**
+ * Purgeable: code, re-downloadable. Holds what the build LISTS — the pre-cache and the files of
+ * the plugins loaded on demand — and nothing else: `GeoLeaf.Storage.forgetDevice()` keeps this
+ * bucket, so that the page still opens off-network once the device has changed hands.
+ */
 const CACHE_STATIC = `${CACHE_VERSION}-static`;
+/**
+ * Purgeable, and erased when the device is forgotten: the images, fonts and scripts met along
+ * the way that no build listed. A session's own document may be among them — its address ends in
+ * `.png` like any icon's, and the browser sends the cookies with both.
+ */
+const CACHE_ASSETS = `${CACHE_VERSION}-assets`;
 /** Purgeable: profile resources, re-downloadable. */
 const CACHE_PROFILE_PREFIX = `${CACHE_VERSION}-profile-`;
 /**
@@ -441,11 +451,11 @@ async function routeRequest(request, url) {
             if (url.origin === self.location.origin) {
                 // FIRST: what `install` wrote into `CACHE_STATIC` is read back from
                 // it, without a second derivation of the perimeter.
-                if (isPrecachedAsset(url)) return cacheFirstStrategy(request, CACHE_STATIC);
+                if (isDeployedAsset(url)) return cacheFirstStrategy(request, CACHE_STATIC);
                 if (isProfileResource(url)) {
                     return cacheFirstStrategy(request, getCacheNameForProfile(url));
                 }
-                if (isStaticAsset(url)) return cacheFirstStrategy(request, CACHE_STATIC);
+                if (isStaticAsset(url)) return cacheFirstStrategy(request, CACHE_ASSETS);
             }
             // Origin NOT declared in a profile that declares: nothing is cached. A
             // declaration's silence is a refusal, not a permission.
@@ -460,7 +470,7 @@ async function routeRequest(request, url) {
         if (declared.roles.includes("layerData") || declared.roles.includes("sprites")) {
             return cacheFirstStrategy(request, getCacheNameForProfile(url));
         }
-        if (declared.roles.includes("glyphs")) return cacheFirstStrategy(request, CACHE_STATIC);
+        if (declared.roles.includes("glyphs")) return cacheFirstStrategy(request, CACHE_ASSETS);
         return networkFirstStrategy(request, CACHE_RUNTIME);
     }
 
@@ -480,18 +490,10 @@ function legacyRoute(request, url) {
     // Same gesture as on the declared route, and FIRST for the same reason. BOTH
     // sites carried the defect; fixing only one would have left it alive for every
     // profile that does not declare its origins, i.e. on the most common path.
-    if (isPrecachedAsset(url)) {
-        return cacheFirstStrategy(request, CACHE_STATIC);
-    }
-    if (isProfileResource(url)) {
-        return cacheFirstStrategy(request, getCacheNameForProfile(url));
-    }
-    if (isTileRequest(url)) {
-        return tileCacheStrategy(request);
-    }
-    if (isStaticAsset(url)) {
-        return cacheFirstStrategy(request, CACHE_STATIC);
-    }
+    if (isDeployedAsset(url)) return cacheFirstStrategy(request, CACHE_STATIC);
+    if (isProfileResource(url)) return cacheFirstStrategy(request, getCacheNameForProfile(url));
+    if (isTileRequest(url)) return tileCacheStrategy(request);
+    if (isStaticAsset(url)) return cacheFirstStrategy(request, CACHE_ASSETS);
     return networkFirstStrategy(request, CACHE_RUNTIME);
 }
 
@@ -1091,6 +1093,32 @@ async function cachePut(cache, request, response) {
 }
 
 /**
+ * What a server answers when it no longer gives this resource, or not to this person.
+ *
+ * ⚠️ Not 401: it says that no session is open, which is the ordinary state of a device back from
+ * the field. Counted here, a start online with an expired session emptied the profile prepared for
+ * working off-network.
+ */
+const WITHDRAWN_STATUSES = [403, 404, 410];
+
+/**
+ * Drops the copy of a resource the server has just refused or no longer has.
+ *
+ * 🛑 The copy was obtained under someone's rights. Left in place, it kept being served — to the
+ * next user of the device too, whom the server answers 403. A server that FAILS (5xx), a network
+ * that is down or a redirection says nothing of the kind: the copy stays, and that is what it
+ * is for. What is served this time is the copy; the next request meets the refusal.
+ *
+ * @param {Cache} cache
+ * @param {Request} request
+ * @param {Response} response The network's answer.
+ * @returns {Promise<void>}
+ */
+async function _dropWithdrawn(cache, request, response) {
+    if (WITHDRAWN_STATUSES.includes(response?.status)) await cache.delete(request);
+}
+
+/**
  * @param {Request} request
  * @param {string} cacheName
  */
@@ -1111,9 +1139,13 @@ async function cacheFirstStrategy(request, cacheName) {
         // A hanging background revalidation is the worst case: nobody awaits it, so
         // nobody sees it holding a connection.
         fetchBounded(request)
-            .then((networkResponse) => {
+            .then(async (networkResponse) => {
                 if (isCacheableResponse(networkResponse, request)) {
                     void cachePut(cache, request, networkResponse.clone());
+                } else if (cacheName !== CACHE_STATIC) {
+                    // ⚠️ Not the application's own files: they belong to no session, and a
+                    // deployment that renames them answers 404 for the ones the page runs on.
+                    await _dropWithdrawn(cache, request, networkResponse);
                 }
             })
             .catch(() => {});
@@ -1180,6 +1212,8 @@ async function networkFirstStrategy(request, cacheName) {
         ) {
             const stored = cachePut(cache, request, networkResponse.clone());
             if (runtime) void stored.then((kept) => (kept ? _boundRuntimeCache(cache) : null));
+        } else {
+            await _dropWithdrawn(cache, request, networkResponse);
         }
         return networkResponse;
     } catch (error) {
@@ -1430,14 +1464,15 @@ function isProfileResource(url) {
 }
 
 /**
- * Keys of {@link STATIC_ASSETS}, resolved as `install` wrote them. `null` until the
- * first request asks — the list is injected at build time, not at load time.
+ * Keys of {@link STATIC_ASSETS} and {@link LAZY_PLUGIN_ASSETS}, resolved as they are written. `null` until the
+ * first request asks — the lists are injected at build time, not at load time.
  * @type {Set<string> | null}
  */
-let _precachedKeys = null;
+let _deployedKeys = null;
 
 /**
- * Is the resource part of the PRE-CACHE, as `install` wrote it?
+ * Is the resource a file of the application, as its build listed them — pre-cached by `install`,
+ * or loaded on demand? This, and not its extension, is what admits it to {@link CACHE_STATIC}.
  *
  * 🛑 **THE OTHER HALF OF THE SAME DEFECT, AND THE MORE IMPORTANT ONE: what `install`
  * writes, `fetch` must know how to read.** The worker's two halves derived their
@@ -1464,19 +1499,14 @@ let _precachedKeys = null;
  * here from another base would produce keys matching nothing.
  * @param {URL} url
  */
-function isPrecachedAsset(url) {
-    if (url.origin !== self.location.origin) {
-        return false;
-    }
-    if (_precachedKeys === null) {
-        _precachedKeys = new Set(
-            STATIC_ASSETS.map((entry) => {
-                const u = new URL(entry, self.location.href);
-                return u.pathname + u.search;
-            })
-        );
-    }
-    return _precachedKeys.has(url.pathname + url.search);
+function isDeployedAsset(url) {
+    _deployedKeys ??= new Set(
+        [...STATIC_ASSETS, ...LAZY_PLUGIN_ASSETS].map((entry) => {
+            const u = new URL(entry, self.location.href);
+            return u.pathname + u.search;
+        })
+    );
+    return url.origin === self.location.origin && _deployedKeys.has(url.pathname + url.search);
 }
 
 /**

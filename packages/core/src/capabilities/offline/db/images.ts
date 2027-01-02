@@ -14,6 +14,8 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
+import { SessionReaderContract } from "../../../kernel/shared/session-reader-seam.js";
+import { photoMayLeave } from "../session-rule.js";
 
 /**
  * What a caller hands in to store an image locally.
@@ -99,6 +101,12 @@ interface LocalImageRecord {
     localId: string | null;
     /** See {@link LocalImageData.fieldPath}. */
     fieldPath: string | null;
+    /**
+     * Whose photo this is: the subject the session reader named when it was kept, as a capture
+     * carries one (`OutboxEntry.owner`). Absent when nobody could be named — and on the records
+     * written before the field existed, which nothing migrates.
+     */
+    owner?: string;
 }
 
 /**
@@ -189,6 +197,7 @@ export interface ImagesDBInstance {
     storeImageLocally(imageData: LocalImageData): Promise<void>;
     getLocalImage(id: string): Promise<LocalImageRecord | null>;
     getPendingImages(): Promise<LocalImageRecord[]>;
+    mayUploadImage(id: string): Promise<boolean>;
     updateImageUploadStatus(id: string, status: ImageUploadStatus): Promise<void>;
     bindLocalImage(id: string, owner: ImageOwner): Promise<void>;
     deleteLocalImage(id: string): Promise<void>;
@@ -278,6 +287,8 @@ const ImagesDB: ImagesDBInstance = {
         this._ensureInitialized();
         const db = this._db!;
 
+        // Asked before the transaction opens: awaited inside, it would close it.
+        const owner = await SessionReaderContract.subject();
         const record: Omit<LocalImageRecord, "blob" | "bytes"> = {
             id: imageData.id,
             filename: imageData.filename,
@@ -293,6 +304,7 @@ const ImagesDB: ImagesDBInstance = {
             layerId: imageData.layerId ?? null,
             localId: imageData.localId ?? null,
             fieldPath: imageData.fieldPath ?? null,
+            ...(owner !== null ? { owner } : {}),
         };
 
         // 🛑 TWO STEPS, AND THE ORDER IS THE ARBITRATION. The `Blob` first: it is what every
@@ -343,6 +355,27 @@ const ImagesDB: ImagesDBInstance = {
                 reject(new Error(`[ImagesDB] Failed to get pending images: ${request.error}`));
             };
         });
+    },
+
+    /**
+     * Whether a stored image may leave under the session open NOW.
+     *
+     * 🛑 A PHOTO LEAVES AS ITS CAPTURE DOES, by the same rule (`session-rule.ts`). On a device
+     * several people use, a photo waiting for the network left with the token of whoever signed in
+     * next, and the server recorded it as theirs. On a layer that declares `write.auth: "bearer"`,
+     * it waits while there is no session, or while the reader names somebody else than its `owner`;
+     * a reader that names nobody holds nothing. Elsewhere it leaves.
+     *
+     * ⚠️ Asked before EACH upload, never once for a batch: the session can change hands between
+     * two photos.
+     *
+     * @param {string} id - Image ID
+     * @returns {Promise<boolean>} `false` as well for an image the store does not hold.
+     */
+    async mayUploadImage(id: string) {
+        const record = await this.getLocalImage(id);
+        if (!record) return false;
+        return photoMayLeave(record.layerId ?? null, record.owner);
     },
 
     /**

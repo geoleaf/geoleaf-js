@@ -24,6 +24,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { styleDocumentStore } from "../../utils/loaders/style-cache.js";
+import { readBounded, readProfileJson } from "../../utils/general/fetch-bounded.js";
 import { ensureGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-path.js";
 import {
@@ -767,19 +768,22 @@ const LegendModule = {
         Log.debug(`[Legend] Loading style: ${stylePath}`);
 
         const signal = _styleFetchSignal();
-        fetch(stylePath, signal ? { signal } : undefined)
-            .then((response) => {
+        readBounded(
+            stylePath,
+            (response) => {
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                return response.json();
-            })
-            .then((styleData: Record<string, unknown>) => {
+                return readProfileJson(response, stylePath);
+            },
+            signal ? { signal } : undefined
+        )
+            .then((styleData) => {
                 // 🛑 SECOND GUARD, AND IT IS NOT REDUNDANT WITH THE SIGNAL. `abort()`
                 // rejects the request, but a response already received at teardown time
                 // has its continuation ALREADY SCHEDULED: the micro-task will run after
                 // `_reset()`, and write into a DOM that is no longer there. The signal
                 // closes the network window, this test closes the micro-task window.
                 if (signal?.aborted) return;
-                _applyStyleToLegend(layerId, layerInfo, styleData);
+                _applyStyleToLegend(layerId, layerInfo, styleData as Record<string, unknown>);
             })
             .catch((err: unknown) => {
                 // A cancellation is not a load failure: logging it as one would show a

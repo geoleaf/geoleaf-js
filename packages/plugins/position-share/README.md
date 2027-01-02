@@ -51,27 +51,27 @@ start sending on its own.
 
 ## Configuration — `modules.position-share`
 
-| Key                   | Type                          | Default     | Role                                                                                           |
-| --------------------- | ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| `enabled`             | `boolean`                     | `false`     | hard opt-in                                                                                    |
-| `mode`                | `"auto" \| "manual" \| "off"` | `"off"`     | emit at boot · on user action · never                                                          |
-| `transport`           | `string`                      | `"http"`    | `"http"`, `"websocket"`, or a registered key                                                   |
-| `endpoint`            | `string`                      | —           | POST URL, `https://` without credentials — required when `transport: "http"`                   |
-| `channel`             | `string`                      | —           | channel — required when `transport: "websocket"`                                               |
-| `intervalMs`          | `number`                      | `30000`     | emission period                                                                                |
-| `minDistanceM`        | `number`                      | `10`        | below this movement, nothing is sent                                                           |
-| `showButton`          | `boolean`                     | `true`      | button of the sharing panel (`position-share.panel`, in the profile's menu)                    |
-| `receive.enabled`     | `boolean`                     | `false`     | display the other users                                                                        |
-| `receive.layerId`     | `string`                      | —           | target layer, delegated to `realtime-layer`                                                    |
-| `longitudeField`      | `"lng" \| "lon"`              | `"lng"`     | name of the longitude in what is sent (1.1.0)                                                  |
-| `sendClientId`        | `boolean`                     | `true`      | `false`: the sample leaves without `clientId` (1.1.0)                                          |
-| `resendAfterMs`       | `number`                      | —           | resend a still position after this delay (1.1.0)                                               |
-| `stopOnRefusal`       | `string[]`                    | —           | refusal codes of a `403` that stop the emitter (1.1.0)                                         |
-| `stopOnRefusalStatus` | `number[]`                    | `[403]`     | statuses `stopOnRefusal` applies to (1.2.0)                                                    |
-| `refusalCodePath`     | `string`                      | —           | dotted path of the refusal code in a nested body (1.2.0)                                       |
-| `positionSource`      | `"control" \| "watch"`        | `"control"` | where the position is read (1.2.0)                                                             |
-| `showBadge`           | `boolean`                     | `true`      | the « sharing » badge and its announcements (1.2.0); `false` is honoured in `manual` mode only |
-| `showMessages`        | `boolean`                     | `true`      | the plugin's notifications (1.2.0)                                                             |
+| Key                   | Type                          | Default     | Role                                                                                                            |
+| --------------------- | ----------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `enabled`             | `boolean`                     | `false`     | hard opt-in                                                                                                     |
+| `mode`                | `"auto" \| "manual" \| "off"` | `"off"`     | emit at boot · on user action · never                                                                           |
+| `transport`           | `string`                      | `"http"`    | `"http"`, `"websocket"`, or a registered key                                                                    |
+| `endpoint`            | `string`                      | —           | POST URL, `https://` without credentials, on an origin the page may send to — required when `transport: "http"` |
+| `channel`             | `string`                      | —           | channel, 256 characters at most, no `#`, `+` nor control character — required when `transport: "websocket"`     |
+| `intervalMs`          | `number`                      | `30000`     | emission period, 1 000 ms at least; 0, a negative or a non-number is read as the default                        |
+| `minDistanceM`        | `number`                      | `10`        | below this movement, nothing is sent                                                                            |
+| `showButton`          | `boolean`                     | `true`      | button of the sharing panel (`position-share.panel`, in the profile's menu)                                     |
+| `receive.enabled`     | `boolean`                     | `false`     | display the other users                                                                                         |
+| `receive.layerId`     | `string`                      | —           | target layer, delegated to `realtime-layer`                                                                     |
+| `longitudeField`      | `"lng" \| "lon"`              | `"lng"`     | name of the longitude in what is sent (1.1.0)                                                                   |
+| `sendClientId`        | `boolean`                     | `true`      | `false`: the sample leaves without `clientId` (1.1.0)                                                           |
+| `resendAfterMs`       | `number`                      | —           | resend a still position after this delay (1.1.0)                                                                |
+| `stopOnRefusal`       | `string[]`                    | —           | refusal codes of a `403` that stop the emitter (1.1.0)                                                          |
+| `stopOnRefusalStatus` | `number[]`                    | `[403]`     | statuses `stopOnRefusal` applies to (1.2.0)                                                                     |
+| `refusalCodePath`     | `string`                      | —           | dotted path of the refusal code in a nested body (1.2.0)                                                        |
+| `positionSource`      | `"control" \| "watch"`        | `"control"` | where the position is read (1.2.0)                                                                              |
+| `showBadge`           | `boolean`                     | `true`      | the « sharing » badge and its announcements (1.2.0); `false` is honoured in `manual` mode only                  |
+| `showMessages`        | `boolean`                     | `true`      | the plugin's notifications (1.2.0)                                                                              |
 
 ### The sharing panel
 
@@ -127,19 +127,37 @@ Every default is unchanged; each key below is opt-in.
   the sharing panel, `showBadge: false` the « sharing my position » badge and its announcements,
   `showMessages: false` the plugin's notifications (a start refused, a server refusal). The
   console logs stay.
-- **What a profile cannot decide.** A profile is a document; three things are not left to it.
+- **What a profile cannot decide.** A profile is a document; five things are not left to it.
   The `http` transport's `endpoint` must start with `https://` and carry no credentials
-  (`user:pass@`): otherwise the emitter does not start and the console says why. In `auto` mode —
+  (`user:pass@`): otherwise the emitter does not start and the log says why. When the page lists
+  the origins it may send to (`GeoLeaf.Sync.setWriteOrigins`, core 3.33.0), that endpoint is on one
+  of them or on the page's own origin: asked at the start and before each sample, a refusal sends
+  nothing and stops a running emitter (`stopped`, reason `origin-refused`); without a list every
+  origin is accepted, and the log says once that positions leave the page's origin. The page's
+  code can keep the sharing from starting by itself (`autoStart: false`, below). In `auto` mode —
   a sharing nobody pressed a button for — the badge is shown even when the profile says
   `showBadge: false`; only the page's own code hides it. And the identifier is replaced once it
   is thirty days old, unless the page's code gives another duration:
 
     ```js
     GeoLeaf.PositionShare.configure({
+        autoStart: false, // never without a gesture, whatever `enabled` and `mode` say
         showBadge: false, // the host shows the sharing state itself, in every mode
         clientIdLifetimeMs: 7 * 24 * 60 * 60 * 1000, // a new identifier every week
     });
     ```
+
+    🛑 `enabled: false` in the application's own configuration is **not** that lock: a profile is
+    merged over it, and its `enabled: true` wins. `autoStart: false` is read from code alone; call
+    it once the plugin is loaded, before `GeoLeaf.boot()` — later, it stops a sharing that had
+    started by itself. The user's button and `start()` are unchanged.
+
+    With `transport: "websocket"`, the connection is the page's but the **channel is the profile's
+    choice**: 256 characters at most, without a wildcard (`#`, `+`) nor a control character, and
+    no list of origins applies to it. A page that does not want a profile to choose where positions
+    are published sets `autoStart: false`: nothing leaves without the user's gesture. What that
+    gesture then sends still goes to the profile's channel — the server of the connection decides
+    which channels a user may publish on.
 
 - **Forgetting stops.** `clearClientId()` removes the identifier and its date from the browser's
   storage, and stops an emitter that was sending under it (`stopped`, reason
@@ -156,7 +174,7 @@ document.addEventListener("geoleaf:position-share:status", (e) => {
     const { state, reason, lastSentAt } = e.detail;
     // state: "idle" | "waiting" | "sending" | "hidden" | "stopped"
     // reason (stopped only): "user" | "refused" | "permission-denied" | "unmounted"
-    //                        | "identifier-cleared"
+    //                        | "identifier-cleared" | "origin-refused"
     // lastSentAt: epoch ms of the last accepted sample, or null
 });
 ```
@@ -177,6 +195,10 @@ registerTransport("my-backend", (cfg) => ({
     },
 }));
 ```
+
+`GeoLeaf.Sync.setWriteOrigins` is not asked for a transport of your own: judge its address yourself,
+with `GeoLeaf.Sync.isWriteOriginAllowed(address)`. The built-in HTTP transport does not follow a
+redirection — the sample is dropped —: declare the final address.
 
 A rejected `send()` means **this sample is lost**, not "retry later": the plugin keeps no
 queue, because replaying a stale position publishes a false fact about where someone is. A

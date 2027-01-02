@@ -310,6 +310,20 @@ describe("_media — _uploadFile", () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ["🛑 refuses a redirection once the host listed its origins", true, "error"],
+        ["follows a redirection without a list", false, undefined],
+    ])("%s", async (_case, isListed, redirect) => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue({ ok: true, json: async () => ({ url: "https://a.test/1" }) });
+        vi.stubGlobal("fetch", fetchMock);
+        const allows = (address: string) => !isListed || address.startsWith("https://a.test/");
+        vi.stubGlobal("GeoLeaf", { Sync: { isWriteOriginAllowed: allows } });
+        await _uploadFile(file, "https://a.test/up");
+        expect(fetchMock.mock.calls[0]?.[1].redirect).toBe(redirect);
+    });
+
     it("throws with the status when the response is not ok", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 507 }));
         await expect(_uploadFile(file, "/upload")).rejects.toThrow("Upload failed: HTTP 507");

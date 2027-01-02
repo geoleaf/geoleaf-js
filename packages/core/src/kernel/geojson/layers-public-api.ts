@@ -54,6 +54,7 @@ import type {
     LayerStyleInfo,
     VisibilitySource,
 } from "../../contracts/layer-data.contract.js";
+import { valueText } from "../../utils/general/value-text.js";
 
 /** Internal feature shape held in `state.layers[].features`. */
 type StoreFeature = GeoJSONFeature;
@@ -67,9 +68,9 @@ function rawFeatures(layerId: string): StoreFeature[] {
 
 /** Stable-id match — tests top-level `id` and `properties.id` (string-coerced). */
 function matchId(f: StoreFeature, id: string | number): boolean {
-    if (f.id != null && String(f.id) === String(id)) return true;
+    if (f.id != null && valueText(f.id) === valueText(id)) return true;
     const pid = f.properties?.id;
-    return pid != null && String(pid) === String(id);
+    return pid != null && valueText(pid) === valueText(id);
 }
 
 /** The centralized visibility state, as this seam reads and writes it. */
@@ -417,7 +418,7 @@ function mergeFeaturesImpl(layerId: string, features: readonly GeoJSON.Feature[]
             result.push(f); // id-less features cannot be deduped — keep them
             return;
         }
-        const key = String(raw);
+        const key = valueText(raw);
         const pos = idIndex.get(key);
         if (pos === undefined) {
             idIndex.set(key, result.length);

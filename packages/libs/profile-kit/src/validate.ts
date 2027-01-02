@@ -27,7 +27,7 @@ import { layerIds } from "./draft.js";
 import { type JsonObject, type JsonValue, isJsonObject } from "./json.js";
 import { getAt, parsePointer } from "./json-pointer.js";
 import { CORE_DIR, LAYERS_DIR, PLUGINS_DIR, PROFILE_FILE } from "./paths.js";
-import { type Descriptor, type Param, pointerOf } from "./descriptor.js";
+import { type Descriptor, type Param, moduleOf, pointerOf } from "./descriptor.js";
 import { type SchemaError, schemaFindings } from "./schema-findings.js";
 
 /** One error of a compiled validator, as AJV reports it. */
@@ -111,7 +111,7 @@ function checkModules(files: ReadonlyMap<string, JsonObject>, descriptor: Descri
     const prefix = `${PLUGINS_DIR}/`;
     for (const [path, json] of files) {
         if (!path.startsWith(prefix)) continue;
-        const module = descriptor.modules[path.slice(prefix.length, -".json".length)];
+        const module = moduleOf(descriptor, path.slice(prefix.length, -".json".length));
         for (const param of module?.params ?? []) {
             const finding = checkParam(path, json, param);
             if (finding) out.push(finding);

@@ -49,7 +49,9 @@ export function writePanelControls(
     if (!panel) return;
     const byId = new Map((state.fields ?? []).map((f) => [f.id, f]));
     for (const descriptor of config.fields ?? []) {
-        const group = panel.querySelector<HTMLElement>(`[data-gl-filter-id="${descriptor.id}"]`);
+        const group = panel.querySelector<HTMLElement>(
+            `[data-gl-filter-id="${CSS.escape(descriptor.id)}"]`
+        );
         if (!group) continue;
         const sf = byId.get(descriptor.id);
         switch (descriptor.kind) {

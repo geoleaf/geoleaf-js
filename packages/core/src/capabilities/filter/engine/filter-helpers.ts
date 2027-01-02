@@ -8,6 +8,7 @@
  */
 
 import { haversineDistance } from "../../../utils/geo/haversine.js";
+import { valueText } from "../../../utils/general/value-text.js";
 
 /**
  * Great-circle distance in **metres**, scalar-argument form.
@@ -38,7 +39,7 @@ export function haversine(lat1: number, lng1: number, lat2: number, lng2: number
  * @returns The trimmed, non-empty tags.
  */
 export function normalizeTags(rawTags: unknown): string[] {
-    if (Array.isArray(rawTags)) return rawTags.map((t) => String(t).trim()).filter(Boolean);
+    if (Array.isArray(rawTags)) return rawTags.map((t) => valueText(t).trim()).filter(Boolean);
     if (typeof rawTags === "string")
         return rawTags
             .split(/[,;]+/)

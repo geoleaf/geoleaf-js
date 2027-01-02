@@ -208,7 +208,11 @@ jobs:
                   fi
                   echo "npm $ver"
 
-            - run: npm ci
+            # 🛑 `--ignore-scripts`, ici et pas dans `verify` : c'est de CE job que partent les
+            # tarballs, et un script d'installation pourrait en réécrire le contenu avant le pack.
+            # Aucun paquet du verrou n'en a besoin pour bâtir : `esbuild` prend son binaire dans
+            # son paquet de plateforme, `core-js` n'affiche qu'un message, `fsevents` est de macOS.
+            - run: npm ci --ignore-scripts
 
             # Le build complet, pas `build:all` : `--filter=@geoleaf/core` ne tire que les
             # dépendances DU CORE, or les plugins dépendent de lui et non l'inverse — 10 des

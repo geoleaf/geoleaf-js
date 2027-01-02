@@ -156,6 +156,11 @@ const langStorageEn: StorageLangDict = {
     "storage.quarantine.discard.confirm": "{0} captures will never be sent. This cannot be undone.",
     "storage.quarantine.discard.confirm_one":
         "{0} capture will never be sent. This cannot be undone.",
+    "storage.quarantine.heldForOwner": "another person's, waiting for them to sign in again",
+    "storage.quarantine.discardHeld.confirm":
+        "{0} captures made by another person will be lost, never sent. This cannot be undone.",
+    "storage.quarantine.discardHeld.confirm_one":
+        "{0} capture made by another person will be lost, never sent. This cannot be undone.",
     "storage.quarantine.discard.yes": "Discard permanently",
     "storage.quarantine.requeued": "{0} captures put back in the queue",
     "storage.quarantine.requeued_one": "{0} capture put back in the queue",

@@ -22,6 +22,7 @@ import {
     getMapAccess,
     getUINotifications,
     isGeolocationEnabled,
+    Log,
     registerTool,
     requestUserPosition,
     type PluginTool,
@@ -97,7 +98,10 @@ function run(origin: Origin): void {
     }
     const computation = computeIsochrone({ origin, mode: chosenMode(), minutes: asked });
     say(label("isochrone.status.computing"));
-    void computation.then(report);
+    computation.then(report).catch((err: unknown) => {
+        Log.warn("[GeoLeaf.Isochrone] The zones could not be drawn:", err);
+        fail(refusalMessage({ ok: false, reason: "malformed" }));
+    });
 }
 
 function stopPicking(): void {
@@ -163,12 +167,15 @@ function locate(): void {
     const mine = ticket;
     isLocating = true;
     say(label("isochrone.status.locating"));
-    void requestUserPosition().then((fix) => {
+    const land = (fix: { lng: number; lat: number } | null): void => {
         if (mine !== ticket) return;
         isLocating = false;
         if (fix) run([fix.lng, fix.lat]);
         else fail(label("isochrone.error.noPosition"));
-    });
+    };
+    requestUserPosition()
+        .then(land)
+        .catch(() => land(null));
 }
 
 function cancel(): void {

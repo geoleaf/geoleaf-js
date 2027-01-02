@@ -29,6 +29,11 @@ function _stopEventPropagation(ev: Event) {
     ev.preventDefault();
 }
 
+/** The row of a layer. */
+function _rowOf(itemId: string): Element | null {
+    return document.querySelector(`[data-layer-id="${CSS.escape(itemId)}"]`);
+}
+
 function _findLabelBtn(layerItem: Element | null, toggleBtn: ToggleBtn): Element | null {
     if (layerItem) {
         const btn = layerItem.querySelector(".gl-layer-manager__label-toggle");
@@ -125,7 +130,7 @@ function _afterLazyLoadSuccess(toggleBtn: ToggleBtn, itemId: string, loadedLayer
     if (GeoJSONCore.getLayerById(itemId)) GeoJSONCore.showLayer(itemId);
     toggleBtn.setAttribute("aria-pressed", "true");
     toggleBtn.classList.add("gl-layer-manager__item-toggle--on");
-    const layerItem = document.querySelector('[data-layer-id="' + itemId + '"]');
+    const layerItem = _rowOf(itemId);
     if (layerItem) layerItem.classList.remove("gl-layer--hidden");
     const labelBtn = _findLabelBtn(layerItem, toggleBtn);
     if (labelBtn) _enableLabelBtnIfApplicable(labelBtn, itemId);
@@ -199,7 +204,7 @@ function attachToggleHandler(
                 return;
             }
             const isCurrentlyVisible = checkVisibility(itemId);
-            const layerItem = document.querySelector(`[data-layer-id="${itemId}"]`);
+            const layerItem = _rowOf(itemId);
             if (isCurrentlyVisible) {
                 _handleLayerHide(toggleBtn, layerItem, itemId);
             } else {

@@ -250,8 +250,9 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // imports. The host runtime now ships one file per module and the announcer has a chunk
     // of its own: 6.5 → 5.9 KB gz at boot.
     // Then the two pushed transports (server-sent events, WebSocket) left for a chunk of their
-    // own: 5.9 → 5.7. The warning stays raised; what is left at boot is the polling transport,
-    // the updater and the stale tracking, which every live layer runs.
+    // own: 5.9 → 5.7. Then the polling transport, the updater and the JSON decoder left too, each
+    // for its own, when the limits on a feed had to fit. The warning stays raised; what is left at
+    // boot is the following of the layers, the validation and the stale tracking.
     "realtime-layer": { boot: { warn: 5, fail: 6 }, total: { warn: 41, fail: 46 } }, // 5.7 / 38.5
     // editor — Terra Draw in a lazy chunk (manualChunks), loaded on first drawing tool.
     // ⚠️ Was 48/55 against 47.9 measured — 0.1 KB from crying wolf, the tightest of the table.

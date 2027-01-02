@@ -123,6 +123,16 @@ const placesOf = (out: Outcome): readonly Shown[] => {
 };
 
 describe("find_photos", () => {
+    it("a field that cannot be turned into text costs one photo, not the answer", async () => {
+        const unreadable = { toString: 1, valueOf: 1 };
+        const broken = [
+            { ...panoramaxFeature({ n: 1 }), id: unreadable },
+            { ...panoramaxFeature({ n: 2 }), collection: unreadable },
+        ];
+        const [place] = placesOf(await run(services([], [...broken, panoramaxFeature({ n: 3 })])));
+        expect(place?.photos).toHaveLength(2);
+    });
+
     it("hands back each photo with its ready credit and its image, in the same order", async () => {
         const out = await run(services([commonsPage({ title: "Phare du Cap Frehel" })]));
         expect(placesOf(out)).toEqual([
@@ -314,6 +324,14 @@ describe("the fields of a photo service", () => {
             3,
         ])
             expect(photoAddress(wrong)).toBeNull();
+        // Square brackets are encoded, which names the same file and closes no Markdown link.
+        expect(photoAddress("https://a.example.org/![x](y).jpg")).toBe(
+            "https://a.example.org/!%5Bx%5D(y).jpg"
+        );
+        // A long name outside ASCII is kept whole, an endless one is no address.
+        const name = encodeURIComponent("я".repeat(120));
+        expect(photoAddress(`https://a.example.org/${name}/500px-${name}`)).toContain(name);
+        expect(photoAddress(`https://a.example.org/${"a".repeat(3000)}`)).toBeNull();
     });
 
     it("spread keeps every photo", () => {
@@ -372,6 +390,19 @@ describe("find_photos on a layer", () => {
         expect(await codeOf(layer({ from: 9 }))).toBe("not-points");
         expect(await codeOf({ places: [PLACE], ...layer() })).toBe("places-or-layer");
         expect(await codeOf({})).toBe("places-or-layer");
+    });
+
+    it("refuses by its name a position that cannot be turned into a number", async () => {
+        const unreadable = { toString: 1, valueOf: 1 };
+        const lost = {
+            type: "Feature",
+            properties: { titre: "Nowhere" },
+            geometry: { type: "Point", coordinates: [unreadable, 48.6, 12] },
+        };
+        const text = JSON.stringify({ type: "FeatureCollection", features: [lost] });
+        const served = join(root, "demo", "layers", "lieux", "data", "lieux.geojson");
+        await writeFile(served, text);
+        expect(await run(services([]), layer(), root)).toMatchObject({ code: "not-points" });
     });
 
     it("🔴 names the layers of the profile when the one asked does not exist", async () => {

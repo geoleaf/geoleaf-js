@@ -47,6 +47,11 @@ describe("normalizeKey — declared, literal operations", () => {
         expect(normalizeKey(8, { padStart: { length: 3 } })).toEqual({ kind: "key", key: "008" });
     });
 
+    it("pads to the longest key the schema allows, whatever length is declared", () => {
+        const padded = normalizeKey("7", { padStart: { length: 1_000_000_000 } });
+        expect(padded).toEqual({ kind: "key", key: "7".padStart(64, "0") });
+    });
+
     it("pads with the declared character", () => {
         expect(normalizeKey("7", { padStart: { length: 3, char: "x" } })).toEqual({
             kind: "key",

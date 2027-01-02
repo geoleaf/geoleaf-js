@@ -94,9 +94,7 @@ export class DeferredTransport implements IWsTransport {
     private _fail(): Promise<never> {
         const error: WsError = {
             code: "CONNECTION_REFUSED",
-            message:
-                `The code of the "${this._key}" transport could not be loaded. ` +
-                "Check that every file of the plugin's dist/ is served.",
+            message: `The "${this._key}" transport could not be loaded: is all of dist/ served?`,
             transport: this._key,
         };
         this.onError?.(error);

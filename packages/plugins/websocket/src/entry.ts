@@ -24,6 +24,7 @@ export { registerTransport };
 // that had drifted — exporting one member without its union sibling would have rebuilt the
 // same trap for anyone typing an auth object.
 export type { JwtAuth, CredentialsAuth } from "./transports/i-ws-transport.js";
+export type { SubscribeOptions } from "./channel-manager.js";
 
 // What a custom transport implements, and the shapes its members carry.
 export type {

@@ -1775,14 +1775,9 @@
             "count": 1
         }
     },
-    "packages/plugins/websocket/src/channel-manager.ts": {
-        "@typescript-eslint/naming-convention": {
-            "count": 1
-        }
-    },
     "packages/plugins/websocket/src/config.ts": {
         "@typescript-eslint/naming-convention": {
-            "count": 2
+            "count": 1
         }
     },
     "packages/plugins/websocket/src/send-queue.ts": {

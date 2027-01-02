@@ -135,6 +135,21 @@ export function filteredUrl(
     return url.href;
 }
 
+/**
+ * How a write treats a redirection, as a fragment to spread into its `init`.
+ *
+ * 🛑 Once the host has listed the origins it writes to, an address nobody judged is not written
+ * to: a `307` or a `308` hands the whole capture to the address it names, and the browser says
+ * which only once the capture is there. The request then fails as a network that does not
+ * answer, and the capture stays queued. Without a list every origin is accepted, and a
+ * redirection is followed.
+ *
+ * @returns `{ redirect: "error" }` when there is a list, else nothing.
+ */
+export function redirectRule(): { redirect?: "error" } {
+    return WriteOriginsContract._get() === null ? {} : { redirect: "error" };
+}
+
 /** Test seam: forget which origins were already reported. */
 export function _resetWriteAddressWarnings(): void {
     _saidOrigins.clear();

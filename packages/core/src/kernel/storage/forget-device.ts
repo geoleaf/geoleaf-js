@@ -30,15 +30,19 @@ import { PluginRegistry } from "../api/plugin-registry.js";
 import { ForgetDeviceContract } from "../shared/forget-device-seam.js";
 import { clearLogEntries } from "../../utils/log/log-record.js";
 
-/** The offline engine's database (`capabilities/offline/db/indexeddb.ts`). */
-const DB_NAME = "geoleaf-db";
+/**
+ * The offline engine's database (`capabilities/offline/db/indexeddb.ts`) — the only name it may
+ * have: the service worker and this module read it under that one.
+ */
+export const DB_NAME = "geoleaf-db";
 
 /** Prefix of every Cache API bucket the service worker writes. */
 const CACHE_PREFIX = "geoleaf-";
 
 /**
- * Suffix of the bucket holding the application shell. Kept: it holds what was deployed, nothing
- * a user did — and without it the page no longer opens off-network.
+ * Suffix of the bucket holding the application's files. Kept: the service worker admits to it
+ * only what the build listed, nothing a user did or was shown — and without it the page no longer
+ * opens off-network.
  */
 const SHELL_CACHE_SUFFIX = "-static";
 
@@ -64,7 +68,10 @@ export const CORE_SESSION_KEYS: readonly string[] = ["gl-selected-profile", "__G
 
 /** What the caller accepts to lose. */
 export interface ForgetDeviceOptions {
-    /** Erase even when captures that never reached a server are still queued. Default `false`. */
+    /**
+     * Erase even when captures or photos that never reached a server are still waiting. Default
+     * `false`.
+     */
     readonly discardUnsent?: boolean;
 }
 
@@ -85,6 +92,13 @@ export interface ForgetDeviceReport {
      * when the queue could not be read.
      */
     readonly unsent: number | null;
+    /**
+     * Photos kept on the device that no server has, counted at the same moment; `null` when they
+     * could not be read. A photo already delivered is not one of them, even when its address has
+     * yet to reach its entity; nor is one that no entity, no queued capture and no interrupted
+     * entry holds any more. One whose field declares no upload address counts.
+     */
+    readonly unsentImages: number | null;
     /** The parts erased, in order — `"plugin:<id>"` for each registered step. */
     readonly erased: readonly string[];
     /** The parts that failed — the others were erased all the same. */
@@ -128,19 +142,58 @@ async function _openExisting(): Promise<IDBDatabase | null> {
     }
 }
 
-/** Queued captures no server has: every entry of the queue but the `synced` ones. */
-async function _countUnsent(): Promise<number> {
-    const db = await _openExisting();
-    if (!db) return 0;
+/** What one store of the database holds; `null` when it cannot be read. */
+async function _records(store: string): Promise<object[] | null> {
     try {
-        if (!db.objectStoreNames.contains("outbox")) return 0;
-        const entries = await _settled(
-            db.transaction("outbox", "readonly").objectStore("outbox").getAll()
-        );
-        return entries.filter((entry) => (entry as { state?: unknown })?.state !== "synced").length;
-    } finally {
-        db.close();
+        const db = await _openExisting();
+        if (!db) return [];
+        try {
+            if (!db.objectStoreNames.contains(store)) return [];
+            const records: unknown[] = await _settled(
+                db.transaction(store, "readonly").objectStore(store).getAll()
+            );
+            return records.filter((r): r is object => typeof r === "object" && r !== null);
+        } finally {
+            db.close();
+        }
+    } catch {
+        return null;
     }
+}
+
+/** How many queued captures no server has: every entry of the queue but the `synced` ones. */
+async function _countUnsent(): Promise<number | null> {
+    const queue: Array<{ state?: unknown }> | null = await _records("outbox");
+    return queue && queue.filter((entry) => entry.state !== "synced").length;
+}
+
+/** What this tab keeps for its session, as text: a plugin's interrupted entry is there. */
+function _sessionTexts(): string[] {
+    try {
+        return Object.values(globalThis.sessionStorage ?? {}).map(String);
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * How many photos no server has, that something still holds: an entity, a queued capture, or an
+ * interrupted entry. `uploaded` is set by the delivery; `url` alone is the address a server
+ * already gave, on a photo whose entity has not taken it yet.
+ *
+ * ⚠️ A photo nothing names any more — the form it was taken in was abandoned, or the entity had it
+ * replaced — would never be sent or seen again: counted, it made every call refuse, and taught the
+ * host to pass `discardUnsent` always. It goes with the database.
+ */
+async function _countUnsentImages(): Promise<number | null> {
+    const images: Array<{ id?: unknown; uploaded?: unknown; url?: unknown }> | null =
+        await _records("local_images");
+    const owed = images?.filter((image) => !image.uploaded && !image.url);
+    if (!owed?.length) return owed ? 0 : null;
+    const holders = [await _records("features"), await _records("outbox")];
+    if (holders.includes(null)) return null;
+    const texts = [...holders.flat().map((record) => JSON.stringify(record)), ..._sessionTexts()];
+    return owed.filter(({ id }) => texts.some((text) => text.includes(String(id)))).length;
 }
 
 /** Empties every store of the engine's database, in one transaction. */
@@ -180,17 +233,44 @@ function _removePreferences(): void {
     for (const key of CORE_SESSION_KEYS) scope.sessionStorage?.removeItem(key);
 }
 
+/** Prefix of the database a plugin keeps for itself: `geoleaf-<plugin id>`. */
+const PLUGIN_DB_PREFIX = "geoleaf-";
+
+/**
+ * The plugins this page can load whose database is on the device, and which registered no step.
+ *
+ * ⚠️ The record of the steps starts with the version that introduced each of them: a device used
+ * before then holds the data and no trace of a step. The database's name is the trace. Where the
+ * browser does not list its databases, the record is all there is.
+ */
+async function _undeclaredPlugins(): Promise<string[]> {
+    const factory = _factory();
+    if (typeof factory?.databases !== "function") return [];
+    const names = (await factory.databases()).map((entry) => entry.name);
+    const stepped = new Set(ForgetDeviceContract._entries().map(([id]) => id));
+    return PluginRegistry.getAvailableModules().filter(
+        (id) => !stepped.has(id) && names.includes(`${PLUGIN_DB_PREFIX}${id}`)
+    );
+}
+
 /**
  * Loads the plugins that kept something on this device and are not in this page, so that each
  * registers its step.
  *
- * @returns The ones that could not be: what they kept stays, and the report says so.
+ * 🛑 A plugin that loads and registers NOTHING is a failure, not a success: its step was known,
+ * it is not there, and what it kept stays.
+ *
+ * @returns The ones whose step could not be had: what they kept stays, and the report says so.
  */
 async function _loadAbsentPlugins(): Promise<ForgetDeviceFailure[]> {
     const failed: ForgetDeviceFailure[] = [];
-    for (const id of ForgetDeviceContract._absent()) {
+    const undeclared = await _undeclaredPlugins().catch(() => []);
+    for (const id of new Set([...ForgetDeviceContract._absent(), ...undeclared])) {
         try {
             await PluginRegistry.load(id);
+            if (!ForgetDeviceContract._has(id)) {
+                throw new Error("the plugin is loaded and registered no forget step");
+            }
         } catch (error) {
             failed.push({ part: `plugin:${id}`, reason: _reason(error) });
         }
@@ -208,7 +288,7 @@ function _reason(error: unknown): string {
  *
  * Erased, in this order: what each plugin registered a step for
  * (`GeoLeaf.Storage.registerForgetStep`) — a plugin that registered one in an earlier page and is
- * not loaded in this one is loaded for it; every store of the offline database — entities, the
+ * not loaded in this one is loaded for it, as is one whose database is found on the device; every store of the offline database — entities, the
  * write queue, conflicts, local images, metadata, preferences; the service worker's caches —
  * tiles, profile resources, responses kept at run time; the core's own keys in `localStorage`
  * and `sessionStorage` ({@link CORE_LOCAL_KEYS}, {@link CORE_SESSION_KEYS}); the log's record.
@@ -219,27 +299,24 @@ function _reason(error: unknown): string {
  * the host page stored itself; a plugin's data when that plugin registered no step. The write
  * session is not ended either — signing out is the business of whoever holds the token.
  *
- * 🛑 **It refuses while captures wait.** A queued capture that no server has exists nowhere
- * else: by default the call erases nothing and answers `forgotten: false` with their count in
- * `unsent` — and likewise, with `unsent: null`, when the queue cannot be read. Pass
+ * 🛑 **It refuses while captures or photos wait.** A queued capture that no server has exists
+ * nowhere else, and neither does the photo taken with it, which may still wait once its capture
+ * has left: by default the call erases nothing and answers `forgotten: false` with their counts in
+ * `unsent` and `unsentImages` — and likewise, with `null`, when they cannot be read. Pass
  * `discardUnsent: true` to erase them all the same.
  *
  * A part that fails does not stop the others, and the call never throws: `failed` names what
  * stayed. The page keeps running on an empty database; views already drawn still show what
  * they loaded, so a host hands the device over after a reload.
  *
- * @param options - `discardUnsent` to erase captures that were never sent.
- * @returns What was erased, what failed, and how many unsent captures were found.
+ * @param options - `discardUnsent` to erase captures and photos that were never sent.
+ * @returns What was erased, what failed, and how many unsent captures and photos were found.
  */
 export async function forgetDevice(options: ForgetDeviceOptions = {}): Promise<ForgetDeviceReport> {
-    let unsent: number | null;
-    try {
-        unsent = await _countUnsent();
-    } catch {
-        unsent = null;
-    }
-    if (unsent !== 0 && options.discardUnsent !== true) {
-        return { forgotten: false, unsent, erased: [], failed: [] };
+    const unsent = await _countUnsent();
+    const unsentImages = await _countUnsentImages();
+    if ((unsent !== 0 || unsentImages !== 0) && options.discardUnsent !== true) {
+        return { forgotten: false, unsent, unsentImages, erased: [], failed: [] };
     }
 
     const failed = await _loadAbsentPlugins();
@@ -262,5 +339,5 @@ export async function forgetDevice(options: ForgetDeviceOptions = {}): Promise<F
             failed.push({ part, reason: _reason(error) });
         }
     }
-    return { forgotten: true, unsent, erased, failed };
+    return { forgotten: true, unsent, unsentImages, erased, failed };
 }

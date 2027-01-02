@@ -12,6 +12,8 @@
  * starting a source.
  */
 
+import { MAX_ANSWER_BYTES, pollingInterval } from "./polling-limits.js";
+
 /** Full `data.realtime` configuration block supported by the plugin. */
 export interface RealtimeConfig {
     /** Whether real-time is active for this layer. */
@@ -46,11 +48,26 @@ export interface RealtimeConfig {
      * `GeoLeaf.RealtimeLayer.registerStaleAction()`.
      */
     staleAction?: string;
+    /**
+     * Most entities the layer holds. Beyond it, those the feed added leave, the ones not updated
+     * for longest first; never those of the layer's own data. Default: 100 000.
+     */
+    maxFeatures?: number;
+    /**
+     * Largest answer or pushed message read, in bytes; a larger one is set aside, and the layer is
+     * said to be out. Default: 32 MiB for `"sse"`, 50 MiB for `"polling"`, which is also the most
+     * it can be. A `"websocket"` feed is measured by the websocket plugin, under the
+     * `maxMessageBytes` of `GeoLeaf.Ws.init()`.
+     */
+    maxMessageBytes?: number;
 
     // ── polling / sse ──
     /** Endpoint URL (required for `"polling"` and `"sse"`). */
     url?: string;
-    /** Polling interval in ms (polling only). Default: 30 000. */
+    /**
+     * Polling interval in ms (polling only). Default: 30 000, also taken for a value that is not
+     * a positive number. One second at least.
+     */
     intervalMs?: number;
     /**
      * Optional fallback URL fetched when {@link url} returns a non-2xx response
@@ -77,6 +94,17 @@ export interface RealtimeConfig {
         /** Target GeoLeaf layer ID to update (may differ from the config's own layer). */
         targetLayerId?: string;
     };
+}
+
+/** The largest pushed message when the layer declares nothing: 32 MiB, as in `GeoLeaf.Ws`. */
+const DEFAULT_MESSAGE_BYTES = 32 * 1024 * 1024;
+const DEFAULT_MAX_FEATURES = 100_000;
+
+/** A positive whole number, or the default. */
+function _count(value: unknown, byDefault: number): number {
+    return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+        ? value
+        : byDefault;
 }
 
 // ── Internal validation helpers ───────────────────────────────────────────────
@@ -151,6 +179,8 @@ type RealtimeOptionals = Pick<
     | "fallbackUrl"
     | "channel"
     | "mapping"
+    | "maxFeatures"
+    | "maxMessageBytes"
 >;
 
 /** The `timeField` key when it names a property, nothing otherwise. */
@@ -162,10 +192,10 @@ function _declaredTimeField(r: Record<string, unknown>): Pick<RealtimeConfig, "t
 /** Coerce the optional `data.realtime` fields, applying defaults. */
 function _extractOptionals(r: Record<string, unknown>): RealtimeOptionals {
     // "Coerce the OPTIONAL fields": a key whose value is absent must
-    // therefore be ABSENT from the result, not present as `undefined`. Only
-    // `staleAction` and `intervalMs` carry a real default and stay unconditional.
+    // therefore be ABSENT from the result, not present as `undefined`. Those
+    // that carry a real default stay unconditional.
     // N.B. the result is spread over `{enabled, source, decoder, updateMode}`,
-    // whose keys are disjoint from the nine below: no overwrite was possible
+    // whose keys are disjoint from those below: no overwrite was possible
     // here. The fix is about what this function PROMISES, not a merge risk.
     return {
         ...(typeof r["idField"] === "string" && { idField: r["idField"] }),
@@ -173,7 +203,15 @@ function _extractOptionals(r: Record<string, unknown>): RealtimeOptionals {
         ...(typeof r["staleTimeoutMs"] === "number" && { staleTimeoutMs: r["staleTimeoutMs"] }),
         staleAction: typeof r["staleAction"] === "string" ? r["staleAction"] : "remove",
         ...(typeof r["url"] === "string" && { url: r["url"] }),
-        intervalMs: typeof r["intervalMs"] === "number" ? r["intervalMs"] : 30_000,
+        intervalMs: pollingInterval(r["intervalMs"]),
+        maxFeatures: _count(r["maxFeatures"], DEFAULT_MAX_FEATURES),
+        maxMessageBytes: Math.min(
+            _count(
+                r["maxMessageBytes"],
+                r["source"] === "polling" ? MAX_ANSWER_BYTES : DEFAULT_MESSAGE_BYTES
+            ),
+            MAX_ANSWER_BYTES
+        ),
         ...(typeof r["fallbackUrl"] === "string" && { fallbackUrl: r["fallbackUrl"] }),
         ...(typeof r["channel"] === "string" && { channel: r["channel"] }),
         ...(typeof r["mapping"] === "object" && r["mapping"] !== null

@@ -48,4 +48,22 @@ describe("position-share — forget step", () => {
         expect(localStorage.getItem(MINTED_KEY)).toBeNull();
         expect(getClientId()).not.toBe(before);
     });
+
+    it("🛑 says it when the browser refuses, where `clearClientId` stays silent", async () => {
+        const { clearClientId } = await import("../client-id.js");
+        const step = registerForgetStep.mock.calls[0]?.[1] as () => void;
+        vi.stubGlobal("localStorage", {
+            getItem: () => null,
+            setItem: () => undefined,
+            removeItem: () => {
+                throw new Error("storage refused");
+            },
+        });
+        try {
+            expect(() => clearClientId()).not.toThrow();
+            expect(() => step()).toThrow("storage refused");
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
 });

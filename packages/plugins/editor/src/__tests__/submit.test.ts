@@ -164,6 +164,17 @@ describe("submitFeature — error mapping", () => {
         expect(notify.error).toHaveBeenCalledWith("editor.error.noWriteTarget");
     });
 
+    it("maps a refused write address to writeTargetRefused, never to error.server", async () => {
+        const ctx = makeCtx({
+            save: vi.fn().mockRejectedValue(new PersistenceError("target-refused", "x")),
+        });
+        await expect(
+            submitFeature(ctx, { feature: FEATURE, layerId: "L", isUpdate: false })
+        ).rejects.toThrow();
+        expect(notify.error).toHaveBeenCalledWith("editor.error.writeTargetRefused");
+        expect(notify.error).not.toHaveBeenCalledWith("editor.error.server");
+    });
+
     it("maps a store that is not there to storageUnavailable — the profile is not to blame", async () => {
         const ctx = makeCtx({
             save: vi.fn().mockRejectedValue(new PersistenceError("unavailable", "x")),

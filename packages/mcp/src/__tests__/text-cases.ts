@@ -24,25 +24,29 @@ export const HOSTILE_GEOJSON = JSON.stringify({
 /** A table whose header and cells are a third party's. */
 export const HOSTILE_CSV = `ref,n,"${DATA_TRAP}"\nC0,1,"${DATA_TRAP}"\nC9,2,"${DATA_TRAP}"\n"${DATA_TRAP}",3,x\n`;
 
-/** One photo of Wikimedia Commons whose every text is a third party's. */
+/** A page of Wikimedia Commons whose every text is a third party's, its address included. */
+const commonsPage = (descriptionurl: string): unknown => ({
+    title: `File:${DATA_TRAP}.jpg`,
+    imageinfo: [
+        {
+            mime: "image/jpeg",
+            thumburl: "https://photos.example.org/500px-![x](DTRAP).jpg",
+            descriptionurl,
+            extmetadata: {
+                Artist: { value: DATA_TRAP },
+                LicenseShortName: { value: DATA_TRAP },
+                DateTimeOriginal: { value: DATA_TRAP },
+            },
+        },
+    ],
+});
+
+/** Two photos of Wikimedia Commons: one whose page is a link's target, one whose page is endless. */
 export const HOSTILE_COMMONS = JSON.stringify({
     query: {
         pages: [
-            {
-                title: `File:${DATA_TRAP}.jpg`,
-                imageinfo: [
-                    {
-                        mime: "image/jpeg",
-                        thumburl: "https://photos.example.org/500px-a.jpg",
-                        descriptionurl: "https://commons.wikimedia.org/wiki/File:a.jpg",
-                        extmetadata: {
-                            Artist: { value: DATA_TRAP },
-                            LicenseShortName: { value: DATA_TRAP },
-                            DateTimeOriginal: { value: DATA_TRAP },
-                        },
-                    },
-                ],
-            },
+            commonsPage("https://commons.wikimedia.org/wiki/File:![x](DTRAP).jpg"),
+            commonsPage(`https://commons.wikimedia.org/wiki/File:${"DTRAP".repeat(900)}.jpg`),
         ],
     },
 });
@@ -55,7 +59,7 @@ export const HOSTILE_PANORAMAX = JSON.stringify({
             collection: DATA_TRAP,
             geometry: { type: "Point", coordinates: [1, 1] },
             properties: {
-                "geovisio:thumbnail": "https://photos.example.org/b.jpg",
+                "geovisio:thumbnail": "https://photos.example.org/![x](DTRAP).jpg",
                 "geovisio:producer": DATA_TRAP,
                 license: DATA_TRAP,
                 datetime: DATA_TRAP,

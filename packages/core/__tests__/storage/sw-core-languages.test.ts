@@ -52,6 +52,9 @@ class FakeCache {
     async put(of: string): Promise<void> {
         this.urls.add(this.key(of));
     }
+    async delete(of: string): Promise<boolean> {
+        return this.urls.delete(this.key(of));
+    }
     async addAll(all: string[]): Promise<void> {
         for (const url of all) await this.put(url);
     }
@@ -62,6 +65,7 @@ class FakeCache {
 
 let stores: Map<string, FakeCache>;
 let unreachable: RegExp | null;
+let status: number;
 let handlers: Record<string, (event: unknown) => void>;
 
 /** Starts the worker; `updating` when a former version is active. */
@@ -101,7 +105,8 @@ function start(updating: boolean): void {
         },
         fetch: async (request: { url: string }) => {
             if (unreachable?.test(request.url)) throw new TypeError("Failed to fetch");
-            return { ok: true, status: 200 };
+            const response = { ok: status === 200, status, clone: () => response };
+            return response;
         },
     });
     runInContext(SOURCE, context);
@@ -127,6 +132,7 @@ function languages(): string[] {
 beforeEach(() => {
     stores = new Map();
     unreachable = null;
+    status = 200;
 });
 
 describe("service worker — the language displayed", () => {
@@ -215,5 +221,49 @@ describe("service worker — an update", () => {
         unreachable = /lang-it/;
         start(true);
         await expect(send("install")).rejects.toThrow(/Language files not kept/);
+    });
+});
+
+describe("service worker — what the bucket kept when the device is forgotten may hold", () => {
+    /** Asks the worker for an address of the application's origin, and lets its writes settle. */
+    async function ask(path: string): Promise<void> {
+        let answered: Promise<unknown> = Promise.resolve();
+        handlers.fetch!({
+            request: {
+                method: "GET",
+                url: new URL(path, ORIGIN).href,
+                mode: "cors",
+                cache: "default",
+                credentials: "same-origin",
+                headers: { get: () => null },
+            },
+            respondWith: (p: Promise<unknown>) => (answered = p),
+        });
+        await answered;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    const held = (suffix: string): string[] =>
+        [...stores]
+            .filter(([name]) => name.endsWith(suffix))
+            .flatMap(([, cache]) => [...cache.urls].map((url) => url.slice(ORIGIN.length)));
+
+    it("🛑 a file the build listed goes there, whatever else ends in .js or .png does not", async () => {
+        start(false);
+        await send("install");
+        await ask("dist/geoleaf-print.plugin.js");
+        await ask("web/content/plan.png");
+        expect(held("-static").sort()).toEqual([...STATIC, "dist/geoleaf-print.plugin.js"].sort());
+        expect(held("-assets")).toEqual(["web/content/plan.png"]);
+    });
+
+    it("🛑 a deployment that answers 404 for the running version's files takes none away", async () => {
+        start(false);
+        await send("install");
+        await ask("web/content/plan.png");
+        status = 404;
+        await ask("index.html");
+        await ask("web/content/plan.png");
+        expect(held("-static")).toContain("index.html");
+        expect(held("-assets")).toEqual([]);
     });
 });

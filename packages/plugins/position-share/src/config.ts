@@ -39,6 +39,7 @@ export interface PluginConfig {
     transport: string;
     endpoint?: string;
     channel?: string;
+    /** Emission period, in milliseconds: at least 1 000 (see {@link getPluginConfig}). */
     intervalMs: number;
     minDistanceM: number;
     showButton: boolean;
@@ -126,6 +127,20 @@ const DEFAULTS: PluginConfig = {
     showMessages: true,
 };
 
+/** The shortest emission period. Below it, a profile would turn every page into a flood. */
+const MIN_INTERVAL_MS = 1000;
+
+/** The longest delay a timer holds: past it, a browser fires at once. */
+const MAX_INTERVAL_MS = 2 ** 31 - 1;
+
+/** The declared period within its bounds; the default when it is not a number above 0. */
+function _interval(declared: unknown): number {
+    if (typeof declared !== "number" || !Number.isFinite(declared) || declared <= 0) {
+        return DEFAULTS.intervalMs;
+    }
+    return Math.min(MAX_INTERVAL_MS, Math.max(MIN_INTERVAL_MS, declared));
+}
+
 /** Reported by {@link validateConfig} when the profile cannot produce a working transport. */
 export interface ConfigProblem {
     key: string;
@@ -137,7 +152,8 @@ export interface ConfigProblem {
  * transport needs one companion key, and which one depends on `transport`. With the `http`
  * transport, `endpoint` must start with `https://` and carry no credentials (`user:pass@`): it is
  * refused otherwise, never downgraded nor rewritten — a position must not leave in clear, and a
- * password must not sit in a profile. A transport of the integrator's own judges its own address.
+ * password must not sit in a profile. With the `websocket` transport, `channel` is a text of 256
+ * characters at most, without a wildcard (`#`, `+`) nor a control character. A transport of the integrator's own judges its own address.
  * It also checks the
  * shape of `longitudeField`, `sendClientId`, `resendAfterMs`, `stopOnRefusal`,
  * `stopOnRefusalStatus`, `refusalCodePath`, `positionSource`, `showBadge` and `showMessages`: the
@@ -167,14 +183,33 @@ export function validateConfig(cfg: PluginConfig): ConfigProblem[] {
             });
         }
     }
-    if (cfg.transport === "websocket" && !cfg.channel) {
-        problems.push({
-            key: "channel",
-            message: 'modules.position-share.channel is required when transport is "websocket"',
-        });
+    if (cfg.transport === "websocket") {
+        const refusal = _channelRefusal(cfg.channel);
+        if (refusal !== null) {
+            problems.push({ key: "channel", message: `modules.position-share.channel ${refusal}` });
+        }
     }
     problems.push(..._payloadProblems(cfg));
     return problems;
+}
+
+/** The longest channel name accepted. */
+const MAX_CHANNEL_LENGTH = 256;
+
+/**
+ * Why the channel of the `websocket` transport is refused, or `null` when it is accepted. The
+ * connection is the page's: a channel names one destination on it, never a pattern of several.
+ */
+function _channelRefusal(channel: unknown): string | null {
+    if (channel === undefined || channel === null || channel === "") {
+        return 'is required when transport is "websocket"';
+    }
+    if (typeof channel !== "string") return "must be a text";
+    if (channel.length > MAX_CHANNEL_LENGTH) {
+        return `must not exceed ${MAX_CHANNEL_LENGTH} characters`;
+    }
+    if (/[#+]/.test(channel)) return 'must not carry a wildcard ("#", "+")';
+    return /\p{Cc}/u.test(channel) ? "must not carry a control character" : null;
 }
 
 /**
@@ -269,6 +304,9 @@ function _hostProblems(cfg: PluginConfig): ConfigProblem[] {
  * `modules.position-share` is the plugin's ONLY branch of the profile — never open a
  * second one, whatever the key. See `PLUGIN_ARCHITECTURE_SPEC.md` §5.
  *
+ * `intervalMs` is read within bounds: a period below 1 000 ms is 1 000, and one that is not a
+ * number above 0 is the default, 30 000.
+ *
  * @returns The merged configuration — built-in defaults under any profile override.
  */
 export function getPluginConfig(): PluginConfig {
@@ -276,6 +314,7 @@ export function getPluginConfig(): PluginConfig {
     return {
         ...DEFAULTS,
         ...raw,
+        intervalMs: _interval(raw.intervalMs),
         // `receive` is a nested object: a shallow spread would drop the built-in default the
         // moment a profile sets only one of its two keys.
         receive: { ...DEFAULTS.receive, ...(raw.receive ?? {}) },

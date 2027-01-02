@@ -27,6 +27,8 @@ const langTemplateDe: LangDict = {
         "Der Echtzeitkanal ist nicht verbunden: Der Standort kann nicht geteilt werden.",
     "position-share.error.notConfigured":
         "Die Konfiguration der Standortfreigabe ist unvollständig: Der Standort kann nicht geteilt werden.",
+    "position-share.error.originRefused":
+        "Die Anwendung lässt dieses Ziel nicht zu: Es wird keine Position gesendet.",
     "position-share.error.refused":
         "Der Server hat den Standort abgelehnt: die Freigabe ist beendet.",
     "position-share.panel.note": "Ein Hinweis bleibt sichtbar, solange die Freigabe aktiv ist.",

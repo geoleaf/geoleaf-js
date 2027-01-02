@@ -10,6 +10,9 @@
  * Pure sort helpers extracted from geoleaf.table.js
  */
 
+import { _str } from "./feature-id.js";
+
+/** The column the rows are sorted by, and the way; both `null` when they are not sorted. */
 export interface SortState {
     field: string | null;
     direction: string | null;
@@ -68,7 +71,7 @@ export function sortInPlace(
         const numA = asNumber(valA, numeric);
         const numB = asNumber(valB, numeric);
         const result =
-            numA !== null && numB !== null ? numA - numB : String(valA).localeCompare(String(valB));
+            numA !== null && numB !== null ? numA - numB : _str(valA).localeCompare(_str(valB));
 
         return direction === "asc" ? result : -result;
     });

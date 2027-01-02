@@ -10,7 +10,8 @@ import { getPluginConfig, type PluginConfig } from "./config.js";
 import { getClientId, clearClientId } from "./client-id.js";
 import { startEmission, stopEmission, toggleEmission, isEmitting } from "./emitter.js";
 import { getStatus, type EmitterStatus } from "./emitter-status.js";
-import { configureHost, type HostSettings } from "./host-settings.js";
+import type { HostSettings } from "./host-settings.js";
+import { applyHostSettings } from "./lifecycle.js";
 import { showOthers } from "./receive.js";
 import { registerTransport, registeredTransports } from "./transports/registry.js";
 import type { PositionTransportFactory } from "./transports/registry.js";
@@ -20,7 +21,8 @@ export interface PositionSharePublicApi {
     /** The merged `modules.position-share` configuration. */
     getConfig(): PluginConfig;
     /**
-     * Sets what only the host's code decides, never a profile: `showBadge: false` hides the
+     * Sets what only the host's code decides, never a profile: `autoStart: false` keeps the
+     * sharing from starting by itself, and stops one that did; `showBadge: false` hides the
      * « sharing » badge whatever the mode, and `clientIdLifetimeMs` says how long this browser
      * keeps the same identifier (thirty days by default). Members left out keep their value.
      * Throws a `TypeError` on a malformed member.
@@ -67,7 +69,7 @@ export interface PositionSharePublicApi {
 export function buildPublicApi(): PositionSharePublicApi {
     return {
         getConfig: (): PluginConfig => getPluginConfig(),
-        configure: (settings: HostSettings): void => configureHost(settings),
+        configure: (settings: HostSettings): void => applyHostSettings(settings),
         getClientId: (): string => getClientId(),
         clearClientId: (): void => clearClientId(),
         start: (): boolean => startEmission(),

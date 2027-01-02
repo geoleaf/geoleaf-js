@@ -151,7 +151,9 @@ The host may also list, in its code, the origins the page writes to:
 on another origin is not writable (the page's own origin is always accepted); without one, every
 origin is written to and the first write leaving the page's origin is said once in the log. A
 profile cannot set this list. The photos of a capture follow it too (core 3.33.0): an
-`uploadEndpoint` outside it receives nothing, and the photo stays on the device.
+`uploadEndpoint` outside it receives nothing, and the photo stays on the device. With a list, a
+capture or a photo does not follow a redirection either, since nobody judged the address it names:
+the send fails as on a mute network, and is tried again. Without a list, a redirection is followed.
 
 ### Editable fields — `attributes.fields[].edit`
 
@@ -190,8 +192,10 @@ calls on save:
 3. **`geoleaf:offline:outbox-queued`** is dispatched on `document`.
 
 It never throws. A refusal comes back in `refused`: `layerUnknown`, `layerNotEditable`,
-`deleteNotPermitted`, `malformedEdit`, `geometryRequired` or `engineUnavailable` — no engine, or a
-local store that failed under the write (a full quota, a closed connection).
+`deleteNotPermitted`, `malformedEdit`, `geometryRequired`, `heldByAnotherSession` — a capture of
+this entity is held for somebody else's session (see [below](#a-capture-leaves-under-the-session-that-made-it))
+— or `engineUnavailable` — no engine, or a local store that failed under the write (a full quota, a
+closed connection).
 
 ```ts
 const storage = GeoLeaf?.Storage;
@@ -283,7 +287,8 @@ one motive:
   what it leaves in `skipped`. **A requeue asks for a pass**: the entries it brought back are sent
   without waiting for another trigger, a dead session included — requeueing `authRequired` is
   saying the session is back.
-- `discardQuarantined(entryId, localId)` destroys one entry. The second argument is the entry's own
+- `discardQuarantined(entryId, localId)` destroys one entry — set aside, or held for another person's
+  session (`heldForOwner`, see [below](#a-capture-leaves-under-the-session-that-made-it)). The second argument is the entry's own
   `localId`, a value the caller only knows by having listed the entry: nothing is discarded unseen.
   The entity's local copy then goes back to the server's truth — removed if the server never had
   it, otherwise replaced at the next pull.
@@ -474,7 +479,29 @@ may name **who** holds the session — `subject`, an opaque identifier, compared
   sent: it stays in the queue, untouched, the pass counts it in `heldForOwner` and goes on. It
   leaves on the first pass run under the session that made it. The later captures of the same
   entity wait behind it, whoever made them, so an entity's writes stay in order;
-- an entry that absorbs a later edit of the same entity keeps the owner of its first capture.
+- who holds the session is asked before each capture leaves, not once for the pass: if somebody
+  else signs in while the queue is being sent, what is left of it waits;
+- an edit of an entity for which a capture is held that way for **another** named person is
+  refused, with `heldByAnotherSession`: the queue holds one state per entity, so taking it would
+  send the second person's values under the first one's name. A deletion is refused the same way. The
+  edit can be made again once that capture has left, or been discarded. One person's own edits keep
+  merging, and so do those nobody was named for;
+- `listPendingEdits()` marks a capture held that way `heldForOwner: true`, and
+  `discardQuarantined()` destroys it on the same confirmation as one set aside: its author may never
+  sign in again. The offline window and the editor's list of pending operations offer it, and say
+  whose work is lost. Any other waiting capture is refused (`notQuarantined`);
+- a capture that was **set aside** blocks nobody, since no session sends it. The second person's edit
+  is queued beside it, under their own name, and the entry set aside keeps the entity as its author
+  left it (`ownFeature`): requeued, it sends that. Neither is lost, and neither leaves under the
+  other's name;
+- a photo follows the rule of its capture: it carries the subject named when it was kept, and on a
+  `"bearer"` layer it waits without a session or under another subject. A reader that names nobody
+  holds neither. A photo kept before this version carries no subject, and waits for a session only.
+
+⚠️ **Without a session, nobody can be told apart.** An edit made then merges into the capture
+already waiting, whoever made that one, and leaves under its name: the ordinary case is the same
+person, whose session expired off-network, and refusing would stop field work. On a device that
+changes hands, hand it over with `GeoLeaf.Storage.forgetDevice()`.
 
 Nothing is held when nobody can be named: no session reader, a reader that names no subject, a
 capture queued before 3.32.0, or a layer that does not declare `write.auth: "bearer"`. The

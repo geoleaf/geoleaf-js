@@ -57,6 +57,9 @@ const EXPECTED_SINK_FILES = [
     // Untrusted profile JSON lands here — the config write paths.
     "kernel/config/storage.ts",
     "kernel/config/geoleaf-config/module-config.ts",
+    // The same bag, one step before the merge: the application's block copied without the
+    // credentials that must not follow the profile's addresses.
+    "kernel/config/geoleaf-config/credential-address.ts",
     "kernel/config/profile-loader.ts",
     "kernel/config/profile-loader-helpers.ts",
     "kernel/config/profile-authority.ts",

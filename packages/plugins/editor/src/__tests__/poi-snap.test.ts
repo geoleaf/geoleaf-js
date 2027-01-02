@@ -136,6 +136,19 @@ describe("findNearbyFeature — la tolérance est une distance au SOL", () => {
 });
 
 describe("findNearbyFeature — robustesse", () => {
+    it("a neighbour whose identity and title cannot be turned into text is still a neighbour", () => {
+        const unreadable = { toString: 1, valueOf: 1 };
+        setProfile([EDITABLE_POINT]);
+        _host.Layers = {
+            getFeatures: () => [
+                pointFeature(unreadable as never, BASE.lat, BASE.lng, unreadable as never),
+            ],
+        };
+        const found = findNearbyFeature(BASE, 50);
+        expect(found?.id).toBe(JSON.stringify(unreadable));
+        expect(found?.title).toBeUndefined();
+    });
+
     it("ignore les géométries non ponctuelles d'une couche point", () => {
         setProfile([EDITABLE_POINT]);
         _host.Layers = {

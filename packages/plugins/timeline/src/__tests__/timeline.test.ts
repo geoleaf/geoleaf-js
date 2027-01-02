@@ -106,6 +106,22 @@ describe("features by date", () => {
         ]);
     });
 
+    it("a date that cannot be turned into text stops neither its layer nor the others", () => {
+        const host = start({
+            layers: ["fires", "floods"].map((id) => ({ id, time: { field: "date" } })),
+        });
+        host.addFeatures("fires", [
+            ...FIRES,
+            feature({ id: 4, date: { toString: 1, valueOf: 1 } } as never),
+        ]);
+        host.addFeatures("floods", [feature({ id: 5, date: "2011" })]);
+        timeline.sync();
+        expect(last.steps).toHaveLength(3);
+        expect(host.warnings).toEqual([
+            expect.stringContaining('"fires": 1 feature(s) not shown: "date" reads') as string,
+        ]);
+    });
+
     it("feeds a clustered source its features, so that the counts are right", async () => {
         const host = start(fireProfile);
         host.addFeatures("fires", FIRES);

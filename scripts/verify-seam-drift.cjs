@@ -90,7 +90,7 @@ const SEAMS = [
                 // 24/12/2026 — re-read, then re-pinned: `sanitizeSvgContent` no longer rescans a
                 // source that never closes its tags. The copy carries no SVG cleaning: nothing
                 // to propagate. Targeted re-pin, this one hash.
-                hash: "6f14b9b01c3132ce799688722dc8a2ba58ba229182fdb2779c5e138628d11608",
+                hash: "97ca7d0da29231fb23786a34e35df0f702bc8bd03885a7745637270913f180f0",
             },
             {
                 pkg: "field-renderer",
@@ -103,7 +103,7 @@ const SEAMS = [
                 // documented difference. Re-pinned when the type came to be read on the parsed
                 // URL, anchored and case-blind, as `validateUrl` of the core does since.
                 rel: "src/sanitize.ts",
-                hash: "3b459efae4753a7b2735f996af239015b9f6227fc28932bfadce5bee42e28fc4",
+                hash: "bf9f3aa1cfffe5a28a78d8714cf5b2a187674ec1f32918d6ff9c2780d04c73d1",
             },
         ],
     },
@@ -169,7 +169,7 @@ const SEAMS = [
                 // Re-pinned 06/12/2026 with its twin (`aria-hidden`, `focusable`, identical).
                 // Re-pinned 24/12/2026 with its twin (`_iconRoot`, `createSVGIcon`,
                 // `createShapesIcon`: identical).
-                hash: "599fe5dba493be62278307d327da738bad13608580792307cc422545086e437b",
+                hash: "208d4be23af1aa831e8a1d8b925ebb483549c0a6cb0a8ff03d2146ad9186e30a",
             },
         ],
     },

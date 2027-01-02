@@ -159,6 +159,8 @@ class AddressSearch implements GeocodingControlHandle {
     private _results: readonly GeocodingResult[] = [];
     private _active = -1;
     private _timer: ReturnType<typeof setTimeout> | undefined;
+    /** Gives up the search in progress; absent between two. */
+    private _pending: AbortController | undefined;
 
     constructor(
         private readonly _provider: IGeocodingProvider,
@@ -186,7 +188,7 @@ class AddressSearch implements GeocodingControlHandle {
     }
 
     destroy(): void {
-        clearTimeout(this._timer);
+        this._giveUp();
         hidePane(PANE_ID);
         this._field.root.remove();
         this._panel.root.remove();
@@ -207,9 +209,17 @@ class AddressSearch implements GeocodingControlHandle {
         return this._field.input.value.trim();
     }
 
-    /** Waits for a pause in the typing before it asks. */
-    private _onType(): void {
+    /** Nothing is waited for any more: neither a pause in the typing, nor an answer. */
+    private _giveUp(): void {
         clearTimeout(this._timer);
+        this._pending?.abort();
+        this._pending = undefined;
+        this._field.root.classList.remove(LOADING);
+    }
+
+    /** Waits for a pause in the typing before it asks. What was asked before is given up. */
+    private _onType(): void {
+        this._giveUp();
         this._field.clear.hidden = this._field.input.value === "";
         // The previous answer no longer describes what is typed.
         if (this._query().length < this._config.minChars) {
@@ -220,17 +230,20 @@ class AddressSearch implements GeocodingControlHandle {
     }
 
     private async _search(): Promise<void> {
-        clearTimeout(this._timer);
+        this._giveUp();
         const query = this._query();
         if (query.length < this._config.minChars) return;
+        const pending = new AbortController();
+        this._pending = pending;
         this._field.root.classList.add(LOADING);
-        try {
-            const results = await this._provider.search(query, this._config.resultLimit);
-            // An answer that comes after the text has changed is not shown.
-            if (this._query() === query) this._show(results);
-        } finally {
-            this._field.root.classList.remove(LOADING);
-        }
+        // A provider that fails has found nothing.
+        const results = await this._provider
+            .search(query, this._config.resultLimit, pending.signal)
+            .catch(() => []);
+        // Given up, or the text has changed: the answer describes nothing on screen.
+        if (pending.signal.aborted) return;
+        this._giveUp();
+        if (this._query() === query) this._show(results);
     }
 
     private _show(results: readonly GeocodingResult[]): void {
@@ -265,7 +278,7 @@ class AddressSearch implements GeocodingControlHandle {
 
     /** An empty field, and nothing more on screen. The focus stays in it. */
     private _reset(): void {
-        clearTimeout(this._timer);
+        this._giveUp();
         this._field.input.value = "";
         this._field.clear.hidden = true;
         this._clearResults();
@@ -292,6 +305,7 @@ class AddressSearch implements GeocodingControlHandle {
     private _choose(index: number): void {
         const result = this._results.at(index);
         if (index < 0 || !result) return;
+        this._giveUp();
         this._field.input.value = result.label;
         this._field.clear.hidden = false;
         this._clearResults();

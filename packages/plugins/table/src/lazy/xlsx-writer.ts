@@ -22,6 +22,7 @@
  */
 
 import { escapeXml } from "@geoleaf/host-runtime";
+import { _str } from "../feature-id.js";
 
 const encoder = new TextEncoder();
 
@@ -46,8 +47,7 @@ interface Cell {
 /** Maps an arbitrary cell value to a numeric or inline-string cell. */
 function toCell(v: unknown): Cell {
     if (typeof v === "number" && Number.isFinite(v)) return { value: String(v), numeric: true };
-    if (v == null) return { value: "", numeric: false };
-    return { value: String(v), numeric: false };
+    return { value: _str(v), numeric: false };
 }
 
 /** Builds the XML for a single `<row>` of cells at the given 1-based row index. */

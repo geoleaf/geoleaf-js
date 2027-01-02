@@ -8,6 +8,7 @@
  * https://geoleaf.dev
  */
 import { metresBetween } from "@geoleaf/host-runtime";
+import { askEngine } from "./ask-engine.js";
 import type {
     DirectSection,
     IRouteProvider,
@@ -125,7 +126,7 @@ async function computeLeg(
     const known = cachedRoute(legRequest);
     if (known) return { ok: true, route: known };
 
-    const outcome = await provider.route(legRequest);
+    const outcome = await askEngine(provider, legRequest);
     if (!outcome.ok && outcome.reason !== "no-route") return outcome;
     const route = outcome.ok
         ? closeGaps(outcome.route, legRequest.waypoints)
@@ -150,7 +151,7 @@ export async function computeRoute(
     request: RouteRequest
 ): Promise<RouteOutcome> {
     const stops = request.waypoints;
-    const outcome = await provider.route(request);
+    const outcome = await askEngine(provider, request);
     if (outcome.ok) return { ok: true, route: closeGaps(outcome.route, stops) };
     const aboutTheTrip = outcome.reason === "no-route" || outcome.reason === "out-of-reach";
     if (!aboutTheTrip || stops.length < 2) return outcome;

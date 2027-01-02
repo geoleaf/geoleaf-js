@@ -34,6 +34,7 @@ import type {
 import { OriginMarkers } from "./origin-markers.js";
 import { createProvider } from "./provider.js";
 import { changedRanks, LayerStack, pickColours } from "./stack.js";
+import { isOnEarth } from "./zone-geometry.js";
 
 const stack = new LayerStack();
 const areas = new Map<string, IsochroneGeometry>();
@@ -85,14 +86,16 @@ function readRequest(options: ComputeOptions): ReadRequest | null {
 
 /**
  * Asks the provider, and never throws: a provider that does is a defect, read as an answer
- * that cannot be read.
+ * that cannot be read — and so is a zone off the Earth, which the map would throw on.
  *
  * @param ask Runs the batch.
  * @returns The outcome.
  */
 async function settle(ask: () => Promise<IsochroneOutcome>): Promise<IsochroneOutcome> {
     try {
-        return await ask();
+        const outcome = await ask();
+        if (!outcome.ok || outcome.contours.every((c) => isOnEarth(c.geometry))) return outcome;
+        return { ok: false, reason: "malformed" };
     } catch {
         return { ok: false, reason: "malformed" };
     }

@@ -15,8 +15,9 @@
 import { getNativeMap } from "@geoleaf/host-runtime";
 
 import { getPluginConfig } from "./config.js";
-import { startEmission, stopEmission } from "./emitter.js";
+import { startEmission, stopAutoEmission, stopEmission } from "./emitter.js";
 import { ensureWatch, isWatchActive, notifyDeniedOnce } from "./gps-watch.js";
+import { configureHost, getHostSettings, type HostSettings } from "./host-settings.js";
 import { initReceive, stopReceive } from "./receive.js";
 
 /** How long to wait before concluding that a permission prompt was refused. */
@@ -31,11 +32,13 @@ let _graceTimer: ReturnType<typeof setTimeout> | null = null;
 function startAuto(): void {
     const cfg = getPluginConfig();
     if (cfg.enabled !== true || cfg.mode !== "auto") return;
+    // The page's own code has the last word: a profile cannot start what it forbids.
+    if (getHostSettings().autoStart === false) return;
 
     // The plugin's own watch asks for the permission itself, and stops the emitter on a refusal:
     // no click on the control, no grace period to wait out.
     if (cfg.positionSource === "watch") {
-        startEmission();
+        startEmission(undefined, { isAuto: true });
         return;
     }
 
@@ -50,8 +53,31 @@ function startAuto(): void {
             notifyDeniedOnce();
             return;
         }
-        startEmission();
+        startEmission(undefined, { isAuto: true });
     }, PERMISSION_GRACE_MS);
+}
+
+/**
+ * Undoes what `mode: "auto"` started, or is about to start — what the host's `autoStart: false`
+ * does when it is said after the boot. A sharing the user started goes on.
+ */
+function cancelAuto(): void {
+    if (_graceTimer) {
+        clearTimeout(_graceTimer);
+        _graceTimer = null;
+    }
+    stopAutoEmission();
+}
+
+/**
+ * Sets what only the host's code decides, and applies an `autoStart: false` said after the boot.
+ *
+ * @param settings - The members to set; the ones left out keep their value.
+ *   A malformed one is refused by {@link configureHost}: nothing is set nor stopped then.
+ */
+export function applyHostSettings(settings: HostSettings): void {
+    configureHost(settings);
+    if (settings.autoStart === false) cancelAuto();
 }
 
 /**

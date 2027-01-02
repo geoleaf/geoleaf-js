@@ -176,38 +176,45 @@ function _scheduleConflict(
         .catch((e: unknown) => _notifyError(e));
 }
 
+/** What the user is told of each failure that is not simply "the server failed". */
+const ERROR_LABELS: Partial<Record<PersistenceError["kind"], string>> = {
+    timeout: "editor.error.networkTimeout",
+    // 🛑 Without this entry, a PERMISSION refusal fell on `editor.error.server` — "Erreur
+    // serveur. Veuillez réessayer." — i.e. we invited the user to retry an operation the layer
+    // will always refuse. The refusal names itself for what it is.
+    //
+    // ⚠️ And it does NOT blur with `permissionDenied`, despite the kinship of words: that one
+    // carries a 401/403 **from the server** (YOU are refused, reconnecting may help), this one
+    // carries the layer's declaration (the operation is refused to everyone, there is nothing
+    // to try). Two causes, two gestures, two labels.
+    forbidden: "editor.error.editionNotPermitted",
+    // 🛑 THE 501 DEFECT'S VISIBLE HALF, on the exact pattern of the entry above. A 501 also fell
+    // on "Erreur serveur. Veuillez réessayer." — the one thing that will serve nothing, since
+    // the server does not know the verb. Fixing the queue WITHOUT this entry would leave the
+    // machine right and the user deceived: the half of the defect that does not fit in the label.
+    capability: "editor.error.operationNotSupported",
+    // No write target declared: nothing was sent, and retrying will not help until the profile
+    // names one.
+    "no-target": "editor.error.noWriteTarget",
+    // The address the profile gives is not one this page may write to: nothing was sent.
+    "target-refused": "editor.error.writeTargetRefused",
+    // The store this layer writes through is not there: the profile is right, and the form still
+    // holds what was entered.
+    unavailable: "editor.error.storageUnavailable",
+    // Somebody else's capture of this entity still waits on this device.
+    held: "editor.error.heldByAnotherSession",
+};
+
+/** The label key a failure is told under. */
+function _errorLabelKey(err: unknown): string {
+    if (!(err instanceof PersistenceError)) return "editor.error.server";
+    if (err.kind === "client" && (err.status === 401 || err.status === 403)) {
+        return "editor.error.permissionDenied";
+    }
+    return ERROR_LABELS[err.kind] ?? "editor.error.server";
+}
+
 /** Maps a failure to a user-facing toast. */
 function _notifyError(err: unknown): void {
-    let key = "editor.error.server";
-    if (err instanceof PersistenceError) {
-        if (err.kind === "timeout") key = "editor.error.networkTimeout";
-        // 🛑 THE FIX'S VISIBLE HALF. Without this branch, a PERMISSION refusal
-        // fell on `editor.error.server` — "Erreur serveur. Veuillez réessayer."
-        // — i.e. we invited the user to retry an operation the layer will
-        // always refuse. The refusal now names itself for what it is.
-        //
-        // ⚠️ And it does NOT blur with `permissionDenied`, despite the kinship of
-        // words: that one carries a 401/403 **from the server** (YOU are
-        // refused, reconnecting may help), this one carries the layer's
-        // declaration (the operation is refused to everyone, there is nothing
-        // to try). Two causes, two gestures, two labels.
-        else if (err.kind === "forbidden") key = "editor.error.editionNotPermitted";
-        // 🛑 THE 501 DEFECT'S VISIBLE HALF, on the exact pattern of the branch
-        // above. A 501 also fell on "Erreur serveur. Veuillez réessayer." — the
-        // one thing that will serve nothing, since the server does not know the
-        // verb. Fixing the queue WITHOUT this branch would leave the machine
-        // right and the user deceived: the half of the defect that does not fit
-        // in the label.
-        else if (err.kind === "capability") key = "editor.error.operationNotSupported";
-        // No write target declared: nothing was sent, and retrying will not help until the
-        // profile names one.
-        else if (err.kind === "no-target") key = "editor.error.noWriteTarget";
-        // The store this layer writes through is not there: the profile is right, and the form
-        // still holds what was entered.
-        else if (err.kind === "unavailable") key = "editor.error.storageUnavailable";
-        else if (err.kind === "client" && (err.status === 401 || err.status === 403)) {
-            key = "editor.error.permissionDenied";
-        }
-    }
-    _notify("error", _getLabel(key));
+    _notify("error", _getLabel(_errorLabelKey(err)));
 }

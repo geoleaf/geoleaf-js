@@ -503,6 +503,12 @@ const SCRIPTS_ALLOWLIST = new Set([
     "server-contract.cjs",
     // lib/ — opens zips, PDFs and vector tiles, within bounds, for the secret gate of a deliverable.
     "readable-parts.cjs",
+    // lib/ — the shapes of a secret and the forged witnesses that prove them, for the same gate.
+    "secret-patterns.cjs",
+    // lib/ — copies a folder into a deliverable, and refuses a link or a special file.
+    "copy-tree.cjs",
+    // lib/ — the container images the server recipes are probed against, pinned by digest.
+    "probe-images.cjs",
     // lib/ — the cache token of a deployed profiles tree, written into each
     // variant's root config by build-deploy.cjs (step 6c). Lives here rather
     // than inline because a guard proves it on a temp tree, without a

@@ -4,8 +4,8 @@ title: guided-tour — la prise en main de la carte, étape par étape
 plugin_id: guided-tour
 package: "@geoleaf-plugins/guided-tour"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: a75d12f9b
-date: 1er janvier 2027
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # guided-tour — la prise en main de la carte, étape par étape
@@ -71,7 +71,8 @@ Ce que `src/entry.ts` déclare réellement. **Table gatée** par
 ## Chargement — l'entrée au démarrage, la visite à la demande
 
 L'entrée est chargée au démarrage : la question se pose avant que quiconque ait pu cliquer. Elle ne
-contient que la lecture de la réponse, la fonction du menu et l'oubli de l'appareil. La visite, sa feuille
+contient que la lecture de la réponse, la fonction du menu et l'oubli de l'appareil (un effacement que
+le navigateur refuse est levé, l'autre stockage est vidé quand même). La visite, sa feuille
 de style et ses textes sont des morceaux à part, demandés quand quelqu'un la suit : un par langue pour les
 fenêtres et la bulle, un par langue et par sous-tutoriel.
 

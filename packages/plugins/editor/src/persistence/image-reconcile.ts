@@ -63,6 +63,9 @@ function _layerCopies(): LayerCopies | null {
  * @param img   - The stored image, carrying its return address.
  * @param token - The token the feature holds for it.
  * @param url   - The URL the server returned.
+ * @returns `false` when the edit must be tried again: a capture of the feature made by somebody
+ *   else still waits on this device, and the core refused to mix the two. `true` otherwise —
+ *   written, or nothing to write it on.
  * @example
  * await reconcileDeliveredImage(img, `gl-img:${img.id}`, "https://files.example/p.jpg");
  */
@@ -70,18 +73,18 @@ export async function reconcileDeliveredImage(
     img: DeliveredImage,
     token: string,
     url: string
-): Promise<void> {
+): Promise<boolean> {
     if (!img.layerId || !img.localId || !img.fieldPath) {
         Log.debug("[editor/image] Uploaded image has no owning feature to reconcile:", img.id);
-        return;
+        return true;
     }
     const facade = storageFacade();
-    if (!facade?.applyEdit) return;
+    if (!facade?.applyEdit) return true;
     const entity = await readStoredEntity(img.layerId, img.localId);
     const value = _withUrl(entity?.feature?.properties?.[img.fieldPath], token, url);
     if (value === undefined) {
         Log.debug("[editor/image] The owning feature no longer holds this image:", img.id);
-        return;
+        return true;
     }
     // ⚠️ Method call on the facade, never detached: it reads `this._modules` to reach the
     // engine. The same mistake once made every offline save write nothing, silently.
@@ -93,7 +96,7 @@ export async function reconcileDeliveredImage(
     });
     if (report.refused) {
         Log.warn("[editor/image] Reconciling edit refused:", img.id, report.refused);
-        return;
+        return report.refused !== "heldByAnotherSession";
     }
     _accordLayerCopy(
         { layerId: img.layerId, fieldPath: img.fieldPath },
@@ -101,6 +104,7 @@ export async function reconcileDeliveredImage(
         token,
         url
     );
+    return true;
 }
 
 /**

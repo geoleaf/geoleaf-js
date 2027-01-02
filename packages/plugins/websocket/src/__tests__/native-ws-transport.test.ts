@@ -16,6 +16,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { dropReport } from "../drop-report.js";
 import { NativeWsTransport } from "../transports/native-ws.transport.js";
 
 // ─── Mock WebSocket ────────────────────────────────────────────────────────────
@@ -80,7 +81,7 @@ vi.stubGlobal("WebSocket", MockWebSocket);
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function _makeConnected(): { transport: NativeWsTransport; ws: MockWsInstance } {
-    const transport = new NativeWsTransport();
+    const transport = new NativeWsTransport(dropReport);
     const connectPromise = transport.connect({ url: "wss://test.example.com" });
     const ws = lastWs!;
     ws.open();
@@ -98,7 +99,7 @@ describe("NativeWsTransport — connect()", () => {
     });
 
     it("resolves when WebSocket opens and state becomes 'connected'", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -106,7 +107,7 @@ describe("NativeWsTransport — connect()", () => {
     });
 
     it("fires onConnected callback on open", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const onConnected = vi.fn();
         transport.onConnected = onConnected;
         const p = transport.connect({ url: "wss://test.example.com" });
@@ -116,7 +117,7 @@ describe("NativeWsTransport — connect()", () => {
     });
 
     it("is a no-op (resolves immediately) when already connected", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p1 = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p1;
@@ -129,7 +130,7 @@ describe("NativeWsTransport — connect()", () => {
     });
 
     it("rejects with AUTH_FAILED on close code 1008 during handshake", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const onError = vi.fn();
         transport.onError = onError;
         const p = transport.connect({ url: "wss://test.example.com" });
@@ -139,7 +140,7 @@ describe("NativeWsTransport — connect()", () => {
     });
 
     it("rejects with CONNECTION_REFUSED on non-1008 close during handshake", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.closeWith(1006, "abnormal closure");
         await expect(p).rejects.toMatchObject({ code: "CONNECTION_REFUSED" });
@@ -152,7 +153,7 @@ describe("NativeWsTransport — an error with no close (a CSP refusal)", () => {
     it("settles the refusal itself when no close follows the error", async () => {
         vi.useFakeTimers();
         try {
-            const transport = new NativeWsTransport();
+            const transport = new NativeWsTransport(dropReport);
             const onError = vi.fn();
             transport.onError = onError;
             const p = transport.connect({ url: "wss://test.example.com" });
@@ -170,7 +171,7 @@ describe("NativeWsTransport — an error with no close (a CSP refusal)", () => {
     it("lets a real close speak when it follows the error", async () => {
         vi.useFakeTimers();
         try {
-            const transport = new NativeWsTransport();
+            const transport = new NativeWsTransport(dropReport);
             const onError = vi.fn();
             transport.onError = onError;
             const p = transport.connect({ url: "wss://test.example.com" });
@@ -192,7 +193,7 @@ describe("NativeWsTransport — post-connect lifecycle", () => {
     });
 
     it("fires onDisconnected when closed after connecting", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const onDisconnected = vi.fn();
         transport.onDisconnected = onDisconnected;
         const p = transport.connect({ url: "wss://test.example.com" });
@@ -203,7 +204,7 @@ describe("NativeWsTransport — post-connect lifecycle", () => {
     });
 
     it("disconnect() sets state to disconnected and nulls ws", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -218,7 +219,7 @@ describe("NativeWsTransport — send()", () => {
     });
 
     it("serializes {channel, payload} as JSON to the WebSocket", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -228,7 +229,7 @@ describe("NativeWsTransport — send()", () => {
     });
 
     it("throws if not connected", () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         expect(() => transport.send("ch", "data")).toThrow();
     });
 });
@@ -239,7 +240,7 @@ describe("NativeWsTransport — subscribe()", () => {
     });
 
     it("delivers messages routed by channel key", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -250,7 +251,7 @@ describe("NativeWsTransport — subscribe()", () => {
     });
 
     it("returned unsubscribe function stops delivery", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -262,7 +263,7 @@ describe("NativeWsTransport — subscribe()", () => {
     });
 
     it("ignores JSON that is not an object — `null` used to throw in the handler", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -275,7 +276,7 @@ describe("NativeWsTransport — subscribe()", () => {
     });
 
     it("silently ignores non-JSON messages", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -286,7 +287,7 @@ describe("NativeWsTransport — subscribe()", () => {
     });
 
     it("silently ignores messages without a channel key", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -303,7 +304,7 @@ describe("NativeWsTransport — ping()", () => {
     });
 
     it("resolves when a pong message arrives", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         const p = transport.connect({ url: "wss://test.example.com" });
         lastWs!.open();
         await p;
@@ -313,7 +314,7 @@ describe("NativeWsTransport — ping()", () => {
     });
 
     it("resolves immediately when not connected", async () => {
-        const transport = new NativeWsTransport();
+        const transport = new NativeWsTransport(dropReport);
         // No connect — should resolve immediately without throwing
         await expect(transport.ping()).resolves.toBeUndefined();
     });

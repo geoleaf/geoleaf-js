@@ -66,6 +66,9 @@ The plugin is **API-only**: it mounts the `GeoLeaf.FileImport` namespace at load
 - **Coordinates outside the globe** are skipped with a warning that names them: they are usually projected (Lambert-93, UTM…) and the file has to be converted to longitude and latitude (WGS 84, EPSG:4326) first. The plugin does not reproject.
 - **Text encoding**: UTF-8, UTF-16 with a byte-order mark, or the encoding an XML file declares. A file that is none of these is read as Windows-1252, with a warning.
 - **KMZ size limit**: 50 MB once decompressed, and 5 MB for the compressed `.kml` entry (zip-bomb protection); beyond either, the archive is rejected with a warning.
+- **CSV/TSV size limit**: 2 000 columns and 5 000 000 cells (rows times columns); beyond either, the file is rejected with a warning.
+- **KML nesting**: a file that puts a `Placemark` inside another, or nests elements deeper than 64 levels outside its folders, is rejected with a warning.
+- **TopoJSON limit**: 2 000 000 vertices once the shared arcs are expanded. Arcs are cited by whole numbers, as the format requires; any other reference makes the file rejected with a warning.
 
 ---
 

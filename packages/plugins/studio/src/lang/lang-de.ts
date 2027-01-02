@@ -300,6 +300,8 @@ const langStudioDe: LangDict = {
         "Konvertierung: Dieses TopoJSON hat nach dem Auflösen seiner Arcs zu viele Stützpunkte (mehr als {max}).",
     "studio.convert.more": "Konvertierung: weitere Warnungen: {n}.",
     "studio.import.badSvg": "Diese Datei ist kein lesbares SVG.",
+    "studio.import.svgNotUtf8":
+        "Dieses SVG ist nicht in UTF-8. In UTF-8 speichern und erneut importieren.",
     "studio.import.svgCleaned":
         "Aktive Elemente (Skripte, Ereignishandler, externe Links) wurden aus dem SVG entfernt.",
     "studio.data.current": "Aktuelle Quelle",

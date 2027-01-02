@@ -64,7 +64,12 @@ vi.mock("../ui/itinerary-panel.js", () => ({
 }));
 
 let _provider: unknown = null;
-vi.mock("../provider.js", () => ({ createProvider: () => _provider }));
+vi.mock("../provider.js", () => ({
+    createProvider: () => {
+        if (_provider instanceof Error) throw _provider;
+        return _provider;
+    },
+}));
 /** What the doubled publication answers — toggled to exercise both paths of `show()`. */
 let _published: unknown = { ok: false, reason: "no-such-layer", layerId: "x" };
 /** The routes handed to the publication, in order. */
@@ -251,6 +256,52 @@ describe("an engine adapter that throws", () => {
             process.off("unhandledRejection", onUnhandled);
             destroyPanel();
         }
+    });
+});
+
+describe("what the controller does not wait for", () => {
+    /** What was rejected with nobody to hear it while `gesture` ran. */
+    async function rejectedBy(gesture: () => void): Promise<unknown[]> {
+        const unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+        process.on("unhandledRejection", onUnhandled);
+        try {
+            gesture();
+            await new Promise((r) => setTimeout(r, 5));
+            return unhandled;
+        } finally {
+            process.off("unhandledRejection", onUnhandled);
+            destroyPanel();
+        }
+    }
+
+    it("a publication that throws is said, and rejects nothing", async () => {
+        openPanel();
+        _provider = {
+            id: "x",
+            route: async () => ({
+                ok: true,
+                route: { waypoints: [], legs: [], geometry: "", distance: 1, duration: 1 },
+            }),
+        };
+        _published = null;
+        expect(await rejectedBy(() => captured?.handlers.onCompute([]))).toEqual([]);
+        expect(shown).toEqual(["malformed"]);
+        _published = { ok: false, reason: "no-such-layer", layerId: "x" };
+    });
+
+    it("an engine that cannot be built is said, and rejects nothing", async () => {
+        openPanel();
+        _provider = new Error("unreadable configuration");
+        expect(await rejectedBy(() => captured?.handlers.onCompute([]))).toEqual([]);
+        expect(shown).toEqual(["malformed"]);
+    });
+
+    it("a position that cannot be asked for rejects nothing", async () => {
+        openPanel();
+        _origin = null;
+        expect(await rejectedBy(() => captured?.handlers.onUseMyPosition())).toEqual([]);
+        _origin = { ok: false, reason: "unavailable" };
     });
 });
 

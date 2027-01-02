@@ -6,6 +6,7 @@
  *   node scripts/port-to-public.cjs              # dry-run: measures and describes, writes nothing
  *   node scripts/port-to-public.cjs --apply      # copies, commits and pushes
  *   node scripts/port-to-public.cjs --apply --no-push   # copies and commits, no push
+ *   node scripts/port-to-public.cjs --apply --accept-new  # lets files leave for the first time
  *   node scripts/port-to-public.cjs --keep-clone <dir>  # reuses/keeps a clone there
  *
  * ## Why this script exists
@@ -28,9 +29,13 @@
  *   not describe uncommitted modifications — the printed tally would lie);
  * - write a batch under the plausibility floor, or whose partition pattern removed
  *   nothing (`public-partition.cjs`);
- * - commit a clone whose `git ls-files` still contains a workshop path.
+ * - commit a clone whose `git ls-files` still contains a workshop path;
+ * - publish a file the public repo has never held, without `--accept-new`: both modes print the
+ *   list, so the decision is made on names, before anything leaves;
+ * - keep or push a commit the secret scan did not clear. `--no-push` is no exception: the clone
+ *   it leaves is pushed by hand, past this script.
  *
- * Each of these three refusals was SEEN biting before the script was believed — a
+ * Each of the first three refusals was SEEN biting before the script was believed — a
  * proving pass, two mutations and one assertion.
  *
  * ## The step order is not arbitrary
@@ -51,7 +56,12 @@ const { spawnSync } = require("node:child_process");
 
 const registry = require("./lib/packages.cjs");
 const partition = require("./lib/public-partition.cjs");
-const { assertNoSymlink, assertNoSecretInOutgoingCommit } = require("./lib/port-safety.cjs");
+const {
+    assertNoSymlink,
+    findNewFiles,
+    assertNewFilesAccepted,
+    assertNoSecretInOutgoingCommit,
+} = require("./lib/port-safety.cjs");
 
 const ROOT = registry.ROOT;
 const PUBLIC_REMOTE = "https://github.com/geoleaf/geoleaf-js.git";
@@ -61,6 +71,7 @@ const PUBLIC_SLUG = "geoleaf/geoleaf-js";
 const argv = process.argv.slice(2);
 const apply = argv.includes("--apply");
 const noPush = argv.includes("--no-push");
+const acceptNew = argv.includes("--accept-new");
 const keepCloneIdx = argv.indexOf("--keep-clone");
 const keepClone = keepCloneIdx !== -1 ? argv[keepCloneIdx + 1] : null;
 
@@ -228,6 +239,53 @@ function assertNoInternalLeak(cloneDir) {
     }
 }
 
+/**
+ * What the public repo holds now, read without writing anything lasting: its file names alone,
+ * in a folder removed at once.
+ *
+ * @returns {string[] | null} `null` when the remote could not be read — said, never guessed.
+ */
+function publishedFiles() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geoleaf-public-names-"));
+    try {
+        const only = ["--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout"];
+        run("git", ["clone", ...only, PUBLIC_REMOTE, dir], { quiet: true });
+        const names = run("git", ["ls-tree", "-r", "-z", "--name-only", "HEAD"], {
+            cwd: dir,
+            quiet: true,
+        });
+        return names.split("\0").filter(Boolean);
+    } catch {
+        return null;
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+/**
+ * Prints the files that would leave for the first time.
+ *
+ * @param {string[]} publicFiles The batch.
+ * @param {string[] | null} published What the public repo holds, `null` when unknown.
+ * @returns {string[]} The new files.
+ */
+function announceNewFiles(publicFiles, published) {
+    if (published === null) {
+        console.log(
+            `⚠ ${PUBLIC_SLUG} n'a pas répondu : les fichiers jamais publiés ne sont PAS connus ici. ` +
+                "--apply les listera avant toute copie.\n"
+        );
+        return [];
+    }
+    const fresh = findNewFiles(publicFiles, published);
+    console.log(
+        `  → ${fresh.length} jamais publié(s)${fresh.length > 0 ? " — À RELIRE, UN PAR UN :" : "."}`
+    );
+    for (const file of fresh) console.log(`       + ${file}`);
+    console.log();
+    return fresh;
+}
+
 /** @returns {void} */
 function main() {
     console.log("── Portage vers le dépôt public ──\n");
@@ -252,6 +310,8 @@ function main() {
     console.log();
 
     if (!apply) {
+        const fresh = announceNewFiles(parts.publicFiles, publishedFiles());
+        if (fresh.length > 0) console.log("  --apply les refusera sans --accept-new.");
         console.log("[dry-run] Rien n'a été écrit. Relancer avec --apply pour porter.");
         return;
     }
@@ -260,6 +320,12 @@ function main() {
     const before = run("git", ["rev-parse", "--short", "HEAD"], { cwd: cloneDir, quiet: true });
 
     try {
+        // Read before the copy: after it, the clone holds them all.
+        assertNewFilesAccepted(
+            announceNewFiles(parts.publicFiles, trackedFiles(cloneDir)),
+            acceptNew
+        );
+
         const { copied, removed } = syncClone(cloneDir, parts.publicFiles);
         appendGitignoreFragment(cloneDir);
         console.log(`\n✓ ${copied} fichier(s) copié(s), ${removed.length} retiré(s) du clone.`);
@@ -294,13 +360,14 @@ function main() {
         const after = run("git", ["rev-parse", "--short", "HEAD"], { cwd: cloneDir, quiet: true });
         console.log(`\n✓ Commit ${before} → ${after} (${changed} fichier(s)).`);
 
+        // The public CI scans for secrets AFTER the push, when a secret is already
+        // published. The same scanner judges the outgoing commit here, before it leaves —
+        // and before `--no-push` hands over a clone that will be pushed by hand.
+        assertNoSecretInOutgoingCommit(path.join(ROOT, "scripts", "gitleaks-local.cjs"), cloneDir);
         if (noPush) {
             console.log(`  --no-push : le clone reste local dans ${cloneDir}`);
             return;
         }
-        // The public CI scans for secrets AFTER the push, when a secret is already
-        // published. The same scanner judges the outgoing commit here, before it leaves.
-        assertNoSecretInOutgoingCommit(path.join(ROOT, "scripts", "gitleaks-local.cjs"), cloneDir);
         run("git", ["push", "origin", "main"], { cwd: cloneDir });
         console.log(`✓ Poussé sur ${PUBLIC_SLUG}.`);
     } finally {

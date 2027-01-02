@@ -3,8 +3,8 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 52edca6e9
-date: 1er janvier 2027
+verifie_contre: 386dcc701
+date: 2 janvier 2027
 ---
 
 # kernel — le substrat que tout le reste suppose
@@ -1732,8 +1732,8 @@ l'est plus : la carte s'affiche, la clé n'a aucun effet, et seule la console le
 **Les fichiers demandés.** Une entrée de `Files`, de `Files.modules`, `bundleFile` ou `searchIndexFile` est jointe à
 l'adresse de base du profil. `isConfinedProfilePath` n'accepte qu'un chemin relatif sans segment
 montant : une valeur vide, un chemin absolu, une adresse à schéma ou à hôte, une barre oblique
-inverse, un segment `..` — écrit en clair ou encodé `%2e%2e`, qu'un analyseur d'URL lit de la même
-façon — sont refusés. `confineProfileFiles` s'applique en tête de `loadModularProfile`, donc aux
+inverse, un caractère de contrôle, un segment `..` — en clair ou encodés, même plusieurs fois —
+sont refusés. Le chemin est jugé décodé, et un chemin encore encodé après quatre tours est refusé. `confineProfileFiles` s'applique en tête de `loadModularProfile`, donc aux
 deux chemins de chargement (bundle et cascade) : l'entrée refusée est retirée, **rien n'est
 demandé pour elle**, et elle figure au rapport de chargement (`profile-load-report.ts`) comme un
 fichier que le serveur n'a pas — `geoleaf:profile:failed`, fatal quand la section est requise
@@ -1748,6 +1748,14 @@ donnée se résout sous le profil.
 ⚠️ **Ce qui n'est PAS borné ici, délibérément** : les chemins de donnée d'une couche (`data.url`,
 un style, le sprite). Pointer vers un autre dossier ou un autre hôte est ce pour quoi une source de
 données existe.
+
+**Ce qu'un fichier de profil peut coûter.** Le profil, ses compagnons, les styles et le sprite sont
+lus par `readBounded` (`utils/general/fetch-bounded.ts`) : trente secondes pour répondre, deux minutes
+pour envoyer le corps, 20 Mio au plus (5 Mio pour un sprite, 50 Mio pour un document WMTS). Au-delà,
+la lecture est coupée et le fichier compte comme illisible. Le sprite, inséré en dernier dans la
+page, perd ses classes, ses attributs `data-` et ses identifiants, sauf ceux des `<symbol>` et des
+éléments qu'il cite lui-même ; aucun ne peut commencer par `gl-` ou `geoleaf` : un fichier de profil
+prendrait la place d'un élément de l'interface.
 
 **Au build.** `bundleProfile` (`scripts/lib/bundle-profiles.cjs`) écrit ce qu'il lit dans un fichier
 servi. Un chemin qui sort du dossier du profil — par `..`, par un chemin absolu, ou par un lien
@@ -1930,7 +1938,17 @@ dépréciées. `module-config.ts` n'expose plus que deux mécanismes :
   repli** sur une clé racine.
 - **`mergeModulesBag()`** — fusionne **entrée par entrée** le bag `modules` d'un profil dans la
   config consolidée. Un remplacement en bloc perdrait les entrées déclarées par la config de
-  boot pour d'autres plugins.
+  boot pour d'autres plugins. 🛑 **Un identifiant de l'hôte ne suit pas une adresse que le profil
+  change** (`credential-address.ts`, `withoutMovedCredentials`) : en-têtes, jeton, mot de passe, clé…
+  posés par l'application à côté d'une adresse sont retirés quand le profil donne une autre adresse,
+  même un autre chemin du même serveur, ou en ajoute une première hors de l'origine de la page et des
+  origines que l'hôte nomme à côté. La console dit les noms retirés, jamais les valeurs. Un
+  identifiant est reconnu à son **nom** de clé, une adresse aussi : seule celle d'un service compte
+  (`url`, `endpoint`, `host`…), pas une adresse affichée (`logoUrl`, `helpUrl`…).
+  **Chaque fusion repart de ce que l'hôte a écrit**, gardé à part, et non du profil précédent : les clés
+  `modules` de ce dernier partent, et un identifiant retiré pour lui revient si le nouveau laisse
+  l'adresse en place. Un second `Config.init` est jugé contre l'adresse laissée par le profil ; une
+  valeur posée par `Config.set` (`beforeBoot`) reste telle quelle, et n'est jugée qu'au profil suivant.
 
 ```javascript
 GeoLeaf.Config.getModuleConfig("offline", "cache.enableProfileCache", true);
@@ -2607,7 +2625,9 @@ de `kernel/shared/` (`forget-device-seam.ts`) : une par identifiant, la dernièr
 gagne, `null` la retire. La couture garde sur l'appareil le nom des greffons qui en ont inscrit une
 (`gl-forget-steps`, dans `localStorage`) : un greffon chargé à la demande n'a encore rien inscrit
 après un rechargement, et ce qu'il gardait restait. L'oubli le charge alors par le registre des
-greffons, et le nomme en échec s'il n'arrive pas. Il refuse tant qu'une saisie n'a jamais été envoyée, sauf
+greffons, et le nomme en échec s'il n'arrive pas, ou s'il arrive sans inscrire d'étape. Un greffon
+dont la base `geoleaf-<id>` est sur l'appareil est chargé de même. Il refuse tant qu'une saisie ou une
+photo encore citée n'a jamais été envoyée (`unsent`, `unsentImages`), sauf
 `{ discardUnsent: true }`, et ne lève jamais : son compte rendu nomme chaque part effacée et
 chaque part en échec. Détail : [`capacites/offline.md`](capacites/offline.md), OF-34.
 

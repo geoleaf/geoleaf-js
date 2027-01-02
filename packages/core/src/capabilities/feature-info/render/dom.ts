@@ -13,6 +13,7 @@
 
 // A type only, erased at compile time: this module still loads nothing from the core.
 import type { SafeHtml } from "../../../kernel/security/index.js";
+import { valueText } from "../../../utils/general/value-text.js";
 
 /**
  * Field-config shape consumed by the ported renderers. Mirrors the authored
@@ -236,7 +237,7 @@ function escapeFallback(s: string): string {
  * @returns The HTML-escaped string, marked as such for the HTML sinks.
  */
 export function escapeHtml(v: unknown): SafeHtml {
-    const s = String(v);
+    const s = v == null ? String(v) : valueText(v);
     const fn = security().escapeHtml;
     // Both branches escape: this function is one of the producers of `SafeHtml`.
     return (typeof fn === "function" ? fn(s) : escapeFallback(s)) as SafeHtml;

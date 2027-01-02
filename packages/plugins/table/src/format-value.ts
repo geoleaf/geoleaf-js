@@ -14,6 +14,7 @@
  */
 
 import { getActiveLang } from "@geoleaf/host-runtime";
+import { _str } from "./feature-id.js";
 
 /** An ISO date without a time, known to the day, to the month or to the year. */
 const NO_TIME = /^\d{4}(-\d\d)?(-\d\d)?$/;
@@ -40,6 +41,18 @@ function dateFormatOf(value: unknown): Intl.DateTimeFormatOptions {
         : { hour: "2-digit", minute: "2-digit" };
 }
 
+/** The text of a cell: a list as its items, separated by commas; anything else as it is written. */
+function listText(value: unknown): string {
+    return Array.isArray(value) ? value.map(_str).join(",") : _str(value);
+}
+
+/** The text of a date cell; `text`, the value as it is written, when it names no date. */
+function dateText(value: unknown, text: string): string {
+    const date = value instanceof Date ? value : new Date(typeof value === "number" ? value : text);
+    if (isNaN(date.getTime())) return text;
+    return date.toLocaleDateString(getActiveLang(), dateFormatOf(value));
+}
+
 /**
  * Formats a value according to its column type. A `date` is shown in the profile's language, with
  * its time when it carries one, in the reader's time zone; one given without a time is shown as
@@ -50,19 +63,15 @@ function dateFormatOf(value: unknown): Intl.DateTimeFormatOptions {
  */
 export function formatValue(value: unknown, type: string | undefined): string {
     if (value == null || value === "") return "—";
+    const text = value instanceof Date ? String(value) : listText(value);
     // Locale comes from the PROFILE, not from a hard-coded "fr-FR". These are data cells: a quantity or a date shown to an English user
     // must read in English. That is the opposite call from the SCALE DENOMINATOR of
     // `scale-control`/`plugin-print`, which settled on a locale-independent space —
     // there, `1:250.000` would read as a decimal. Different field, different answer.
     if (type === "number") {
-        const num = Number(value);
-        if (isNaN(num)) return String(value);
+        const num = Number(typeof value === "object" ? text : value);
+        if (isNaN(num)) return text;
         return num.toLocaleString(getActiveLang());
     }
-    if (type === "date") {
-        const date = new Date(value as string | number | Date);
-        if (isNaN(date.getTime())) return String(value);
-        return date.toLocaleDateString(getActiveLang(), dateFormatOf(value));
-    }
-    return String(value);
+    return type === "date" ? dateText(value, text) : text;
 }

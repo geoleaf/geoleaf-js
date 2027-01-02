@@ -23,6 +23,7 @@
 import type { GeocodingResult } from "./types.js";
 import type { IGeocodingProvider } from "./provider.js";
 import { createProvider } from "./provider-registry.js";
+import { askProvider } from "./bounded-search.js";
 import { mountGeocodingControl, type GeocodingControlHandle } from "./control.js";
 import { DEFAULTS, getPluginConfig, type ResolvedGeocodingConfig } from "./config.js";
 
@@ -150,7 +151,12 @@ function _onMapReady(): void {
     // Resolved at EACH search, not once here: a provider registered after the map is ready,
     // or a profile reloaded since, must be the one asked.
     const provider: IGeocodingProvider = {
-        search: (query, limit) => createProvider(_getConfig()).search(query, limit),
+        search: (query, limit, signal) =>
+            askProvider(createProvider(_getConfig()), {
+                query,
+                limit,
+                ...(signal && { cancelled: signal }),
+            }),
     };
     const flyToZoom = config.flyToZoom;
 
@@ -206,13 +212,17 @@ export const GeocodingRegistry = {
      *
      * @param query - Text to search: an address, a place name, a feature reference.
      * @param limit - Maximum number of results. Defaults to `resultLimit`.
+     * @returns The results, empty when nothing is found or when a service fails. Each service has
+     *   8 seconds to answer. Never rejects.
      */
     async search(query: string, limit?: number): Promise<GeocodingResult[]> {
         const trimmed = query.trim();
         if (trimmed.length === 0) return [];
         const config = _getConfig();
-        const provider = createProvider(config);
-        return provider.search(trimmed, limit ?? config.resultLimit);
+        return askProvider(createProvider(config), {
+            query: trimmed,
+            limit: limit ?? config.resultLimit,
+        });
     },
 
     /**

@@ -36,7 +36,9 @@ export function readActiveFilter(panelEl: HTMLElement | null, config: FilterConf
             continue;
         }
         if (!panelEl) continue;
-        const group = panelEl.querySelector<HTMLElement>(`[data-gl-filter-id="${field.id}"]`);
+        const group = panelEl.querySelector<HTMLElement>(
+            `[data-gl-filter-id="${CSS.escape(field.id)}"]`
+        );
         if (!group) continue;
         const af = _readField(group, field);
         if (af) active.push(af);

@@ -46,7 +46,7 @@ export interface OpenDeps {
     digest(bytes: Uint8Array<ArrayBuffer>): Promise<string>;
     /** Where the bytes of the data and companion files are kept. */
     readonly store: AssetStore;
-    /** Sanitises an SVG document; `null` when it cannot — then the icon is set aside. */
+    /** Sanitises an SVG document; `null` when it cannot — then it is set aside, as one not in UTF-8. */
     sanitizeSvg(text: string): string | null;
 }
 
@@ -84,12 +84,22 @@ export function unwrapFolder(entries: readonly { name: string; bytes: Uint8Array
     return { entries: plain.map((e) => ({ ...e, path: e.path.slice(prefix.length) })), folder };
 }
 
+/** The text of a UTF-8 file, or `null` for any other. */
+function decodeUtf8(bytes: Uint8Array): string | null {
+    try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+        return null;
+    }
+}
+
 async function storeBytes(entry: ByteEntry, deps: OpenDeps): Promise<DataAsset | null> {
     let bytes = entry.bytes;
     const mediaType = mediaTypeOf(entry.path);
     if (mediaType === "image/svg+xml") {
-        const text = new TextDecoder().decode(bytes);
-        const clean = deps.sanitizeSvg(text);
+        // What is stored is written in UTF-8: read loosely, another encoding would lose its text.
+        const text = decodeUtf8(bytes);
+        const clean = text === null ? null : deps.sanitizeSvg(text);
         if (clean === null) return null;
         bytes = new TextEncoder().encode(clean);
     }

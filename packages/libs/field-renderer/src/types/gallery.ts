@@ -14,6 +14,8 @@
  *   maxSizeMb?: number        — TARGET size in MB after compression (default 5). Larger
  *                               images are resized+recompressed to fit; rejected only past 5× that
  *                               value before compression. See `image-compress.ts`.
+ *   keepMetadata?: boolean    — `true` to send a photo with its metadata (position, date,
+ *                               device). Default false: they are taken out first.
  * https://geoleaf.dev
  */
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
@@ -27,7 +29,7 @@ import {
     _uploadFile,
     _validateFile,
 } from "./field-media.js";
-import { compressToFit, PRECOMPRESSION_FACTOR } from "./image-compress.js";
+import { compressToFit, PRECOMPRESSION_FACTOR, type PhotoFieldConfig } from "./image-compress.js";
 
 /**
  * One entry of a gallery: an address or a token, or an object carrying the credit of the photo.
@@ -62,7 +64,7 @@ function _renderCredits(list: HTMLElement, entries: readonly GalleryEntry[]): vo
 
 function formRender(
     value: GalleryEntry[] | null | undefined,
-    fieldConfig: FieldConfig,
+    fieldConfig: PhotoFieldConfig,
     onChange: (v: GalleryEntry[]) => void,
     ctx: RenderCtx
 ): HTMLElement {
@@ -244,25 +246,20 @@ function formRender(
         errorEl.hidden = true;
         for (const file of files) {
             if (entries.length >= maxCount) break;
-            // Same shape as the `image` component: the refusal stays
-            // SYNCHRONOUS, and we only wait for compression when needed.
-            // `maxSizeMb` becomes the size aimed for AFTER compression. See `image-compress.ts`.
+            // Same shape as the `image` component: the refusal on the declared type and the size
+            // is SYNCHRONOUS; the content is judged, and the metadata taken out, just after.
+            // `maxSizeMb` is the size aimed for AFTER compression. See `image-compress.ts`.
             const preErr = _validateFile(file, maxSizeMb * PRECOMPRESSION_FACTOR);
             if (preErr) {
                 errorEl.textContent = _getLabel(preErr);
                 errorEl.hidden = false;
                 continue;
             }
-            // Separate variable: `file` is the `for…of` loop's `const`.
-            let toSend = file;
-            if (file.size > maxSizeMb * 1024 * 1024) {
-                const outcome = await compressToFit(file, maxSizeMb);
-                if (outcome.error) {
-                    errorEl.textContent = _getLabel(outcome.error);
-                    errorEl.hidden = false;
-                    continue;
-                }
-                toSend = outcome.file;
+            const outcome = await compressToFit(file, maxSizeMb, fieldConfig);
+            if (outcome.error) {
+                errorEl.textContent = _getLabel(outcome.error);
+                errorEl.hidden = false;
+                continue;
             }
             // 🛑 ONE ROAD, WITH OR WITHOUT AN ENDPOINT — the `image` component's. This used
             // to call the upload without the field it came from, so a host that kept the file
@@ -272,7 +269,7 @@ function formRender(
             // is now handed the field, and `null` for an endpoint it then knows is absent;
             // without a host, `_uploadFile` falls back to the object URL itself.
             try {
-                const url = await _uploadFile(toSend, endpoint ?? null, fieldConfig.id);
+                const url = await _uploadFile(outcome.file, endpoint ?? null, fieldConfig.id);
                 entries.push(url);
                 onChange([...entries]);
                 renderGrid();

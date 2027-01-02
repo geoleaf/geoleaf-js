@@ -82,6 +82,10 @@ GeoLeaf.Routing.registerProvider("my-engine", (endpoint, { query }) => ({
 }));
 ```
 
+Its answer is read with the same care as the others': a stop, a manoeuvre or a vertex of the line that
+is not a number, or lies off the Earth (a latitude over 90 degrees, a longitude over 360), makes the
+whole answer `malformed`, and nothing is drawn.
+
 ⚠️ There is no default credit and there will not be one. Substituting
 `"© OpenStreetMap contributors"` for an unknown engine would attribute data to a source that may not
 have produced it — a false statement rather than a missing one.

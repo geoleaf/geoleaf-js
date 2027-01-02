@@ -63,7 +63,7 @@ function sees360(optics: JsonValue | undefined): boolean {
 function photoOf(feature: JsonObject, place: Place): Photo | null {
     const props = isJsonObject(feature["properties"]) ? feature["properties"] : {};
     const at = positionOf(feature);
-    const id = String(feature["id"]);
+    const id = plainText(feature["id"]);
     const address = photoAddress(props["geovisio:thumbnail"]);
     const author = plainText(props["geovisio:producer"]);
     const licence = plainText(props["license"]);
@@ -80,9 +80,9 @@ function photoOf(feature: JsonObject, place: Place): Photo | null {
         licence: LICENCES.get(licence) ?? licence,
         distance: metresFrom(place, at[1], at[0]),
         is360: sees360(props["pers:interior_orientation"]),
-        series: String(
-            feature["collection"] ?? `${author} ${String(props["datetime"]).slice(0, 10)}`
-        ),
+        series:
+            plainText(feature["collection"]) ||
+            `${author} ${plainText(props["datetime"]).slice(0, 10)}`,
     };
 }
 

@@ -132,15 +132,29 @@ export function getClientId(): string {
  * cache is cleared regardless.
  */
 export function clearClientId(): void {
+    try {
+        eraseClientId();
+    } catch {
+        // Storage unwritable — the in-memory cache is cleared regardless.
+    }
+}
+
+/**
+ * Forgets the identifier as {@link clearClientId} does, and says it when it stayed on the device —
+ * what « forget this device » has to report.
+ *
+ * An erasure the browser refuses is thrown; the cache is cleared and the listeners are called
+ *   all the same.
+ */
+export function eraseClientId(): void {
     _cached = null;
     _mintedAt = 0;
     try {
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(MINTED_AT_KEY);
-    } catch {
-        // Storage unwritable — the in-memory cache is cleared regardless.
+    } finally {
+        for (const listener of [..._clearedListeners]) listener();
     }
-    for (const listener of [..._clearedListeners]) listener();
 }
 
 /**

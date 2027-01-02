@@ -77,6 +77,9 @@ const lang_es: LangDict = {
     "editor.sync.detail.state.quarantined": "Apartada",
     "editor.sync.detail.quarantined.title": "Capturas apartadas",
     "editor.sync.detail.requeueAll": "Reintentar todo",
+    "editor.sync.detail.held": "Captura de otra persona, a la espera de que vuelva a conectarse",
+    "editor.sync.detail.discardHeld.confirm":
+        "Esta captura es el trabajo de otra persona: se perderá y nunca se enviará.",
     "editor.sync.detail.discard": "Descartar",
     "editor.sync.detail.discard.confirm": "Esta captura nunca se enviará.",
     "editor.sync.detail.discard.yes": "Descartar definitivamente",
@@ -86,11 +89,15 @@ const lang_es: LangDict = {
     "editor.error.editionNotPermitted": "Esta capa no permite esta operación.",
     "editor.error.noWriteTarget":
         "Esta capa no declara ninguna dirección de escritura: no se ha enviado nada.",
+    "editor.error.writeTargetRefused":
+        "La aplicación no autoriza esta dirección de escritura: no se ha enviado nada.",
     "editor.error.operationNotSupported":
         "El servidor no admite esta operación. Contacte con el administrador.",
     "editor.error.server": "Error del servidor. Vuelve a intentarlo.",
     "editor.error.storageUnavailable":
         "El almacenamiento sin conexión no está listo: no se ha guardado nada. Sus datos siguen en el formulario; inténtelo de nuevo en un momento.",
+    "editor.error.heldByAnotherSession":
+        "Una edición de este objeto hecha por otra persona espera a que vuelva a conectarse: no se ha guardado nada. Inténtelo de nuevo cuando se haya enviado, o descártela desde la lista de operaciones pendientes.",
     "editor.error.permissionDenied": "Permiso denegado.",
     "editor.error.conflict": "Conflicto de versión detectado.",
     "editor.error.minVertices": "Número mínimo de vértices alcanzado.",

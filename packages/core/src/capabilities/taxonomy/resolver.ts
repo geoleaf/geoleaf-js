@@ -34,6 +34,7 @@ import type {
     TaxonomySurface,
 } from "./types.js";
 import { resolveIconTint, tintedSymbolId } from "./tint.js";
+import { valueText } from "../../utils/general/value-text.js";
 
 /** Minimal structural view of a feature/POI as needed for taxonomy resolution. */
 export interface TaxonomyFeatureLike {
@@ -108,7 +109,7 @@ export function resolveCategoryKey(
     value: unknown
 ): string | null {
     if (value === undefined || value === null) return null;
-    const key = String(value);
+    const key = valueText(value);
     if (Object.prototype.hasOwnProperty.call(categories, key)) return key;
     const upper = key.toUpperCase();
     if (Object.prototype.hasOwnProperty.call(categories, upper)) return upper;

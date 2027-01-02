@@ -38,7 +38,7 @@
 # La forme retenue fait ÉCHOUER `docker compose` au premier geste, en nommant la variable.
 services:
     geoleaf-dev-nginx:
-        image: nginx:alpine
+        image: nginx:alpine@sha256:62ff2089abf5a9ed33bd232895bef5e22f7bb4b200675cec49a5ebc48e3d4ac8
         container_name: geoleaf-dev-nginx
         volumes:
             - ./deploy:/usr/share/nginx/sites:ro
@@ -125,7 +125,7 @@ services:
     # Traefik). Path routing splits them on one hostname so `connector.local.js` keeps a
     # single baseUrl.
     geoleaf-postgrest:
-        image: postgrest/postgrest:v12.2.3
+        image: postgrest/postgrest:v12.2.3@sha256:729bf65c733b73f5b52777f0e4b853f22ed73aa67a22d38269d289779b0a8401
         container_name: geoleaf-postgrest
         environment:
             PGRST_DB_URI: postgres://geoleaf_auth:${GEOLEAF_PG_PASSWORD}@geoleaf-js-db:5432/geoleaf
@@ -228,7 +228,7 @@ services:
     # servers: both die if they start before their roles exist (`docker-compose.ci.yml`).
     db:
         # Same pin as the CI bench: one PostGIS for both topologies.
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
         container_name: geoleaf-js-db
         environment:
             POSTGRES_USER: ${GEOLEAF_DB_OWNER:?GEOLEAF_DB_OWNER absent du .env — voir docker/backend/README.md}

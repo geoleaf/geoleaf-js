@@ -82,6 +82,9 @@ const lang_fr = {
     "editor.sync.detail.state.quarantined": "Mise à l'écart",
     "editor.sync.detail.quarantined.title": "Saisies mises à l'écart",
     "editor.sync.detail.requeueAll": "Tout réessayer",
+    "editor.sync.detail.held": "Saisie d'une autre personne, en attente de sa reconnexion",
+    "editor.sync.detail.discardHeld.confirm":
+        "Cette saisie est le travail d'une autre personne : il sera perdu, jamais envoyé.",
     "editor.sync.detail.discard": "Abandonner",
     "editor.sync.detail.discard.confirm": "Cette saisie ne sera jamais envoyée.",
     "editor.sync.detail.discard.yes": "Abandonner définitivement",
@@ -91,11 +94,15 @@ const lang_fr = {
     "editor.error.editionNotPermitted": "Cette couche n'autorise pas cette opération.",
     "editor.error.noWriteTarget":
         "Cette couche ne déclare aucune adresse d'écriture : rien n'a été envoyé.",
+    "editor.error.writeTargetRefused":
+        "L'adresse d'écriture n'est pas autorisée par l'application : rien n'a été envoyé.",
     "editor.error.operationNotSupported":
         "Le serveur ne prend pas en charge cette opération. Contactez l'administrateur.",
     "editor.error.server": "Erreur serveur. Veuillez réessayer.",
     "editor.error.storageUnavailable":
         "Le stockage hors ligne n'est pas prêt : rien n'a été enregistré. Votre saisie reste dans le formulaire ; réessayez dans un instant.",
+    "editor.error.heldByAnotherSession":
+        "Une saisie de cet objet faite par une autre personne attend sa reconnexion pour partir : rien n'a été enregistré. Réessayez une fois qu'elle sera partie, ou abandonnez-la depuis la liste des opérations en attente.",
     "editor.error.permissionDenied": "Permission refusée.",
     "editor.error.conflict": "Conflit de version détecté.",
     "editor.error.minVertices": "Nombre minimum de sommets atteint.",

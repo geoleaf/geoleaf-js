@@ -60,6 +60,9 @@ export interface ProfileLoadReport {
 /** Upper bound on a recorded message: the report travels into a diagnostic. */
 const MAX_MESSAGE_LENGTH = 300;
 
+/** Upper bound on the text read before its queries are removed: an address, or a raw message. */
+const MAX_TEXT_LENGTH = 2048;
+
 let _profileId: string | null = null;
 let _failures: ProfileResourceFailure[] = [];
 let _fatal = false;
@@ -73,14 +76,28 @@ let _emitted = false;
  * left alone. The cache token survives because it tells support WHICH deployment answered;
  * every other parameter is dropped, since a base path can carry a signed query.
  *
+ * The text is cut to its first {@link MAX_TEXT_LENGTH} characters first, and read once, from one
+ * `?` to the next: both come from the profile, whose author picks their length.
+ *
  * @param text - A URL, or a message that may embed one.
  * @returns The same text with each query reduced to `?t=<token>`, or removed.
  */
 function stripQueryExceptToken(text: string): string {
-    return text.replace(/(\S*\/[^\s?]*)\?([^\s"'<>)]*)/g, (_match, path: string, query: string) => {
-        const token = /(?:^|&)t=([^&#]*)/.exec(query);
-        return token ? `${path}?t=${token[1]}` : path;
-    });
+    let isInPath = false;
+    return text
+        .slice(0, MAX_TEXT_LENGTH)
+        .split("?")
+        .map((part, i) => {
+            // What precedes this `?` was a path: the part opens on its query.
+            const query = isInPath ? (/^[^\s"'<>)]*/.exec(part)?.[0] ?? "") : "";
+            const rest = part.slice(query.length);
+            const token = /(?:^|&)t=([^&#]*)/.exec(query);
+            const mark = isInPath ? (token ? `?t=${token[1]}` : "") : i > 0 ? "?" : "";
+            const word = rest.split(/\s/).at(-1) ?? "";
+            isInPath = rest === "" && isInPath ? true : word.includes("/");
+            return mark + rest;
+        })
+        .join("");
 }
 
 /** A bounded, query-stripped description of whatever was thrown. */

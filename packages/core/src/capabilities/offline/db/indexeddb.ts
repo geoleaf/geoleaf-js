@@ -27,6 +27,8 @@ import { reflagLocalImages } from "./local-images-v3.js";
 import type { LayerQueueView, LocalEditInput, LocalEditTally } from "./local-edit.js";
 import type { FeatureRecord, QuarantineReason } from "../../../contracts/sync.contract.js";
 import { belongsToActiveProfile } from "../config-seam.js";
+import { isHeldForAnother } from "../session-rule.js";
+import { SessionReaderContract } from "../../../kernel/shared/session-reader-seam.js";
 import { errorMessage } from "../../../utils/errors/error-message.js";
 
 type StorageDBInstance = IDBDatabase | { _isStub: boolean };
@@ -116,6 +118,7 @@ interface PendingEntryRow {
     quarantine?: QuarantineReason;
     quarantineStatus?: number;
     profileId?: string;
+    owner?: string;
 }
 
 /** One pending edit, as `listPendingEdits` returns it. */
@@ -130,6 +133,17 @@ interface PendingEditItem {
     quarantine?: QuarantineReason;
     quarantineStatus?: number;
     profileId?: string;
+    heldForOwner?: true;
+}
+
+/** What an outbox row does not say of itself, and its listed item needs. */
+interface PendingEditContext {
+    /** The state the row was listed under. */
+    readonly state: string;
+    /** The edited entity, or `null` when the store no longer carries it. */
+    readonly feature: unknown;
+    /** Who holds the session now, `null` when nobody can be named. */
+    readonly subject: string | null;
 }
 
 /**
@@ -139,15 +153,14 @@ interface PendingEditItem {
  * has no `quarantine`, and one queued before core 3.18.0 has no `profileId`.
  *
  * @param entry - The outbox row, its key members checked by the caller.
- * @param state - The state it was listed under.
- * @param feature - The edited entity, or `null` when the store no longer carries it.
+ * @param context - The state it was listed under, its entity, and who holds the session.
  * @returns The item.
  */
 function pendingEditOf(
     entry: PendingEntryRow & { layerId: string; localId: string },
-    state: string,
-    feature: unknown
+    { state, feature, subject }: PendingEditContext
 ): PendingEditItem {
+    const isHeld = state !== "inFlight" && isHeldForAnother({ ...entry, state }, subject);
     return {
         entryId: String(entry.id ?? ""),
         kind: String(entry.kind ?? ""),
@@ -161,6 +174,7 @@ function pendingEditOf(
             ? { quarantineStatus: entry.quarantineStatus }
             : {}),
         ...(entry.profileId !== undefined ? { profileId: entry.profileId } : {}),
+        ...(isHeld ? { heldForOwner: true as const } : {}),
     };
 }
 
@@ -880,6 +894,10 @@ const StorageDB = {
      * HTTP status of the refusal when a server answer caused it. Both are absent from an entry
      * the drain still holds — an interface can tell "stuck, and for this reason" from "waiting".
      *
+     * `heldForOwner` marks an entry made under another person's session, which the drain will not
+     * send under this one: it leaves when its author signs in again, or is discarded
+     * (`Storage.discardQuarantined`).
+     *
      * 🛑 **By default, only the ACTIVE profile's edits.** Its readers count and act —
      * a pending tally, a quarantine panel —, and an edit captured under another profile can
      * neither leave nor be judged from here. An EXPORT, whose role is to get everything out,
@@ -907,6 +925,7 @@ const StorageDB = {
         const get = features?.get;
         if (!listByState || !get) return [];
 
+        const subject = await SessionReaderContract.subject();
         const out = [];
         for (const state of ["pending", "inFlight", "failed", "quarantined"]) {
             const entries = ((await listByState.call(outbox, state)) ??
@@ -919,7 +938,10 @@ const StorageDB = {
                     feature?: unknown;
                 } | null;
                 out.push(
-                    pendingEditOf({ ...entry, layerId, localId }, state, record?.feature ?? null)
+                    pendingEditOf(
+                        { ...entry, layerId, localId },
+                        { state, feature: record?.feature ?? null, subject }
+                    )
                 );
             }
         }
@@ -1167,6 +1189,17 @@ const StorageDB = {
             return module?.getPendingImages?.();
         }
         return undefined;
+    },
+
+    /**
+     * Whether a stored image may leave under the session open now — see the module's
+     * `mayUploadImage`. `false` when the store cannot be read.
+     *
+     * @param id - Local image id.
+     */
+    async mayUploadImage(id: string): Promise<boolean> {
+        if (!this._db) await this.init();
+        return (await this._ensureModule("Images")?.mayUploadImage?.(id)) ?? false;
     },
 
     /**

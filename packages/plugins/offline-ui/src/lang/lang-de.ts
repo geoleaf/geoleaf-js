@@ -162,6 +162,12 @@ const langStorageDe: StorageLangDict = {
     "storage.quarantine.discard": "Verwerfen",
     "storage.quarantine.discard.confirm": "{0} Erfassungen werden nie gesendet. Das ist endgültig.",
     "storage.quarantine.discard.confirm_one": "{0} Erfassung wird nie gesendet. Das ist endgültig.",
+    "storage.quarantine.heldForOwner":
+        "von einer anderen Person, warten auf deren erneute Anmeldung",
+    "storage.quarantine.discardHeld.confirm":
+        "{0} Erfassungen einer anderen Person gehen verloren und werden nie gesendet. Das ist endgültig.",
+    "storage.quarantine.discardHeld.confirm_one":
+        "{0} Erfassung einer anderen Person geht verloren und wird nie gesendet. Das ist endgültig.",
     "storage.quarantine.discard.yes": "Endgültig verwerfen",
     "storage.quarantine.requeued": "{0} Erfassungen wieder in die Warteschlange gestellt",
     "storage.quarantine.requeued_one": "{0} Erfassung wieder in die Warteschlange gestellt",

@@ -4,8 +4,8 @@ title: elevation-profile — le profil altimétrique d'une ligne
 plugin_id: elevation-profile
 package: "@geoleaf-plugins/elevation-profile"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e251eb57e
-date: 1er janvier 2027
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # elevation-profile — le profil altimétrique d'une ligne
@@ -244,7 +244,7 @@ circuits préparés, puis une notification dit combien : « Profils altimétriqu
 - **Oubli de l'appareil** (1.0.2) : le greffon inscrit une étape auprès de
   `GeoLeaf.Storage.registerForgetStep` ; `forgetDevice()` vide alors la base, tous profils confondus
 
-    (`forgetAllKept`). Un core qui n'a pas ce membre n'inscrit rien.
+    (`forgetAllKept`). Une base qui refuse rejette, et l'hôte le lit dans `failed`. Un core qui n'a pas ce membre n'inscrit rien.
 
 - **Bornes**, en tête des deux modules : profils gardés (les plus anciens partent), tuiles lues par
   préparation, échecs de suite avant d'abandonner un hôte muet. Au-delà, les circuits restants sont comptés

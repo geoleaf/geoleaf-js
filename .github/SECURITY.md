@@ -44,6 +44,21 @@ Include in your report:
 
 We follow a **coordinated disclosure** model. We ask that you give us reasonable time to address the vulnerability before any public disclosure.
 
+### Third-Party Components
+
+A dependency with a published vulnerability is updated, replaced or worked around within these times, counted from the
+day the advisory is public. They apply to what ships in a package and to what builds it.
+
+| Severity of the advisory          | Timeframe                 |
+| --------------------------------- | ------------------------- |
+| Critical, or exploited in attacks | Within 7 days             |
+| High                              | Within 30 days            |
+| Medium and low                    | Within 90 days            |
+| No known vulnerability            | Reviewed at least monthly |
+
+An advisory that does not apply — the vulnerable code is never reached — is recorded with its reason instead. A new
+version waits seven days before it is installed (`min-release-age` in `.npmrc`), except when it fixes one of the above.
+
 ## Scope
 
 This policy covers the whole `GeoLeaf-Js` monorepo — every package it publishes to npmjs:

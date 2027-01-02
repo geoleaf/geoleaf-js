@@ -36,9 +36,18 @@ export interface FeatureDates {
 
 type Properties = Readonly<Record<string, unknown>> | null | undefined;
 
-/** A value as the engine's `to-string` writes it: the filter compares with that. */
+/**
+ * A value as the engine's `to-string` writes it: the filter compares with that. An object is JSON
+ * there; `String()` would run what it carries, and throw on `{ "toString": 1 }`.
+ */
 function asText(value: unknown): string {
-    return value === null || value === undefined ? "" : String(value);
+    if (value === null || value === undefined) return "";
+    if (typeof value !== "object") return String(value);
+    try {
+        return JSON.stringify(value) ?? "";
+    } catch {
+        return "";
+    }
 }
 
 /** Reads one property over the features, each distinct value once. */

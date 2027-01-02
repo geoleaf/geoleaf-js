@@ -150,6 +150,66 @@ describe("service worker — runtime cache", () => {
         expect(cache.entries.has("https://feeds.example.org/one-more.geojson")).toBe(true);
     });
 
+    /** Answers every request to come with `status`. */
+    function answerWith(status: number): void {
+        const refused = { ...(plainResponse() as object), status, clone: () => refused };
+        vi.mocked(global.fetch).mockImplementation(async () => refused as never);
+    }
+
+    /** The bucket of ours an address sits in, by its suffix; `null` when nothing holds it. */
+    function bucketOf(url: string): string | null {
+        for (const [name, cache] of stores) {
+            if (cache.entries.has(url)) return name.replace(/^geoleaf-v[^-]*-/, "");
+        }
+        return null;
+    }
+
+    describe("a copy the server withdraws", () => {
+        const url = `${origin}/profiles/client-a/layers/parcels.geojson`;
+        beforeEach(async () => {
+            vi.mocked(global.fetch).mockImplementation(async () => plainResponse() as never);
+            await get(url, "same-origin");
+            expect(bucketOf(url)).toBe("profile-client-a");
+        });
+        afterAll(() => {
+            vi.mocked(global.fetch).mockImplementation(async () => plainResponse() as never);
+        });
+
+        it.each([403, 404, 410])("a %i answered to the next user drops it", async (status) => {
+            answerWith(status);
+            await get(url, "same-origin");
+            expect(bucketOf(url)).toBeNull();
+        });
+
+        it("🛑 a 401 keeps it: no session is open, which is how a device comes back from the field", async () => {
+            answerWith(401);
+            await get(url, "same-origin");
+            expect(bucketOf(url)).not.toBeNull();
+        });
+
+        it.each([500, 503, 304])("a %i says nothing of it: it stays", async (status) => {
+            answerWith(status);
+            await get(url, "same-origin");
+            expect(bucketOf(url)).toBe("profile-client-a");
+        });
+
+        it("the runtime cache follows the same rule", async () => {
+            const feed = "https://feeds.example.org/withdrawn.geojson";
+            await get(feed, "same-origin");
+            expect(bucketOf(feed)).toBe("runtime");
+            answerWith(410);
+            await get(feed, "same-origin");
+            expect(bucketOf(feed)).toBeNull();
+        });
+    });
+
+    it("an image no build listed stays out of the bucket kept when the device is forgotten", async () => {
+        vi.mocked(global.fetch).mockImplementation(async () => plainResponse() as never);
+        const url = `${origin}/web/content/plan.png`;
+        await get(url, "same-origin");
+        expect(bucketOf(url)).toBe("assets");
+    });
+
     /** The runtime store's real name, learnt from a first write. */
     function runtimeName(): string {
         for (const name of stores.keys()) if (name.endsWith("-runtime")) return name;

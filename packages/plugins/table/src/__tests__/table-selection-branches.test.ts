@@ -80,6 +80,7 @@ describe("table/table-selection.ts — branch coverage", () => {
     describe("setSelection", () => {
         it("replaces selection when add=false (default)", () => {
             tableState._selectedIds.add("old");
+            expect(() => setSelection([{ toString: 1, valueOf: 1 }])).not.toThrow();
             setSelection(["new"]);
             expect(Array.from(tableState._selectedIds)).toEqual(["new"]);
         });

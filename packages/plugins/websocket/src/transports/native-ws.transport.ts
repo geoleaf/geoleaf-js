@@ -13,7 +13,8 @@
  *
  * Outgoing: JSON.stringify({ channel, payload })
  * Incoming: JSON.parse → dispatch to ChannelManager via the "channel" key.
- *           Messages without a "channel" key are silently ignored.
+ *           Messages without a "channel" key are silently ignored, those over
+ *           `maxMessageBytes` are set aside before they are parsed.
  *
  * Ping/pong protocol (application-level):
  *   → send JSON { type: "ping" }
@@ -29,8 +30,18 @@ import type {
     TransportState,
     WsError,
 } from "./i-ws-transport.js";
+import type { DropReport } from "../drop-report.js";
+import { MessageCeiling } from "../message-ceiling.js";
 
-type RawMessage = { channel?: string; type?: string; payload?: unknown };
+/** `channel` among the first members of a message, before any nested value; then as its last one. */
+const CHANNEL_FIRST = /^\s*{[^{[]*?"channel"\s*:\s*"([^"\\]+)"/;
+const CHANNEL_LAST = /"channel"\s*:\s*"([^"\\]+)"\s*}\s*$/;
+
+/** A message as it arrives: an object, whose members are checked where they are used. */
+type RawMessage = { channel?: unknown; type?: unknown; payload?: unknown };
+
+const isRawMessage = (value: unknown): value is RawMessage =>
+    typeof value === "object" && value !== null;
 
 /**
  * How long an `error` waits for its `close` before the refusal is settled without it. Short: a
@@ -50,6 +61,12 @@ export class NativeWsTransport implements IWsTransport {
     private _state: TransportState = "disconnected";
     private _handlers: Map<string, MessageHandler> = new Map();
     private _pingResolve: (() => void) | null = null;
+    private _ceiling: MessageCeiling;
+
+    /** @param _report - How a message set aside is said. */
+    constructor(private readonly _report: DropReport) {
+        this._ceiling = new MessageCeiling("native-ws", _report);
+    }
 
     onConnected: (() => void) | null = null;
     onDisconnected: ((reason: string) => void) | null = null;
@@ -67,19 +84,14 @@ export class NativeWsTransport implements IWsTransport {
             }
 
             this._state = "connecting";
+            this._ceiling = new MessageCeiling("native-ws", this._report, config.maxMessageBytes);
 
             let ws: WebSocket;
             try {
                 ws = new WebSocket(config.url);
                 this._ws = ws;
             } catch (err) {
-                this._state = "disconnected";
-                const wsErr = this._makeError(
-                    "CONNECTION_REFUSED",
-                    err instanceof Error ? err.message : "WebSocket construction failed"
-                );
-                this.onError?.(wsErr);
-                reject(wsErr);
+                this._refuse(reject, err instanceof Error ? err.message : String(err));
                 return;
             }
 
@@ -109,9 +121,7 @@ export class NativeWsTransport implements IWsTransport {
 
     send(channel: string, payload: unknown): void {
         if (!this._ws || this._ws.readyState !== WebSocket.OPEN) {
-            throw new Error(
-                `[NativeWsTransport] Cannot send: transport not connected (state=${this._state})`
-            );
+            throw new Error(`[native-ws] Cannot send: not connected (state=${this._state})`);
         }
         this._ws.send(JSON.stringify({ channel, payload }));
     }
@@ -158,31 +168,16 @@ export class NativeWsTransport implements IWsTransport {
 
         ws.onclose = (ev) => {
             clearGrace();
-            const wasConnecting = !settled;
+            const wasSettled = settled;
             settled = true;
-
-            if (ev.code === 1008) {
-                this._state = "disconnected";
-                const wsErr = this._makeError(
-                    "AUTH_FAILED",
-                    "WebSocket closed with code 1008 — authentication rejected."
-                );
-                this.onError?.(wsErr);
-                if (wasConnecting) reject(wsErr);
-                return;
-            }
-
-            this._state = "disconnected";
             const reason = ev.reason || `close code ${ev.code}`;
-            if (wasConnecting) {
-                const wsErr = this._makeError(
-                    "CONNECTION_REFUSED",
-                    `WebSocket closed during handshake: ${reason}`
-                );
-                this.onError?.(wsErr);
-                reject(wsErr);
-            } else {
+            if (ev.code === 1008) {
+                this._refuse(reject, "Authentication rejected (close code 1008).", "AUTH_FAILED");
+            } else if (wasSettled) {
+                this._state = "disconnected";
                 this.onDisconnected?.(reason);
+            } else {
+                this._refuse(reject, `WebSocket closed during handshake: ${reason}`);
             }
         };
 
@@ -199,13 +194,7 @@ export class NativeWsTransport implements IWsTransport {
             errorGrace = null;
             if (settled) return;
             settled = true;
-            this._state = "disconnected";
-            const wsErr = this._makeError(
-                "CONNECTION_REFUSED",
-                "WebSocket errored and never closed — refused before the handshake (CSP, network)."
-            );
-            this.onError?.(wsErr);
-            reject(wsErr);
+            this._refuse(reject, "WebSocket refused before the handshake (CSP, network).");
         };
         ws.onerror = () => {
             if (settled || errorGrace !== null) return;
@@ -217,42 +206,50 @@ export class NativeWsTransport implements IWsTransport {
         };
     }
 
-    /** Build a structured WsError with transport="native-ws". */
-    private _makeError(code: WsError["code"], message: string): WsError {
-        return { code, message, transport: "native-ws" };
+    /** Reports a refusal, and settles `connect()` when it is still waited for. */
+    private _refuse(
+        reject: (err: WsError) => void,
+        message: string,
+        code: WsError["code"] = "CONNECTION_REFUSED"
+    ): void {
+        this._state = "disconnected";
+        const error: WsError = { code, message, transport: "native-ws" };
+        this.onError?.(error);
+        reject(error);
+    }
+
+    /**
+     * The channel of a message that is not parsed: read at either end of it, where a server writes
+     * it. Not found, any of the channels may have missed the message, and all are named.
+     */
+    private _channelsOf(text: string): string[] {
+        const found = CHANNEL_FIRST.exec(text.slice(0, 999)) ?? CHANNEL_LAST.exec(text.slice(-999));
+        return found?.[1] ? [found[1]] : [...this._handlers.keys()];
     }
 
     private _handleMessage(ev: MessageEvent): void {
         const data: unknown = ev.data;
         if (typeof data !== "string") return;
-        let parsed: unknown;
+        if (this._ceiling.isOver(data, () => this._channelsOf(data))) return;
+        // JSON that is not an object (`null`, a number) has neither member read below.
+        let message: RawMessage | null;
         try {
-            parsed = JSON.parse(data);
+            const parsed: unknown = JSON.parse(data);
+            message = isRawMessage(parsed) ? parsed : null;
         } catch {
-            // Non-JSON message — silently ignore
+            // Non-JSON message — silently ignored, like one without a channel
             return;
         }
-        // JSON that is not an object (`null`, a number, a list) routes nowhere: ignored like
-        // a message without a channel, where reading `type` off `null` used to throw.
-        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return;
-        const raw: RawMessage = parsed;
 
         // Pong response to our ping
-        if (raw.type === "pong" && this._pingResolve) {
-            const resolve = this._pingResolve;
+        if (message?.type === "pong" && this._pingResolve) {
+            this._pingResolve();
             this._pingResolve = null;
-            resolve();
             return;
         }
 
-        // Channel-routed message
-        if (typeof raw.channel === "string") {
-            const handler = this._handlers.get(raw.channel);
-            if (handler) {
-                handler(raw.payload);
-            }
-            // No handler → silently ignored (per spec §5.2)
-        }
-        // Message without "channel" key → silently ignored
+        // Channel-routed message. No handler → silently ignored (per spec §5.2)
+        const channel = message?.channel;
+        if (typeof channel === "string") this._handlers.get(channel)?.(message?.payload);
     }
 }

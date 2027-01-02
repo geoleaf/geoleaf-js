@@ -336,7 +336,8 @@ What `unmount()` leaves alone, because it is the host's and set once for the pag
   next computation sends them.
 
 A position shared by hand (`GeoLeaf.PositionShare.start()`) is stopped, and is not resumed by
-the next mount; a guidance session is not resumed either.
+the next mount; a guidance session is not resumed either. What the host set by
+`GeoLeaf.PositionShare.configure()` — `autoStart: false` among them — stays.
 
 ```ts
 import * as maplibregl from "maplibre-gl";
@@ -1727,9 +1728,10 @@ cannot set or widen the list.
 - **A list, even empty**: a layer whose write address is on an origin outside it is not writable —
   its captures are kept on the device and set aside, never sent. The page's own origin is always
   accepted.
-- **What a plugin sends follows the same list** (core 3.33.0): the photo the editor uploads to a
-  field's `uploadEndpoint` is kept on the device, and the print does not call its `serverEndpoint`,
-  when the origin is outside it. A plugin of your own asks `isWriteOriginAllowed(address)` first.
+- **What a plugin sends follows the same list** (core 3.33.0), when the origin is outside it: the
+  photo the editor uploads to a field's `uploadEndpoint` is kept on the device, a direct write to
+  its `api.baseUrl` is refused, the print does not call its `serverEndpoint`, and the position
+  sharing sends nothing to its `endpoint`. A plugin of your own asks `isWriteOriginAllowed(address)` first.
 - The list is replaced as a whole. Each entry is reduced to its origin; an entry that is not an
   absolute `http(s)` address is dropped with a warning.
 
@@ -1749,11 +1751,11 @@ is the one member that works without it. Its write queue is the
 [offline write cycle](OFFLINE_WRITE_CYCLE.md); what a device keeps, and how a session ends, is §8
 of [SECURITY](SECURITY.md). Three of its methods **erase** one thing each:
 
-| Method                                             | Erases                                                                                                                                                                                             | Leaves alone                                                   | Resolves with                                             |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
-| `Storage.clearAll()`                               | Every profile prepared for offline use — its cached files, and the cached basemap tiles — plus the engine's `preferences` and `metadata` stores. Emits `geoleaf:storage:cleared`                   | Entities, edits waiting to be sent, photos, archived conflicts | Nothing. Rejects if the database transaction fails        |
-| `Storage.clearConflicts(layerId?)`                 | The active profile's archived conflicts, of one layer or of every layer when `layerId` is omitted — every profile's with `{ allProfiles: true }`. Nothing else ever purges that store              | Everything else                                                | `true` once purged, `false` when the engine is not loaded |
-| `Storage.discardQuarantined(id, confirmedLocalId)` | ONE entry set aside, on explicit confirmation: `confirmedLocalId` must be that entry's `localId`, read from `Storage.DB.listPendingEdits()`. Its local record then returns to the server's version | Every other entry                                              | `{ ok }`, with the motive of a refusal                    |
+| Method                                             | Erases                                                                                                                                                                                                                                                        | Leaves alone                                                   | Resolves with                                             |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
+| `Storage.clearAll()`                               | Every profile prepared for offline use — its cached files, and the cached basemap tiles — plus the engine's `preferences` and `metadata` stores. Emits `geoleaf:storage:cleared`                                                                              | Entities, edits waiting to be sent, photos, archived conflicts | Nothing. Rejects if the database transaction fails        |
+| `Storage.clearConflicts(layerId?)`                 | The active profile's archived conflicts, of one layer or of every layer when `layerId` is omitted — every profile's with `{ allProfiles: true }`. Nothing else ever purges that store                                                                         | Everything else                                                | `true` once purged, `false` when the engine is not loaded |
+| `Storage.discardQuarantined(id, confirmedLocalId)` | ONE entry set aside, or one held for another person's session (`heldForOwner`), on explicit confirmation: `confirmedLocalId` must be that entry's `localId`, read from `Storage.DB.listPendingEdits()`. Its local record then returns to the server's version | Every other entry                                              | `{ ok }`, with the motive of a refusal                    |
 
 An edit otherwise leaves the device only when the server accepts it. Nothing is evicted to make
 room.
@@ -1771,40 +1773,51 @@ aside: asked when the layer is chosen, the answer lets a form say it before anyt
 For a device handed to someone else. Unlike the three methods above, it works **without the
 offline engine**, and it erases across everything GeoLeaf keeps (since 3.32.0):
 
-| Member                       | Signature                                                                | Description                                                           |
-| ---------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `Storage.forgetDevice`       | `(options?: { discardUnsent?: boolean }) => Promise<ForgetDeviceReport>` | Erases what GeoLeaf keeps on this device; refuses while captures wait |
-| `Storage.registerForgetStep` | `(id: string, step: (() => unknown) \| null) => void`                    | A plugin's own part of the erasure; `null` removes the step           |
+| Member                       | Signature                                                                | Description                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `Storage.forgetDevice`       | `(options?: { discardUnsent?: boolean }) => Promise<ForgetDeviceReport>` | Erases what GeoLeaf keeps on this device; refuses while captures or photos wait |
+| `Storage.registerForgetStep` | `(id: string, step: (() => unknown) \| null) => void`                    | A plugin's own part of the erasure; `null` removes the step                     |
 
 - **Erased**, in this order: what each plugin registered a step for; every store of the offline
   database (entities, write queue, conflicts, local images, metadata, preferences); the service
-  worker's caches of tiles, profile resources and run-time responses; the core's own
+  worker's caches of tiles, profile resources, images and run-time responses; the core's own
   `localStorage` and `sessionStorage` keys (theme, profile, palette, language, dismissed install
   prompts); the log's record.
-- **Kept**: the cache of the application shell and the worker's registration, so the page still
-  opens off-network; whatever the host page stored itself; the data of a plugin that registered no
+- **Kept**: the cache of the application's own files — those its build listed, nothing else — and
+  the worker's registration, so the page still opens off-network; whatever the host page stored itself; the data of a plugin that registered no
   step.
-- 🛑 **It refuses while captures wait.** A queued capture no server has exists nowhere else: by
-  default nothing is erased and the report says `forgotten: false`, with their count in `unsent`
-  (`null` when the queue cannot be read). `{ discardUnsent: true }` erases them too.
-- The report is `{ forgotten, unsent, erased, failed }`: `erased` names the parts done
-  (`plugin:<id>`, `database`, `caches`, `preferences`, `log`), `failed` the parts that threw, each
-  with its `reason`. A part that fails does not stop the others, and the call never throws.
+- 🛑 **It refuses while captures or photos wait.** A queued capture no server has exists nowhere
+  else, nor does a photo whose upload failed after its capture left: by default nothing is erased
+  and the report says `forgotten: false`, with their counts in `unsent` and `unsentImages` (`null`
+  when they cannot be read). `{ discardUnsent: true }` erases them too. ⚠️ A photo taken on a field
+  that declares no upload endpoint is never uploaded: it counts as unsent, always. A photo that no
+  entity, no queued capture and no interrupted entry holds any more does not count, and is erased.
+- The report is `{ forgotten, unsent, unsentImages, erased, failed }`: `erased` names the parts
+  done (`plugin:<id>`, `database`, `caches`, `preferences`, `log`), `failed` the parts that threw,
+  each with its `reason`. A part that fails does not stop the others, and the call never throws.
+- A plugin that kept something in an earlier page and is not loaded in this one is loaded for its
+  step — its step was recorded, or its database (`geoleaf-<plugin id>`) is on the device. One that
+  cannot be loaded, or that registers no step, is in `failed`.
 - The database is emptied, not deleted: the page keeps working. Views already drawn still show
   what they loaded — reload before handing the device over.
 
 ```js
 const report = await GeoLeaf.Storage.forgetDevice();
 if (!report.forgotten) {
-    console.warn(`${report.unsent ?? "unknown"} capture(s) not sent yet — nothing erased`);
+    const count = (n) => n ?? "unknown";
+    console.warn(
+        `${count(report.unsent)} capture(s), ${count(report.unsentImages)} photo(s) not sent yet — nothing erased`
+    );
 }
 ```
 
-Plugins that register a step: `connector` (ends the session it holds), `position-share` (stops
+Plugins that register a step: `connector` (ends the session it holds, and erases those kept for
+other APIs), `studio` (erases its draft and its files), `position-share` (stops
 the emitter, erases its identifier), `measure` (erases the saved measures), `editor` (erases the
 drafts of open forms), `elevation-profile` (erases the elevations it keeps on the device) and
 `guided-tour` (erases the answer to its question and the chapters seen). A
-plugin of your own registers its step at its evaluation:
+plugin of your own registers its step at its evaluation — and lets it throw when the erasure fails,
+or the report would say it is done:
 
 ```js
 GeoLeaf.Storage.registerForgetStep("my-plugin", () => {

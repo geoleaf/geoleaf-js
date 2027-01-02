@@ -224,6 +224,24 @@ describe("a computation", () => {
         expect(labels()).not.toContain("isochrone.status.computing");
     });
 
+    it("says a failure of its own, and leaves no rejection that nobody hears", async () => {
+        const unheard: unknown[] = [];
+        const hear = (reason: unknown): void => void unheard.push(reason);
+        process.on("unhandledRejection", hear);
+        openIsochrone();
+        Object.defineProperty(map, "addGeoJSONLayer", {
+            value: () => {
+                throw new Error("the map refuses");
+            },
+        });
+        await clickMap();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        process.off("unhandledRejection", hear);
+        expect(unheard).toEqual([]);
+        expect(error).toHaveBeenCalledWith("isochrone.error.malformed");
+        expect(labels()).not.toContain("isochrone.status.computing");
+    });
+
     it("🛑 says that the server does not cover the place, instead of a speck nobody sees", async () => {
         // What Valhalla answers far from its data: a success, 200 metres wide, for half an hour.
         const speck = {

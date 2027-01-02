@@ -1,5 +1,6 @@
 /** mqtt-transport.test.ts — what the transport asks of the library, replaced by a double. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { dropReport } from "../drop-report.js";
 import { MqttTransport } from "../transports/mqtt.transport.js";
 import type { TransportConfig } from "../transports/i-ws-transport.js";
 
@@ -46,7 +47,7 @@ let transport: MqttTransport;
 beforeEach(() => {
     client = new FakeClient();
     open.mockReset().mockReturnValue(client);
-    transport = new MqttTransport();
+    transport = new MqttTransport(dropReport);
 });
 
 async function connected(config: Partial<TransportConfig> = {}): Promise<void> {
@@ -72,8 +73,11 @@ describe("the connection", () => {
 
     it("has a name drawn at random, unless the server imposes one", () => {
         void transport.connect({ url: "wss://h" });
-        void new MqttTransport().connect({ url: "wss://h" });
-        void new MqttTransport().connect({ url: "wss://h", mqtt: { clientId: "gate-3" } });
+        void new MqttTransport(dropReport).connect({ url: "wss://h" });
+        void new MqttTransport(dropReport).connect({
+            url: "wss://h",
+            mqtt: { clientId: "gate-3" },
+        });
         expect(optionsOf(0)["clientId"]).toMatch(/^gl-[0-9a-f]{16}$/);
         expect(optionsOf(1)["clientId"]).not.toBe(optionsOf(0)["clientId"]);
         expect(optionsOf(2)["clientId"]).toBe("gate-3");
@@ -86,7 +90,7 @@ describe("the connection", () => {
             keepAliveMs: 15_000,
         });
         expect(optionsOf(0)).toMatchObject({ username: "jwt", password: "t", keepalive: 15 });
-        void new MqttTransport().connect({
+        void new MqttTransport(dropReport).connect({
             url: "wss://h",
             auth: { type: "credentials", username: "u", password: "p" },
         });
@@ -165,6 +169,26 @@ describe("the channels", () => {
         client.message("s/13", "1");
         expect(all.mock.calls.map(([v]) => v)).toEqual([1, 2, 1, 1]);
         expect(one.mock.calls.map(([v]) => v)).toEqual([1, 2]);
+    });
+
+    it("set a message over the ceiling aside before reading it", async () => {
+        await connected({ maxMessageBytes: 10 });
+        const handler = vi.fn();
+        transport.subscribe("levels", handler);
+        transport.subscribe("#", vi.fn());
+        const missed: unknown[] = [];
+        const hear = (e: Event): unknown => missed.push((e as CustomEvent<unknown>).detail);
+        document.addEventListener("geoleaf:ws:message-dropped", hear);
+        client.message("levels", JSON.stringify("é".repeat(5)));
+        document.removeEventListener("geoleaf:ws:message-dropped", hear);
+        client.message("levels", JSON.stringify("12345678"));
+        expect(handler.mock.calls.map(([v]) => v)).toEqual(["12345678"]);
+        // By the name each subscriber gave: a layer knows its own, not the topic.
+        const detail = { transport: "mqtt", maxMessageBytes: 10 };
+        expect(missed).toEqual([
+            { ...detail, channel: "levels" },
+            { ...detail, channel: "#" },
+        ]);
     });
 
     it("name the one the server refuses, and go on", async () => {

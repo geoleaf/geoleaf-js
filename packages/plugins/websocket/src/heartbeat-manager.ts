@@ -95,7 +95,7 @@ export class HeartbeatManager {
     private _transport: IWsTransport | null = null;
     private _config: ResolvedHeartbeatConfig | null = null;
     private _transportKey = "unknown";
-    private _timerId: ReturnType<typeof setTimeout> | null = null;
+    private _timerId: ReturnType<typeof setTimeout> | undefined;
     private _running = false;
 
     /**
@@ -132,10 +132,7 @@ export class HeartbeatManager {
     /** Stop the heartbeat timer. Safe to call multiple times. */
     stop(): void {
         this._running = false;
-        if (this._timerId !== null) {
-            clearTimeout(this._timerId);
-            this._timerId = null;
-        }
+        clearTimeout(this._timerId);
     }
 
     /** Detach transport and config. Stops the timer. */
@@ -146,10 +143,7 @@ export class HeartbeatManager {
     }
 
     private _scheduleNext(): void {
-        if (!this._running || !this._config) return;
-        this._timerId = setTimeout(() => {
-            void this._tick();
-        }, this._config.intervalMs);
+        this._timerId = setTimeout(() => void this._tick(), this._config?.intervalMs);
     }
 
     private async _tick(): Promise<void> {

@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { installMockGeoLeaf, uninstallMockGeoLeaf } from "./setup.js";
 import { getMeasureConfig } from "../config.js";
-import { initPersistence, scheduleSave } from "../persistence.js";
+import { clearStorage, initPersistence, scheduleSave } from "../persistence.js";
 import { forgetMeasures } from "../measure-api.js";
 
 const KEY = "geoleaf.measure.fc";
@@ -30,8 +30,19 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.unstubAllGlobals();
     uninstallMockGeoLeaf();
     vi.useRealTimers();
+});
+
+/** A storage that refuses every access, as a browser policy makes it. */
+const refusing = new Proxy({} as Storage, {
+    get: () => () => {
+        throw new Error("storage refused");
+    },
+    ownKeys: () => {
+        throw new Error("storage refused");
+    },
 });
 
 describe("measure — forget step", () => {
@@ -39,6 +50,20 @@ describe("measure — forget step", () => {
         localStorage.setItem(KEY, JSON.stringify(collection));
         forgetMeasures();
         expect(localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it("🛑 erases what every profile saved, and no key of the page", () => {
+        localStorage.setItem("geoleaf.measure.profile-a", JSON.stringify(collection));
+        localStorage.setItem("geoleaf.measure.profile-b", JSON.stringify(collection));
+        localStorage.setItem("host.session", "precious");
+        forgetMeasures();
+        expect(Object.keys(localStorage)).toEqual(["host.session"]);
+    });
+
+    it("🛑 says it when the browser refuses, where the everyday erasure stays silent", () => {
+        vi.stubGlobal("localStorage", refusing);
+        expect(() => clearStorage(getMeasureConfig())).not.toThrow();
+        expect(() => forgetMeasures()).toThrow("storage refused");
     });
 
     it("cancels the save still waiting, so nothing comes back", () => {

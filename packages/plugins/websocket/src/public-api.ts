@@ -18,6 +18,7 @@
  */
 
 import type { WsPluginConfig } from "./config.js";
+import type { SubscribeOptions } from "./channel-manager.js";
 import type { MessageHandler, TransportState, WsMetrics } from "./transports/i-ws-transport.js";
 import {
     wsInit,
@@ -52,9 +53,19 @@ export interface GeoLeafWsApi {
     reconnect(): void;
     /** Current connection state. */
     readonly state: TransportState;
-    /** Subscribe to a named channel. Returns an idempotent unsubscribe function. */
-    subscribe(channel: string, handler: MessageHandler): () => void;
-    /** Unsubscribe from a channel by name. No-op if not subscribed. */
+    /**
+     * Subscribe to a named channel. Every subscriber of a channel receives its messages: to take
+     * the place of a handler, call the function its own subscription returned.
+     *
+     * @param options - `fromProfile: true` for a channel read in a profile, whose wildcards are
+     *   refused unless `init()` was given `allowProfileWildcards: true`.
+     * @returns An idempotent function that removes this subscriber, and no other.
+     */
+    subscribe(channel: string, handler: MessageHandler, options?: SubscribeOptions): () => void;
+    /**
+     * Unsubscribe every handler of the application from a channel, by name. No-op if it has none.
+     * The layers of the profile that read the same channel go on.
+     */
     unsubscribe(channel: string): void;
     /**
      * Send a message on a channel.
@@ -73,17 +84,16 @@ export interface GeoLeafWsApi {
  */
 export function buildPublicApi(): GeoLeafWsApi {
     return {
-        init: (config: WsPluginConfig): Promise<void> => wsInit(config),
-        destroy: (): void => wsDestroy(),
-        reconnect: (): void => wsReconnect(),
+        init: wsInit,
+        destroy: wsDestroy,
+        reconnect: wsReconnect,
         get state(): TransportState {
             return wsState();
         },
-        subscribe: (channel: string, handler: MessageHandler): (() => void) =>
-            wsSubscribe(channel, handler),
-        unsubscribe: (channel: string): void => wsUnsubscribe(channel),
-        send: (channel: string, payload: unknown): void => wsSend(channel, payload),
-        getSubscriptions: (): string[] => wsGetSubscriptions(),
-        getMetrics: (): WsMetrics => wsGetMetrics(),
+        subscribe: wsSubscribe,
+        unsubscribe: wsUnsubscribe,
+        send: wsSend,
+        getSubscriptions: wsGetSubscriptions,
+        getMetrics: wsGetMetrics,
     };
 }

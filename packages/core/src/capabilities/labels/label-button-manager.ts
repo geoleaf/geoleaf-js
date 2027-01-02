@@ -104,11 +104,10 @@ const LabelButtonManager: LabelButtonManagerApi = {
 
     _doSync(layerId: string): void {
         if (!layerId) return;
-        let button = document.querySelector(
-            `[data-layer-id="${layerId}"] .gl-layer-manager__label-toggle`
-        );
+        const row = `[data-layer-id="${CSS.escape(layerId)}"]`;
+        let button = document.querySelector(`${row} .gl-layer-manager__label-toggle`);
         if (!button) {
-            const layerItem = document.querySelector(`[data-layer-id="${layerId}"]`);
+            const layerItem = document.querySelector(row);
             if (!layerItem) return;
             const controlsContainer = layerItem.querySelector(".gl-layer-manager__item-controls");
             if (controlsContainer) {

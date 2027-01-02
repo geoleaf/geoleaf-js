@@ -28,7 +28,8 @@
  *
  *   DNS-01  no DELIVERABLE variant contains a secret pattern (JWT, literal `Bearer` or
  *           `Basic`,
- *           assigned key/password in its script AND its JSON form, key in a query string,
+ *           assigned key/password in its script, its JSON AND its environment-file form, under a
+ *           compound name or in several words, key in a query string,
  *           or in the path of an address, exact JSON key `token`/`secret`, home-made
  *           `X-Auth` header, private key, token with a publisher's prefix, credentials in
  *           an address) — in the raw file AND in its `.gz`/`.br` forms, because the token was also found in
@@ -66,7 +67,8 @@
  *   DNS-07  a file whose format this gate opens WAS opened: archive, PDF, tile, compressed
  *           twin (`lib/readable-parts.cjs`). Damaged, encrypted or over a bound of size or
  *           time, it is a defect. What the gate does not open at all — pixels, glyph
- *           outlines, other archives — is NAMED in its output.
+ *           outlines, other archives — is NAMED in its output. A symbolic link is a defect too:
+ *           a server follows it, and serves a file this gate never read.
  *           ⚠️ Until 2026-12-24 `.zip`, `.pdf` and `.pbf` were skipped by extension, as one
  *           number at the end of a green line: a key in a profile's archive shipped.
  *
@@ -92,6 +94,7 @@ const path = require("node:path");
 
 const { BENCH_DIR } = require("./lib/bench-dir.cjs");
 const { readableParts } = require("./lib/readable-parts.cjs");
+const { PATTERNS, WITNESSES } = require("./lib/secret-patterns.cjs");
 const { DEV_BACKEND_HOSTS, workstationHostsIn } = require("./lib/dev-backend.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -116,89 +119,6 @@ const C = {
  */
 const NON_DELIVERABLE = new Set(["deploy-local", BENCH_DIR]);
 
-/** Query parameters that carry a credential, by the names tile, data and routing services use. */
-const KEY_PARAMETERS = [
-    "key",
-    "(?:x-)?api[_-]?key",
-    "(?:access|app)[_-]?key",
-    "(?:ocp-apim-)?subscription[_-]?key",
-    "token",
-    "(?:access|auth)[_-]?token",
-    "app[_-]?(?:id|code)",
-    "auth",
-    "authorization",
-    "bearer",
-    "jwt",
-    "secret",
-    "client[_-]?secret",
-    "password",
-    "passwd",
-    "pwd",
-    "session[_-]?id",
-    "credentials?",
-    "signature",
-    "sig",
-];
-
-/**
- * Secret patterns. Each carries its name: a red must say WHAT was recognized,
- * otherwise the first reaction is to suspect the gate rather than the artifact.
- *
- * ⚠️ Do not look for bare `token` nor bare `secret`: the deploy output legitimately
- * contains them (auth-mode declarations `"auth": "bearer"` in the profiles, variable
- * names in the bundles). A gate reddening on the legitimate gets disabled — the exact
- * trajectory already recorded for an over-broad lint rule.
- */
-const PATTERNS = [
-    {
-        name: "JWT",
-        re: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
-    },
-    {
-        name: "en-tête Authorization avec valeur littérale",
-        re: /Authorization["'\s:]*[:=]?["'\s]*(?:Bearer|Basic)\s+[A-Za-z0-9._~+/-]{12,}/gi,
-    },
-    {
-        // The closing quote of a JSON key sits between the name and the colon: `["']?` on
-        // both sides is the whole difference between a script's form and a profile's.
-        name: "clé ou mot de passe assigné à un littéral",
-        re: /["']?\b(?:api[_-]?key|apikey|secret[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|auth[_-]?token|password|passwd)["']?\s*[:=]\s*["'][^"'\s]{8,}["']/gi,
-    },
-    {
-        // The exact JSON keys, quotes included, and a value without a space: a bare `token` or
-        // `secret` is a variable's name, and a label is a sentence.
-        name: "clé JSON « token » ou « secret » avec valeur littérale",
-        re: /"(?:token|secret)"\s*:\s*"[^"\s]{12,}"/gi,
-    },
-    {
-        name: "en-tête d'authentification maison avec valeur littérale",
-        re: /["']x-auth(?:-token|-key|orization)?["']\s*[:=]\s*["'][^"'\s]{8,}["']/gi,
-    },
-    {
-        // A literal value only: `?key=${k}` and `?key=`+k carry none, and are how code writes it.
-        name: "clé ou jeton dans une chaîne de requête",
-        re: new RegExp(`[?&](?:${KEY_PARAMETERS.join("|")})=[A-Za-z0-9._~%-]{12,}`, "gi"),
-    },
-    {
-        // After the segment that names it, and only when it looks drawn — a digit and a letter,
-        // no dot: after `/key/`, a folder or a page is the ordinary case.
-        name: "clé dans le chemin d'une adresse",
-        re: /\/(?:api[_-]?key|access[_-]?token|key|token|secret|signature)\/(?=[\w~=-]*\d)(?=[\w~=-]*[a-z])[\w~=-]{16,}(?=[/?#"'`\s]|$)/gi,
-    },
-    {
-        name: "clé privée (PEM)",
-        re: /-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----/g,
-    },
-    {
-        name: "jeton à préfixe d'éditeur",
-        re: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{20,}|[ps]k\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,})/g,
-    },
-    {
-        name: "identifiants dans une adresse",
-        re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@"'<>`\\]+:[^\s/@"'<>`\\]+@[^\s/"'`\\]+/gi,
-    },
-];
-
 /**
  * Is this file CODE rather than data? The workstation-host class of DNS-05 is not read there:
  * a bundle legitimately writes `https://localhost` as the base it resolves a relative address
@@ -211,113 +131,6 @@ function isCodeFolder(relInVariant) {
     return /^(?:dist|vendor)\//.test(relInVariant);
 }
 
-/**
- * DNS-06 — forged witnesses, and the legitimate neighbours they must not be confused with.
- *
- * 🛑 **Every value below is FORGED, and assembled from fragments on purpose**: written whole,
- * a witness would be a secret-shaped literal in a tracked file, and the commit scanner
- * (`gitleaks`, default rules) would redden on the guard of the guard. The fragments are joined
- * at run time; nothing here ever was a credential.
- */
-const FORGED = "FAUX" + "-" + "TEMOIN" + "-" + "0000";
-const WITNESSES = [
-    {
-        pattern: "JWT",
-        bites: ["ey" + "JFAUXFAUX0." + "FAUXFAUX0000." + "FAUXFAUX0000"],
-        passes: ["eyJ.court.court"],
-    },
-    {
-        pattern: "en-tête Authorization avec valeur littérale",
-        bites: ["Authorization: Bea" + "rer " + FORGED, `"Authorization": "Ba` + `sic ${FORGED}"`],
-        passes: ['"auth": "bearer"', '"auth": "basic"', "Authorization: Basic ${b64}"],
-    },
-    {
-        pattern: "clé ou mot de passe assigné à un littéral",
-        bites: [
-            `{"pass` + `word":"${FORGED}"}`,
-            `{ "api` + `Key": "${FORGED}" }`,
-            `pass` + `word: '${FORGED}'`,
-            `"client_` + `secret" : "${FORGED}"`,
-        ],
-        passes: [
-            '"password": "Mot de passe"',
-            'type:"password"',
-            '"apiKey": ""',
-            "apiKey:e.apiKey",
-        ],
-    },
-    {
-        pattern: "clé JSON « token » ou « secret » avec valeur littérale",
-        bites: [`{"to` + `ken":"${FORGED}"}`, `"sec` + `ret" : "${FORGED}"`],
-        passes: [
-            '"token": ""',
-            '"token": "Jeton du service"',
-            '"token": "court"',
-            "token:e.token",
-            '"secretary": "aaaaaaaaaaaaaaaa"',
-        ],
-    },
-    {
-        pattern: "en-tête d'authentification maison avec valeur littérale",
-        bites: [`"X-Au` + `th": "${FORGED}"`, `'x-auth-to` + `ken': '${FORGED}'`],
-        passes: ['"X-Author": "Mattieu-Pottier"', '"X-Auth": ""', '"X-Auth": t'],
-    },
-    {
-        pattern: "clé ou jeton dans une chaîne de requête",
-        bites: [
-            "https://tuiles.example/1/2/3.png?k" + "ey=" + FORGED,
-            "?a=1&to" + "ken=" + FORGED,
-            "?subscription-k" + "ey=" + FORGED,
-            "?q=Cayenne&app" + "id=" + FORGED,
-        ],
-        passes: [
-            "?key=${k}",
-            "?key=",
-            "?v=71b6e192",
-            "&token=court",
-            "?appid=${id}",
-            "?capid=" + "0".repeat(16),
-        ],
-    },
-    {
-        pattern: "clé dans le chemin d'une adresse",
-        bites: [
-            "https://tuiles.example/k" + "ey/faux0temoin0000fx/{z}/{x}/{y}.png",
-            "https://tuiles.example/to" + "ken/faux0temoin0000fx",
-        ],
-        passes: [
-            "https://docs.example/api/key/how-to-get-one",
-            "https://docs.example/token/0123456789012345",
-            "https://data.example/datasets/2ne0caym1gcwtbpsdtb3u511",
-        ],
-    },
-    {
-        pattern: "clé privée (PEM)",
-        bites: ["-----BEGIN " + "PRIVATE KEY-----", "-----BEGIN RSA " + "PRIVATE KEY-----"],
-        passes: ["-----BEGIN PUBLIC KEY-----", "-----BEGIN CERTIFICATE-----"],
-    },
-    {
-        pattern: "jeton à préfixe d'éditeur",
-        bites: [
-            "gh" + "p_" + "0".repeat(36),
-            "AK" + "IA" + "0".repeat(16),
-            "pk" + ".eyJ" + "0".repeat(24) + "." + "0".repeat(12),
-        ],
-        passes: ["sk-SK", "ghp_court", "task-0000000000000000000000"],
-    },
-    {
-        pattern: "identifiants dans une adresse",
-        bites: [
-            "https://faux" + ":" + FORGED + "@" + "donnees.example/wfs",
-            "postgres://u" + ":" + "p" + "@" + "base.example:5432/x",
-        ],
-        passes: [
-            "https://donnees.example/wfs?a=b@c",
-            "mailto:contact@example.org",
-            "https://example.org:8443/x",
-        ],
-    },
-];
 const WORKSTATION_WITNESSES = {
     bites: [
         "https://demo.geoleaf.local.test/ogc",
@@ -428,13 +241,19 @@ function* textsOf(file) {
     if (texts > 1) stats.opened++;
 }
 
-/** @param {string} dir @returns {string[]} every file, recursively */
+/** @param {string} dir @returns {string[]} every file, recursively; what is neither file nor folder is a defect */
 function walk(dir) {
     const out = [];
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const p = path.join(dir, entry.name);
         if (entry.isDirectory()) out.push(...walk(p));
         else if (entry.isFile()) out.push(p);
+        else {
+            errors.push(
+                `DNS-07 ${path.relative(DEPLOY, p)} — ni un fichier ni un dossier (lien symbolique ?).\n` +
+                    `        ${C.dim}Un serveur suit le lien et rend sa cible, que cette gate n'a pas lue.${C.x}`
+            );
+        }
     }
     return out;
 }

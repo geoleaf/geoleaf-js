@@ -12,6 +12,7 @@
  */
 import type { ExportOptions } from "../export.js";
 import { exportColumns } from "../export-columns.js";
+import { _str } from "../feature-id.js";
 import { buildXlsx } from "./xlsx-writer.js";
 
 interface GeoJSONFeature {
@@ -45,7 +46,7 @@ export function buildExcelBuffer(features: GeoJSONFeature[], options?: ExportOpt
             keys.map((k, i) => {
                 const v = cell(k, f.properties?.[k]);
                 const isNested = typeof v === "object" && v !== null;
-                return [titles[i] ?? k, isNested ? JSON.stringify(v) : (v ?? "")];
+                return [titles[i] ?? k, isNested ? _str(v) : (v ?? "")];
             })
         )
     );

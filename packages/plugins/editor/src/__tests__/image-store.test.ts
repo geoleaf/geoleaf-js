@@ -292,6 +292,23 @@ describe("uploadImage — réseau d'abord, local en secours", () => {
         expect(_stored).toHaveLength(1);
     });
 
+    it.each([
+        ["🛑 refuse une redirection dès que l'hôte a posé sa liste d'origines", true, "error"],
+        ["suit une redirection sans liste", false, undefined],
+    ])("%s", async (_case, isListed, redirect) => {
+        mountCore();
+        const host = (globalThis as unknown as { GeoLeaf?: Record<string, unknown> }).GeoLeaf;
+        if (!host) throw new Error("no core mounted");
+        const allows = (address: string) => !isListed || address.startsWith("https://a.test/");
+        host.Sync = { isWriteOriginAllowed: allows };
+        vi.mocked(fetch).mockResolvedValue({
+            ok: true,
+            json: async () => ({ url: "https://a.test/1" }),
+        } as Response);
+        await uploadImage(imageFile(), "https://a.test/up");
+        expect(vi.mocked(fetch).mock.calls[0]?.[1]?.redirect).toBe(redirect);
+    });
+
     it("retombe aussi quand le réseau JETTE", async () => {
         mountCore();
         vi.mocked(fetch).mockRejectedValue(new Error("network"));
@@ -419,6 +436,7 @@ describe("retryPendingImages — l'orphelin qui reçoit son appelant", () => {
             uploaded: 2,
             failed: 0,
             skipped: 0,
+            held: 0,
         });
         // 🛑 AN OBJECT CARRYING THE URL. This assertion read `[["i1","uploaded"]]` — the
         // literal string the plugin passed, which the core reads as `status.uploaded ===
@@ -442,6 +460,7 @@ describe("retryPendingImages — l'orphelin qui reçoit son appelant", () => {
             uploaded: 0,
             failed: 1,
             skipped: 0,
+            held: 0,
         });
         expect(db.updateImageUploadStatus).not.toHaveBeenCalled();
     });
@@ -458,6 +477,7 @@ describe("retryPendingImages — l'orphelin qui reçoit son appelant", () => {
             uploaded: 0,
             failed: 0,
             skipped: 1,
+            held: 0,
         });
         expect(fetch).not.toHaveBeenCalled();
         expect(_log.warn).toHaveBeenCalled();
@@ -1079,6 +1099,7 @@ describe("retryPendingImages — une photo gardée en octets", () => {
             uploaded: 1,
             failed: 0,
             skipped: 0,
+            held: 0,
         });
         const body = vi.mocked(fetch).mock.calls[0]![1]!.body as FormData;
         const sent = [...body.values()].find((v) => v instanceof File) as File;
@@ -1095,6 +1116,7 @@ describe("retryPendingImages — une photo gardée en octets", () => {
             uploaded: 0,
             failed: 0,
             skipped: 0,
+            held: 0,
         });
         expect(fetch).not.toHaveBeenCalled();
     });

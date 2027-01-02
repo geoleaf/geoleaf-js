@@ -78,6 +78,9 @@ const lang_de: LangDict = {
     "editor.sync.detail.state.quarantined": "Zurückgestellt",
     "editor.sync.detail.quarantined.title": "Zurückgestellte Erfassungen",
     "editor.sync.detail.requeueAll": "Alle wiederholen",
+    "editor.sync.detail.held": "Erfassung einer anderen Person, wartet auf deren erneute Anmeldung",
+    "editor.sync.detail.discardHeld.confirm":
+        "Diese Erfassung ist die Arbeit einer anderen Person: Sie geht verloren und wird nie gesendet.",
     "editor.sync.detail.discard": "Verwerfen",
     "editor.sync.detail.discard.confirm": "Diese Erfassung wird nie gesendet.",
     "editor.sync.detail.discard.yes": "Endgültig verwerfen",
@@ -87,11 +90,15 @@ const lang_de: LangDict = {
     "editor.error.editionNotPermitted": "Diese Ebene erlaubt diesen Vorgang nicht.",
     "editor.error.noWriteTarget":
         "Diese Ebene gibt keine Schreibadresse an: Es wurde nichts gesendet.",
+    "editor.error.writeTargetRefused":
+        "Die Anwendung lässt diese Schreibadresse nicht zu: Es wurde nichts gesendet.",
     "editor.error.operationNotSupported":
         "Der Server unterstützt diesen Vorgang nicht. Wenden Sie sich an Ihren Administrator.",
     "editor.error.server": "Serverfehler. Bitte versuchen Sie es erneut.",
     "editor.error.storageUnavailable":
         "Der Offline-Speicher ist nicht bereit: Es wurde nichts gespeichert. Ihre Eingabe bleibt im Formular; versuchen Sie es gleich noch einmal.",
+    "editor.error.heldByAnotherSession":
+        "Eine Eingabe zu diesem Objekt von einer anderen Person wartet auf deren erneute Anmeldung: Es wurde nichts gespeichert. Versuchen Sie es erneut, sobald sie gesendet wurde, oder verwerfen Sie sie in der Liste der ausstehenden Vorgänge.",
     "editor.error.permissionDenied": "Zugriff verweigert.",
     "editor.error.conflict": "Versionskonflikt erkannt.",
     "editor.error.minVertices": "Mindestanzahl an Stützpunkten erreicht.",

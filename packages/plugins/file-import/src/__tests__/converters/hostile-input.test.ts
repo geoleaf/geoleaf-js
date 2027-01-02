@@ -8,7 +8,8 @@ import type { Feature, LineString } from "geojson";
 import { gpxConverter } from "../../converters/gpx-converter.js";
 import { topojsonConverter, MAX_TOPOJSON_VERTICES } from "../../converters/topojson-converter.js";
 import { csvConverter } from "../../converters/csv-converter.js";
-import { MAX_WARNINGS } from "../../converters/i-converter.js";
+import { kmlConverter } from "../../converters/kml-converter.js";
+import { MAX_WARNINGS, type ConvertResult } from "../../converters/i-converter.js";
 
 function gpxWrap(inner: string): string {
     return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1">${inner}</gpx>`;
@@ -119,6 +120,120 @@ describe("hostile input — TopoJSON", () => {
             data: { features: Feature[] };
         };
         expect(result.data.features).toHaveLength(1);
+    });
+});
+
+/** What is said of a refused file; a converted one gives its number of features instead. */
+function refusalOf(result: ConvertResult | Promise<ConvertResult>): string | number {
+    const { data, issues } = result as ConvertResult;
+    return data.features.length || (issues?.[0]?.params["detail"] ?? issues?.[0]?.code ?? "");
+}
+
+describe("hostile input — what a TopoJSON geometry cites", () => {
+    const SQUARE = [
+        [0, 0],
+        [1, 1],
+    ];
+    const convert = (geometry: object, arcs: unknown[] = [SQUARE]) =>
+        topojsonConverter.convert(
+            JSON.stringify({
+                type: "Topology",
+                transform: { scale: [1, 1], translate: [0, 0] },
+                arcs,
+                objects: { one: geometry },
+            })
+        );
+
+    it("converts arcs cited by whole numbers", () => {
+        expect(refusalOf(convert({ type: "LineString", arcs: [0, -1] }))).toBe(1);
+        expect(refusalOf(convert({ type: "Point", coordinates: [1, 2, 3] }))).toBe(1);
+        expect(refusalOf(convert({ type: null }))).toBe(1);
+    });
+
+    it.each([
+        ["a text", ["0"]],
+        ["a list read as a text", "0000"],
+        ["a fraction", [0.5]],
+        ["nothing", [null]],
+        ["an object that says its length", { length: 1, 0: 0 }],
+    ])("refuses an arc cited by %s", (_what, arcs) => {
+        expect(refusalOf(convert({ type: "LineString", arcs }))).toMatch(/arc/);
+    });
+
+    it("refuses an arc, or a position, that is not a list", () => {
+        const line = { type: "LineString", arcs: [0] };
+        expect(refusalOf(convert(line, ["a".repeat(10)]))).toMatch(/not a list/);
+        expect(refusalOf(convert(line, [[{ length: 10 }, [0, 0]]]))).toMatch(/not a list/);
+        const point = { type: "Point", coordinates: { length: 10 } };
+        expect(refusalOf(convert(point))).toMatch(/not a list/);
+    });
+
+    it("counts a position by the numbers it carries", () => {
+        const wide = Array<number>(4_000).fill(0);
+        const arcs = Array<number>(3_000).fill(0);
+        expect(refusalOf(convert({ type: "LineString", arcs }, [[wide, wide]]))).toBe(
+            "topojsonTooLarge"
+        );
+    });
+});
+
+describe("hostile input — the size of a CSV", () => {
+    it("refuses more columns than a file has", () => {
+        const wide = (n: number) => `lat,lng${",c".repeat(n - 2)}\n4,-52`;
+        expect(refusalOf(csvConverter.convert(wide(2_000)))).toBe(1);
+        expect(refusalOf(csvConverter.convert(wide(2_001)))).toBe("more than 2000 columns");
+    });
+
+    it("refuses more cells than a conversion may read", () => {
+        const header = Array.from({ length: 1_998 }, (_, i) => `c${i}`).join(",");
+        const csv = (rows: number) => `lat,lng,${header}\n` + "4,-52\n".repeat(rows);
+        expect(refusalOf(csvConverter.convert(csv(2_500)))).toBe(2_500);
+        expect(refusalOf(csvConverter.convert(csv(2_501)))).toMatch(/more than 5000000 cells/);
+    });
+
+    it("reads a row for what it holds, not for what the header announces", () => {
+        let reads = 0;
+        const original = RegExp.prototype.test;
+        const header = Array.from({ length: 1_000 }, (_, i) => `c${i}`).join(",");
+        RegExp.prototype.test = function (text: string): boolean {
+            reads++;
+            return original.call(this, text);
+        };
+        try {
+            csvConverter.convert(`lat,lng,${header}\n` + "4,-52,7\n".repeat(500));
+        } finally {
+            RegExp.prototype.test = original;
+        }
+        // A handful of patterns per row: one per column would be 500 000.
+        expect(reads).toBeLessThan(10_000);
+    });
+});
+
+describe("hostile input — nested KML elements", () => {
+    const POINT = "<Point><coordinates>1,2</coordinates></Point>";
+    const kml = (inner: string) => `<kml><Document>${inner}</Document></kml>`;
+    const nest = (tag: string, n: number, inner: string) =>
+        `<${tag}>`.repeat(n) + inner + `</${tag}>`.repeat(n);
+
+    it("refuses a placemark held by another", () => {
+        const flat = `<Placemark>${POINT}</Placemark>`;
+        expect(refusalOf(kmlConverter.convert(kml(flat + flat)))).toBe(2);
+        expect(refusalOf(kmlConverter.convert(kml(nest("Placemark", 2, POINT))))).toBe(
+            "nested Placemark"
+        );
+        const wrapped = `<Placemark><MultiGeometry>${flat}</MultiGeometry></Placemark>`;
+        expect(refusalOf(kmlConverter.convert(kml(wrapped)))).toBe("nested Placemark");
+    });
+
+    it("refuses elements nested past any real file, never folders", () => {
+        const placemark = (n: number) =>
+            `<Placemark>${nest("MultiGeometry", n, POINT)}</Placemark>`;
+        expect(refusalOf(kmlConverter.convert(kml(placemark(10))))).toBe(1);
+        expect(refusalOf(kmlConverter.convert(kml(placemark(64))))).toMatch(/nested deeper/);
+        expect(refusalOf(kmlConverter.convert(kml(nest("Style", 65, ""))))).toMatch(
+            /nested deeper/
+        );
+        expect(refusalOf(kmlConverter.convert(kml(nest("Folder", 100, placemark(1)))))).toBe(1);
     });
 });
 

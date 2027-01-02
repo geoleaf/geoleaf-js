@@ -220,6 +220,39 @@ export function signInRefusal(answer: AuthRefusal): AuthError {
     return new AuthError("Authentication failed (" + status + ")", answer);
 }
 
+/** The statuses that send a client to another address. */
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+
+/**
+ * `init` for a request that carries a password, a code or a token: a redirection is not followed.
+ *
+ * On a `307` or a `308`, `fetch` sends the body again to the address the answer names, whatever
+ * its origin. `"manual"` rather than `"error"`: nothing is sent in either case, but `"error"` ends
+ * as a network failure, and the user of a misconfigured server was told to check their connection.
+ *
+ * @param init - The request's own init, left as it is.
+ * @returns A copy that does not follow redirections; read the answer with {@link isRedirected}.
+ */
+export function withoutRedirect(init: RequestInit): RequestInit {
+    return { ...init, redirect: "manual" };
+}
+
+/**
+ * Whether the server answered with a redirection, which {@link withoutRedirect} left unfollowed.
+ * Says it in the console: the address configured has to be the final one.
+ *
+ * @param response - The answer. A browser hides everything of a redirection but its `type`.
+ * @returns `true` for a redirection.
+ */
+export function isRedirected(response: Response): boolean {
+    if (response.type !== "opaqueredirect" && !REDIRECT_STATUSES.has(response.status)) return false;
+    console.warn(
+        "[GeoLeaf Connector] the authentication server answered with a redirection, which is not " +
+            "followed: it would receive the credentials. Configure the final address."
+    );
+    return true;
+}
+
 interface AuthResponse {
     token: string;
     expiresIn: number;
@@ -258,8 +291,8 @@ export const TRANSIENT_RENEWAL_STATUSES: ReadonlySet<number> = new Set([
  *
  * - `renewed` — a readable 2xx: the new token and its lifetime.
  * - `unavailable` — the exchange did not conclude IN TRANSIT: no network, the time budget
- *   spent, a body cut or stalled, or one of {@link TRANSIENT_RENEWAL_STATUSES}. Waiting may
- *   fix it, so the session is kept.
+ *   spent, a body cut or stalled, a redirection (never followed), or one of
+ *   {@link TRANSIENT_RENEWAL_STATUSES}. Waiting may fix it, so the session is kept.
  * - `refused` — the server answered and the answer cannot renew: any other non-2xx (401, 403,
  *   404 when no renewal is offered, 501…), or a 2xx received whole but unusable — HTML,
  *   another JSON shape, an `expiresIn` that is not a positive number. Under HTTPS such a body
@@ -399,7 +432,9 @@ export const AuthClient = {
      * a positive number, is refused rather than stored.
      *
      * @throws AuthError `"Invalid credentials"` on a 401, `"Network unavailable"` when the
-     *   exchange does not conclude in time or in transit, another message otherwise. A refusal
+     *   exchange does not conclude in time or in transit, `"Redirection refused"` when the server
+     *   answers with a redirection — never followed: the password would go with it —, another
+     *   message otherwise. A refusal
      *   — any non-2xx answer — carries its `status`, and the `problem` it declared as
      *   `application/problem+json` when it declared one.
      *
@@ -421,16 +456,19 @@ export const AuthClient = {
                 response = await fetchWithTimeout(
                     fetch,
                     endpoint,
-                    anonymousInit({
-                        method: "POST",
-                        headers: jsonHeaders(),
-                        body: JSON.stringify({ login, password: pwd }),
-                    }),
+                    withoutRedirect(
+                        anonymousInit({
+                            method: "POST",
+                            headers: jsonHeaders(),
+                            body: JSON.stringify({ login, password: pwd }),
+                        })
+                    ),
                     EXCHANGE_TIMEOUT_MS
                 );
             } catch {
                 throw new AuthError("Network unavailable");
             }
+            if (isRedirected(response)) throw new AuthError("Redirection refused");
             return await _parseAuthResponse(response, deadline, readRefusal);
         } finally {
             // Drop the reference to the password after use (OWASP A02). ⚠️ It does NOT
@@ -469,10 +507,12 @@ export const AuthClient = {
             response = await fetchWithTimeout(
                 fetch,
                 `${endpoint}/refresh`,
-                anonymousInit({
-                    method: "POST",
-                    headers: jsonHeaders({ authorization: bearer(currentToken) }),
-                }),
+                withoutRedirect(
+                    anonymousInit({
+                        method: "POST",
+                        headers: jsonHeaders({ authorization: bearer(currentToken) }),
+                    })
+                ),
                 EXCHANGE_TIMEOUT_MS
             );
         } catch (error) {
@@ -482,6 +522,8 @@ export const AuthClient = {
             };
         }
 
+        // The server did not refuse the token: it was asked at the wrong address.
+        if (isRedirected(response)) return { verdict: "unavailable", reason: "redirect" };
         if (TRANSIENT_RENEWAL_STATUSES.has(response.status)) {
             return { verdict: "unavailable", reason: `status ${response.status}` };
         }

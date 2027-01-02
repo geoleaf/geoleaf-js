@@ -83,6 +83,10 @@ export interface SavedFeature {
  * answered 404, and was told « Erreur serveur » — a server that was never asked. Not a
  * transport either: retrying cannot succeed until the profile declares where to write.
  *
+ * `"target-refused"` — the editor has an `api.baseUrl`, and nothing may be sent to it: it is
+ * outside the origins the host lists, or its text cannot carry a path. Refused before any
+ * request, at each write; not a transport either.
+ *
  * ⚠️ Distinct from `"client"` (a 4xx: THIS request is refused, another may
  * pass) and from `"forbidden"` (local decision, before any request).
  * `"capability"` carries a **server** refusal, definitive, bearing on the
@@ -91,6 +95,10 @@ export interface SavedFeature {
  * `"unavailable"` is this device's own: the layer writes through the offline store, and the
  * store is not there — its code did not load, or not yet. Nothing was sent, nothing is wrong
  * with the profile, and the same gesture can work a moment later.
+ *
+ * `"held"` — a capture of this entity made by somebody else, on this device, still waits to be
+ * sent: the two cannot be kept apart, and nothing was written. It can be made again once the
+ * other has left.
  */
 type PersistenceErrorKind =
     | "network"
@@ -101,7 +109,9 @@ type PersistenceErrorKind =
     | "forbidden"
     | "capability"
     | "no-target"
+    | "target-refused"
     | "unavailable"
+    | "held"
     | "unknown";
 
 /**

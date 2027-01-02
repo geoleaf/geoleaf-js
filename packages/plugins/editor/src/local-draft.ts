@@ -112,12 +112,17 @@ export function localDraftDeps(): LocalDraftDeps | null {
     return _deps;
 }
 
+/** The keys found in the session store; throws where the browser refuses it. */
+function _readKeptKeys(): string[] {
+    return Object.keys(globalThis.sessionStorage ?? {}).filter((key) =>
+        key.startsWith(LOCAL_DRAFT_KEY_PREFIX)
+    );
+}
+
 /** The keys of the entries kept in this tab, whatever their profile. */
 function _keptKeys(): string[] {
     try {
-        return Object.keys(globalThis.sessionStorage ?? {}).filter((key) =>
-            key.startsWith(LOCAL_DRAFT_KEY_PREFIX)
-        );
+        return _readKeptKeys();
     } catch {
         // A browser that refuses the store keeps nothing.
         return [];
@@ -189,7 +194,8 @@ export function hasLocalDraft(): boolean {
  * profile are erased, and the form still open is no longer kept when the page leaves. A core that
  * predates the member registers nothing.
  *
- * ⚠️ Done HERE, not in the engine chunk: forgetting must not wait for a file to come.
+ * ⚠️ Done HERE, not in the engine chunk: forgetting must not wait for a file to come. And it
+ * THROWS when the store refuses, so that the report says what stayed.
  *
  * @example
  * registerLocalDraftForget();
@@ -202,9 +208,9 @@ export function registerLocalDraftForget(): void {
     Reflect.apply(register, storage, [
         "editor",
         (): void => {
-            for (const key of _keptKeys()) globalThis.sessionStorage.removeItem(key);
             // The open form would be written again as the page leaves.
             void _engine?.then((engine) => engine.stopKeeping()).catch(() => undefined);
+            for (const key of _readKeptKeys()) globalThis.sessionStorage.removeItem(key);
         },
     ]);
 }

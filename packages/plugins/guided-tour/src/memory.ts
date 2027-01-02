@@ -76,10 +76,18 @@ export function keepSeen(chapter: string): void {
     write(local, ANSWER_KEY, { hasAnswered: true, seen: [...seen] });
 }
 
-/** Erases all of it: this plugin's part of "forget this device". */
+/**
+ * Erases all of it: this plugin's part of "forget this device".
+ *
+ * An erasure the browser refuses is thrown, so that the host's report says what stayed; the other storage
+ *   is emptied all the same.
+ */
 export function forgetMemory(): void {
-    write(local, ANSWER_KEY, null);
-    write(session, RESUME_KEY, null);
+    try {
+        localStorage.removeItem(ANSWER_KEY);
+    } finally {
+        sessionStorage.removeItem(RESUME_KEY);
+    }
 }
 
 /** Notes where the tour is, for a reload; `null` once it is over. */

@@ -1,7 +1,8 @@
 # Dependabot — mises à jour de dépendances automatisées.
 # https://docs.github.com/en/code-security/dependabot/dependabot-version-updates
 #
-# Deux écosystèmes : les dépendances npm du monorepo, et les actions du workflow CI.
+# Trois écosystèmes : les dépendances npm du monorepo, les actions du workflow CI, et les
+# images Docker des bancs.
 #
 # 🛑 LA RÈGLE D'EXPLOITATION, avant toute autre : **ne jamais merger le `package-lock.json`
 # d'une PR Dependabot.** Reprendre les seuls deltas de `package.json`, régénérer le lock par
@@ -168,3 +169,23 @@ updates:
       labels:
           - "dependencies"
           - "ci"
+
+    # ── Images Docker des bancs ──────────────────────────────────────────────────────────
+    # Les images de `docker-compose.*.yml` sont épinglées par empreinte : sans ce bloc, personne
+    # ne proposerait leurs correctifs. Une fois par mois : ce sont des bancs, rien n'en est livré.
+    # ⚠️ Les deux sondes des recettes serveur lisent leurs images dans
+    # `scripts/lib/probe-images.cjs`, que Dependabot ne connaît pas : les monter à la main.
+    - package-ecosystem: "docker-compose"
+      directory: "/"
+      schedule:
+          interval: "monthly"
+      cooldown:
+          default-days: 7
+      open-pull-requests-limit: 5
+      labels:
+          - "dependencies"
+      ignore:
+          # Une majeure de PostgreSQL ne relit pas le volume de données de la précédente.
+          - dependency-name: "postgis/postgis"
+            update-types:
+                - "version-update:semver-major"

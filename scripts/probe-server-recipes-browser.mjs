@@ -58,6 +58,7 @@ import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 
 const require = createRequire(import.meta.url);
 const { SECURITY_HEADER_TOKENS } = require("./lib/server-contract.cjs");
+const { PROBE_IMAGES: IMAGES } = require("./lib/probe-images.cjs");
 const registry = require("./lib/packages.cjs");
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -70,7 +71,6 @@ const SITE_CONFIRMED = ["tortues"];
 const HOST = "carte.example";
 const OTHER = "autre.example";
 const SUBPATH = "cartes/vacances/";
-const IMAGES = { nginx: "nginx:alpine", apache: "httpd:2.4" };
 
 const onlyAt = process.argv.indexOf("--only");
 const ONLY = onlyAt > 0 ? (process.argv[onlyAt + 1] ?? "") : "";

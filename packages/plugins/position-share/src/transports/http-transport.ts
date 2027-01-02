@@ -28,6 +28,9 @@ const TIMEOUT_MS = 10000;
  * leaves unauthenticated, silently. Setting a header here would not fix that; it would give a
  * second, competing source of truth for the token.
  *
+ * A redirection is not followed: the address was judged, and the one a redirection names — which
+ * would receive the position on a `307` or a `308` — was not. The sample is then dropped.
+ *
  * The sample is sent under the names `cfg` declares (`longitudeField`, `sendClientId`).
  *
  * @param cfg - The merged plugin configuration; `cfg.endpoint` must be set.
@@ -55,6 +58,7 @@ export function createHttpTransport(cfg: PluginConfig): IPositionTransport {
                     method: "POST",
                     headers: jsonHeaders(),
                     body: JSON.stringify(toWire(payload, cfg)),
+                    redirect: "error",
                 },
                 TIMEOUT_MS
             );

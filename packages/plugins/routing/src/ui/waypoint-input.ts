@@ -10,6 +10,7 @@ import { announce } from "@geoleaf/host-runtime";
 import type { Waypoint } from "../model.js";
 import { parseTypedPoint, type ParseRefusal } from "../parse-point.js";
 import { searchAddress, geocodingAvailable, type AddressHit } from "../geocode-seam.js";
+import { unawaited } from "../unawaited.js";
 import { makeButton, makeElement } from "./make-button.js";
 
 /**
@@ -211,13 +212,13 @@ export function createWaypointInput(
         announce(labels.found(hits.length), { key: "routing:found" });
     }
 
-    addBtn.addEventListener("click", () => void submit());
+    addBtn.addEventListener("click", () => unawaited(submit(), "The stop typed"));
     field.addEventListener("keydown", (e) => {
         // Enter submits. Without it the field needs a mouse to be useful, which is the same
         // accessibility failure the step list's move buttons exist to avoid.
         if (e.key === "Enter") {
             e.preventDefault();
-            void submit();
+            unawaited(submit(), "The stop typed");
         }
     });
     pickBtn.addEventListener("click", () => handlers.onPickOnMap());

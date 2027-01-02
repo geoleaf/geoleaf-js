@@ -175,7 +175,10 @@ describe("loaders/style-loader — T22 branch coverage", () => {
                 Promise.resolve({ ok: true, json: () => Promise.resolve(styleData) })
             );
             await StyleLoader.loadAndValidateStyle("p", "l", "s", "d.json", "layers/l");
-            expect(globalThis.fetch).toHaveBeenCalledWith(expect.stringContaining("custom/path"));
+            expect(globalThis.fetch).toHaveBeenCalledWith(
+                expect.stringContaining("custom/path"),
+                expect.anything()
+            );
         });
 
         it("strips trailing slash from configured path", async () => {
@@ -187,7 +190,10 @@ describe("loaders/style-loader — T22 branch coverage", () => {
                 Promise.resolve({ ok: true, json: () => Promise.resolve(styleData) })
             );
             await StyleLoader.loadAndValidateStyle("p", "l", "s", "d.json", "layers/l");
-            expect(globalThis.fetch).toHaveBeenCalledWith(expect.stringContaining("mybase/p/"));
+            expect(globalThis.fetch).toHaveBeenCalledWith(
+                expect.stringContaining("mybase/p/"),
+                expect.anything()
+            );
             expect(globalThis.fetch).not.toHaveBeenCalledWith(
                 expect.stringContaining("mybase//p/")
             );
@@ -201,7 +207,10 @@ describe("loaders/style-loader — T22 branch coverage", () => {
                 Promise.resolve({ ok: true, json: () => Promise.resolve({ id: "z" }) })
             );
             await StyleLoader.loadAndValidateStyle("p", "l", "s", "d.json", "layers/l");
-            expect(globalThis.fetch).toHaveBeenCalledWith(expect.stringContaining("profiles/"));
+            expect(globalThis.fetch).toHaveBeenCalledWith(
+                expect.stringContaining("profiles/"),
+                expect.anything()
+            );
         });
 
         it("falls back to 'profiles' when GeoLeaf.Config is absent", async () => {
@@ -212,7 +221,10 @@ describe("loaders/style-loader — T22 branch coverage", () => {
                 Promise.resolve({ ok: true, json: () => Promise.resolve({ id: "w" }) })
             );
             await StyleLoader.loadAndValidateStyle("p", "l", "s", "d.json", "layers/l");
-            expect(globalThis.fetch).toHaveBeenCalledWith(expect.stringContaining("profiles/"));
+            expect(globalThis.fetch).toHaveBeenCalledWith(
+                expect.stringContaining("profiles/"),
+                expect.anything()
+            );
         });
     });
 

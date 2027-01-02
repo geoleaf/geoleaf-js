@@ -80,6 +80,11 @@ export const ForgetDeviceContract = {
         return _recordedIds().filter((id) => !_steps.has(id));
     },
 
+    /** @returns whether a step is registered under `id` in this page. */
+    _has(id: string): boolean {
+        return _steps.has(id);
+    },
+
     /** @returns the registered steps with their ids, in registration order. */
     _entries(): Array<[string, ForgetStep]> {
         return [..._steps.entries()];

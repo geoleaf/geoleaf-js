@@ -16,11 +16,22 @@
  *   primary has never answered (non-2xx or network error). After a first
  *   answer, an outage leaves the layer as it is: what was received is newer
  *   than any snapshot.
- * - Outage: said once, when the primary stops answering.
+ * - Outage: said once, when the primary stops answering — a silence counts as one after
+ *   15 seconds, or after the interval when it is longer, within a minute.
+ * - One request at a time: a round that comes while the one before is still open is skipped.
+ * - Never a copy: the primary is asked with `no-store`. The snapshot is a file of the profile, and
+ *   may come from a cache: that is where it is found without a network.
  */
 
 import type { IRealtimeSource } from "./i-realtime-source.js";
 import { describeAddress, log } from "../log.js";
+import { MAX_ANSWER_BYTES, pollingInterval } from "../polling-limits.js";
+import { requestFeed } from "./feed-request.js";
+
+/** How long a server may stay silent before it is said to be out… */
+const SILENCE_MS = 15_000;
+/** … and at most, however rare the rounds are. */
+const MAX_SILENCE_MS = 60_000;
 
 /**
  * Fetches a URL at a fixed interval and forwards each response to the handlers.
@@ -32,6 +43,7 @@ import { describeAddress, log } from "../log.js";
 export class PollingSource implements IRealtimeSource {
     private readonly _url: string;
     private readonly _intervalMs: number;
+    private readonly _deadlineMs: number;
     private readonly _decoder: string;
     private readonly _fallbackUrl: string | undefined;
 
@@ -64,16 +76,30 @@ export class PollingSource implements IRealtimeSource {
      * must not cancel the other's requests. The pattern is the same — *one
      * controller per lifecycle owner* — the owner is what changes.
      *
-     * ⚠️ Recreated at first need after each `stop()`: an aborted
-     * `AbortController` is aborted **for life**, so reusing it would fail any
-     * request of a later `start()` outright — and `start()` after `stop()` is
-     * a NORMAL cycle here (resume on `visibilitychange`).
+     * ⚠️ One per ROUND, and `null` between two: it also says that a request is
+     * open, so that no second one is sent over a server that does not answer.
+     * An aborted `AbortController` is aborted **for life**, and `start()`
+     * after `stop()` is a NORMAL cycle here.
      */
     private _controller: AbortController | null = null;
 
-    constructor(url: string, intervalMs: number, decoder: string, fallbackUrl?: string) {
+    /**
+     * @param url - The address asked at each round.
+     * @param intervalMs - Time between two rounds, one second at least.
+     * @param decoder - The name of the decoder the answers are for.
+     * @param fallbackUrl - The snapshot shown while `url` has never answered.
+     * @param _maxBytes - Largest answer read; a larger one counts as a failure.
+     */
+    constructor(
+        url: string,
+        intervalMs: number,
+        decoder: string,
+        fallbackUrl?: string,
+        private readonly _maxBytes: number = MAX_ANSWER_BYTES
+    ) {
         this._url = url;
-        this._intervalMs = intervalMs;
+        this._intervalMs = pollingInterval(intervalMs);
+        this._deadlineMs = Math.min(Math.max(SILENCE_MS, this._intervalMs), MAX_SILENCE_MS);
         this._decoder = decoder;
         this._fallbackUrl = fallbackUrl;
     }
@@ -93,16 +119,16 @@ export class PollingSource implements IRealtimeSource {
     start(): void {
         if (this._timerId !== null) return;
         // Fetch immediately on start, then on each interval
-        void this._fetch();
+        void this._round();
         this._timerId = setInterval(() => {
             if (document.visibilityState === "hidden") return;
-            void this._fetch();
+            void this._round();
         }, this._intervalMs);
 
         // Suspend/resume on tab visibility change
         this._visibilityHandler = () => {
             if (document.visibilityState === "visible") {
-                void this._fetch();
+                void this._round();
             }
         };
         document.addEventListener("visibilitychange", this._visibilityHandler);
@@ -132,39 +158,36 @@ export class PollingSource implements IRealtimeSource {
         this._onRecovery?.();
     }
 
-    private async _fetch(): Promise<void> {
-        if (!this._handler) return;
-        const primaryOk = await this._fetchOne(this._url, false);
+    /** One round, unless the one before is still open. */
+    private async _round(): Promise<void> {
+        if (!this._handler || this._controller) return;
+        const controller = new AbortController();
+        this._controller = controller;
+        try {
+            await this._fetch(controller.signal);
+        } finally {
+            // Stopped, and maybe started again: the round in progress is then another one.
+            if (this._controller === controller) this._controller = null;
+        }
+    }
+
+    private async _fetch(signal: AbortSignal): Promise<void> {
+        const primaryOk = await this._fetchOne(this._url, false, signal);
         if (primaryOk) {
             this._isFallbackSpent = true;
             this._endOutage();
             return;
         }
         // Stopped meanwhile: the request was cancelled, not refused.
-        if (this._timerId === null) return;
+        if (signal.aborted) return;
         // A device without network says so itself; every feed of the map would repeat it.
         if (!this._isOut && navigator.onLine) {
             this._isOut = true;
             this._onOutage?.();
         }
         if (this._fallbackUrl && !this._isFallbackSpent) {
-            if (await this._fetchOne(this._fallbackUrl, true)) this._isFallbackSpent = true;
+            if (await this._fetchOne(this._fallbackUrl, true, signal)) this._isFallbackSpent = true;
         }
-    }
-
-    /**
-     * The body as the decoder needs it: bytes for GTFS-RT, parsed JSON for the JSON decoder and
-     * for any JSON response, raw TEXT otherwise.
-     *
-     * ⚠️ A third-party decoder used to receive only parsed JSON, which made the « proprietary
-     * format » `registerDecoder` advertises impossible over polling. A JSON response still
-     * arrives parsed, so a decoder written for JSON keeps working.
-     */
-    private async _readBody(resp: Response): Promise<unknown> {
-        if (this._decoder === "gtfs-rt") return resp.arrayBuffer();
-        const type = resp.headers?.get?.("content-type") ?? "";
-        if (this._decoder === "json" || type.includes("json") || type === "") return resp.json();
-        return resp.text();
     }
 
     /**
@@ -172,21 +195,26 @@ export class PollingSource implements IRealtimeSource {
      *
      * @returns `true` when the fetch returned 2xx and the handler was invoked.
      */
-    private async _fetchOne(url: string, isFallback: boolean): Promise<boolean> {
+    private async _fetchOne(
+        url: string,
+        isFallback: boolean,
+        signal: AbortSignal
+    ): Promise<boolean> {
         const tag = isFallback ? "[fallback]" : "";
-        if (typeof AbortController === "function") {
-            this._controller ??= new AbortController();
-        }
-        const signal = this._controller?.signal;
         try {
-            const resp = await fetch(url, signal ? { signal } : undefined);
-            if (!resp.ok) {
+            const answer = await requestFeed(url, {
+                deadlineMs: this._deadlineMs,
+                maxBytes: this._maxBytes,
+                signal,
+                decoder: this._decoder,
+                isLive: !isFallback,
+            });
+            if (!answer.ok) {
                 log.warn(
-                    `[realtime-layer][polling]${tag} ${describeAddress(url)} — HTTP ${resp.status}`
+                    `[realtime-layer][polling]${tag} ${describeAddress(url)} — HTTP ${answer.status}`
                 );
                 return false;
             }
-            const data = await this._readBody(resp);
             // 🛑 SECOND GUARD, AND IT IS NOT REDUNDANT WITH THE SIGNAL. Between
             // the response and this line there are TWO `await`s — reading the
             // body is itself asynchronous. `stop()` can land in that gap, and
@@ -195,8 +223,8 @@ export class PollingSource implements IRealtimeSource {
             // stopped layer. ⚠️ Testing `this._handler` is NOT enough —
             // `stop()` does not reset it to `null`, and nulling it would break
             // the `stop()` → `start()` cycle.
-            if (signal?.aborted) return false;
-            this._handler!(data, isFallback);
+            if (signal.aborted) return false;
+            this._handler!(answer.data, isFallback);
             if (isFallback) {
                 log.info(
                     `[realtime-layer][polling] using fallback snapshot ${describeAddress(url)}`

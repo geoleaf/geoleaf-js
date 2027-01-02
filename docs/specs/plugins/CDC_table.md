@@ -4,8 +4,8 @@ title: table — la vue tabulaire des couches, et son pont vers la carte
 plugin_id: table
 package: "@geoleaf-plugins/table"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 52edca6e9
-date: 1er janvier 2027
+verifie_contre: 386dcc701
+date: 2 janvier 2027
 ---
 
 # table — la vue tabulaire des couches, et son pont vers la carte
@@ -273,8 +273,12 @@ d'une source, et le fichier s'ouvre ailleurs (`export.ts`) :
   ⚠️ Une source qui porterait elle-même une propriété de ce nom la verrait écartée aussi.
 - **CSV** : une cellule, ou un nom de colonne, qui commence par `=`, `+`, `-`, `@`, une tabulation
   ou un retour chariot est écrite derrière une apostrophe, qu'un tableur lit comme « ceci est du
-  texte ». ⚠️ Un **nombre** garde son signe intact (`-5`, `+3.2`, `-0,75`, `-1.5e-3`) : le préfixer
-  en ferait du texte. Un numéro de téléphone `+33 6 12…` n'est pas un nombre, il est préfixé. Une
+  texte ». Le même signe est cherché après un séparateur (`,`, `;`, `|`, tabulation) ou un retour à la
+  ligne à l'intérieur de la cellule : un tableur réglé sur un autre séparateur en ferait une cellule. Là, un tiret devant de simples mots
+  reste une puce (`- deux lots`, `nord|-sud`) : sans opérateur, parenthèse ni référence, rien ne
+  s'exécute ; dans le doute, l'apostrophe est posée. ⚠️ Un **nombre** garde son signe intact (`-5`,
+  `+3.2`, `-0,75`, `-1.5e-3`) : le préfixer en ferait du texte. 🛑 La cellule est jugée **entière**
+  avant ses parties : coupée à sa virgule décimale, `-1,5+cmd|…` passerait pour un nombre. Un numéro de téléphone `+33 6 12…` n'est pas un nombre, il est préfixé. Une
   cellule qui contient un retour chariot est mise entre guillemets.
 - **KML** : les attributs vont dans la description en section CDATA ; un `]]>` qui la fermerait
   est découpé sur deux sections. Un polygone, seul ou dans un `MultiPolygon`, garde ses trous.
@@ -282,7 +286,9 @@ d'une source, et le fichier s'ouvre ailleurs (`export.ts`) :
   écrite (une chaîne qui écrit un nombre est acceptée). Une position qui n'en est pas une est
   omise ; un point sans position valide n'écrit ni géométrie en KML ni `wpt` en GPX ; une altitude
   non numérique est omise, la position gardée.
-- **Excel** : rien à changer — chaque cellule de texte est une chaîne en ligne, jamais une formule.
+- **KML, GPX et Excel** : les caractères que XML interdit sont retirés ; un seul rendait le fichier
+  illisible.
+- **Excel** : rien d'autre — chaque cellule de texte est une chaîne en ligne, jamais une formule.
 
 ⚠️ **`pageSize` n'a plus de défaut, il est `@deprecated`, et il n'est toujours lu nulle part.**
 

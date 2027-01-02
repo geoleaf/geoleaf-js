@@ -215,7 +215,7 @@ const _LayerManagerStyleSelector = {
         }
 
         const selectId = "style-selector-" + item.id;
-        const select = container.querySelector<HTMLSelectElement>("#" + selectId);
+        const select = container.querySelector<HTMLSelectElement>("#" + CSS.escape(selectId));
 
         if (!select) return;
 

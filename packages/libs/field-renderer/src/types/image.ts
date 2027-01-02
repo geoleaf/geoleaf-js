@@ -10,6 +10,8 @@
  *   maxSizeMb?: number        — TARGET size in MB after compression (default 5). Larger
  *                               images are resized+recompressed to fit; rejected only past 5× that
  *                               value before compression. See `image-compress.ts`.
+ *   keepMetadata?: boolean    — `true` to send a photo with its metadata (position, date,
+ *                               device). Default false: they are taken out first.
  * https://geoleaf.dev
  */
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
@@ -23,11 +25,11 @@ import {
     _uploadFile,
     _validateFile,
 } from "./field-media.js";
-import { compressToFit, PRECOMPRESSION_FACTOR } from "./image-compress.js";
+import { compressToFit, PRECOMPRESSION_FACTOR, type PhotoFieldConfig } from "./image-compress.js";
 
 function formRender(
     value: string | null | undefined,
-    fieldConfig: FieldConfig,
+    fieldConfig: PhotoFieldConfig,
     onChange: (v: string) => void,
     ctx: RenderCtx
 ): HTMLElement {
@@ -95,20 +97,16 @@ function formRender(
         }
         errorEl.hidden = true;
 
-        // The wait is only paid when compression is really needed.
-        // ⚠️ `maxSizeMb` is now the size aimed for AFTER compression: an 8 MB
-        // phone photo, until now refused with no recourse, now passes.
-        let toSend = file;
-        if (file.size > maxSizeMb * 1024 * 1024) {
-            dropZone.classList.add("is-uploading");
-            const outcome = await compressToFit(file, maxSizeMb);
-            dropZone.classList.remove("is-uploading");
-            if (outcome.error) {
-                showError(outcome.error);
-                return;
-            }
-            toSend = outcome.file;
+        // ⚠️ `maxSizeMb` is the size aimed for AFTER compression: an 8 MB phone photo passes. The
+        // content is judged here too, and the metadata taken out — see `compressToFit`.
+        dropZone.classList.add("is-uploading");
+        const outcome = await compressToFit(file, maxSizeMb, fieldConfig);
+        dropZone.classList.remove("is-uploading");
+        if (outcome.error) {
+            showError(outcome.error);
+            return;
         }
+        const toSend = outcome.file;
 
         if (endpoint) {
             dropZone.classList.add("is-uploading");

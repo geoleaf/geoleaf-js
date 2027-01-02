@@ -16,7 +16,7 @@
 
 import { getPluginConfig } from "./config.js";
 import { buildPublicApi } from "./public-api.js";
-import { endStudio, openStudio } from "./studio-api.js";
+import { endStudio, forgetStudio, openStudio } from "./studio-api.js";
 import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
@@ -61,6 +61,15 @@ getGeoLeaf()?.plugins?.register?.("studio", {
     label: "GeoLeaf Studio",
     healthCheck: () => typeof getGeoLeaf()?.Studio === "object",
 });
+
+// This plugin's part of "forget this device": the host's `GeoLeaf.Storage.forgetDevice()` runs it.
+// Registered here, not in the studio's own chunk: a draft left by an earlier visit has to go even
+// when the studio was never opened on this page. A core that predates the member registers nothing.
+const _storage = getGeoLeaf()?.Storage;
+const _registerForgetStep = _storage?.["registerForgetStep"];
+if (typeof _registerForgetStep === "function") {
+    Reflect.apply(_registerForgetStep, _storage, ["studio", forgetStudio]);
+}
 
 // 4 — Register the module: the teardown, and the menu entry.
 //

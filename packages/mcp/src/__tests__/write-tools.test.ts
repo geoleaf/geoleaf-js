@@ -805,7 +805,11 @@ describe("export_profile", () => {
         });
     });
 
-    it("refuses an address that carries a key", async () => {
+    it.each([
+        ["an address", "https://data.example.org/k.geojson?apikey=secret123"],
+        ["an address that leaves its scheme out", "//data.example.org/k.geojson?apikey=secret123"],
+        ["an address one slash short", "https:/data.example.org/k.geojson?apikey=secret123"],
+    ])("refuses a key carried by %s", async (_what, address) => {
         await addLayerTo(root, {
             profile: "kourou",
             layer: "k",
@@ -818,7 +822,11 @@ describe("export_profile", () => {
         const config = join(root, "kourou/layers/k/k_config.json");
         const text = await readFile(config, "utf8");
         expect(text).toContain("k.geojson");
-        await writeFile(config, text.replace("k.geojson", "k.geojson?apikey=secret123"), "utf8");
+        await writeFile(
+            config,
+            text.replace("https://data.example.org/k.geojson", address),
+            "utf8"
+        );
         const out = await exportProfile(
             root,
             { profile: "kourou", embed: "none" },
@@ -834,6 +842,8 @@ describe("export_profile", () => {
         ["a local name", "https://nas.local/s.geojson"],
         ["an internal IP, as the URL parser writes it", "https://[::ffff:7f00:1]/s.geojson"],
         ["a private IPv4", "https://192.168.1.10/s.geojson"],
+        ["an internal host, without a scheme", "//192.168.1.10/s.geojson"],
+        ["an internal host, one slash short", "https:/192.168.1.10/s.geojson"],
     ])("refuses an address a published map cannot read: %s", async (_what, address) => {
         await addLayerTo(root, {
             profile: "kourou",

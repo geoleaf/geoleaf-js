@@ -258,8 +258,8 @@ describe("the preview server", () => {
         };
         for (const name of ["x.html", "x.js", "x.mjs"])
             expect(await typeOf(name), name).toBe("application/octet-stream");
-        expect(await typeOf("x.svg")).toBe("image/svg+xml");
-        expect(await typeOf("x.geojson")).toBe("application/geo+json");
+        expect(await typeOf("x.svg")).toBe("image/svg+xml; charset=utf-8");
+        expect(await typeOf("x.geojson")).toBe("application/geo+json; charset=utf-8");
     });
 
     it("serves a closed list of files, modules as JavaScript, the page under its policy", async () => {

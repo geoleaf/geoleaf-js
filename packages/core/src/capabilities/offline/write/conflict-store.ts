@@ -35,6 +35,7 @@
 import { Log } from "../../../utils/log/index.js";
 import { StorageContract } from "../../../kernel/shared/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
+import { valueText } from "../../../utils/general/value-text.js";
 import { belongsToActiveProfile } from "../config-seam.js";
 import { authMark } from "./write-auth-mark.js";
 import { filteredUrl, judgeWriteAddress } from "./write-address.js";
@@ -110,7 +111,7 @@ export function markerOf(
 ): VersionMarker | null {
     const marker = row?.[versionProperty];
     if (marker === undefined || marker === null || marker === "") return null;
-    return { kind: "timestamp", value: String(marker) };
+    return { kind: "timestamp", value: valueText(marker) };
 }
 
 /**

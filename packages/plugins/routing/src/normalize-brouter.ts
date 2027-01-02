@@ -261,8 +261,10 @@ function readTurns(track: readonly Vertex[], hints: unknown): Turn[] {
     const turns: Turn[] = [];
     for (const hint of Array.isArray(hints) ? hints : []) {
         if (!Array.isArray(hint)) continue;
-        const vertex = track[Number(hint[0])];
-        const [maneuver, modifier] = COMMANDS[Number(hint[1])] ?? [];
+        const [rank, command] = hint as unknown[];
+        if (typeof rank !== "number" || typeof command !== "number") continue;
+        const vertex = track[rank];
+        const [maneuver, modifier] = COMMANDS[command] ?? [];
         if (maneuver && vertex) turns.push({ vertex, maneuver, ...(modifier ? { modifier } : {}) });
     }
     return turns.sort((a, b) => a.vertex.rank - b.vertex.rank);

@@ -18,8 +18,8 @@ vi.mock("flatgeobuf/lib/mjs/http-reader.js", () => ({
     HttpReader: { openSource: (...args: unknown[]) => mockOpenSource(...args) },
 }));
 
-vi.mock("flatgeobuf/lib/mjs/geojson/feature.js", () => ({
-    fromFeature: (_id: number, feature: unknown) => feature,
+vi.mock("../fgb-feature-guard.js", () => ({
+    guardedFromFeature: () => (_id: number, feature: unknown) => feature,
 }));
 
 /** Makes the reader serve these features for any bbox, under this header. */

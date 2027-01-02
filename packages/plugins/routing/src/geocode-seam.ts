@@ -7,6 +7,7 @@
  * https://geoleaf.dev
  */
 
+import { isPlace } from "./ask-engine.js";
 import { isUnknownArray, isUnknownRecord } from "@geoleaf/host-runtime";
 
 /**
@@ -101,7 +102,7 @@ export async function searchAddress(query: string): Promise<readonly AddressHit[
         // A match with no usable position is dropped rather than defaulted. `[0, 0]` would be a
         // stop off the coast of Africa that the user did not choose and cannot explain.
         if (typeof lat !== "number" || typeof lng !== "number") continue;
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        if (!isPlace([lng, lat])) continue;
         hits.push({
             label: typeof label === "string" && label !== "" ? label : `${lat}, ${lng}`,
             lat,

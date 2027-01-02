@@ -17,7 +17,12 @@
  *   1. ChannelManager.resubscribeAll() — re-activates all channel handlers.
  *   2. SendQueue.flush() → transport.send() — delivers queued messages in order.
  *
- * backoff formula: delay = min(initialDelayMs × 2^(attempt-1), maxDelayMs)
+ * backoff formula: delay = min(initialDelayMs × 2^(attempt-1), maxDelayMs), of which a random part
+ * between half and the whole is waited — so that the clients of a server that comes back do not
+ * all knock at once.
+ * The attempts are counted from the last connection that held 30 s: a server that accepts and
+ * closes at once is retried like one that refuses, and given up like it.
+ * Once given up, they start again when the network comes back (`online`), or by reconnect().
  * maxRetries: 0 = infinite retries (suitable for offline-first PWAs).
  */
 
@@ -44,17 +49,19 @@ import {
     emitMetricsUpdated,
 } from "./event-bus-bridge.js";
 
-/** A connection that has held this long had a token the server took: a later refusal is a new one. */
+/**
+ * A connection that has held this long was a good one: the attempts are counted afresh, and a token
+ * refused later is a new refusal.
+ */
 const HELD_MS = 30_000;
 
-/** What the transports read of the configuration. */
+/** What the transports read of the configuration: all of it, and how often to ask for an answer. */
 function transportConfigOf(config: ResolvedWsConfig): TransportConfig {
+    const { auth, heartbeat, ...rest } = config;
     return {
-        url: config.url,
-        ...(config.auth !== undefined && { auth: config.auth }),
-        ...(config.socketIo && { socketIo: config.socketIo }),
-        ...(config.mqtt && { mqtt: config.mqtt }),
-        ...(config.heartbeat.enabled && { keepAliveMs: config.heartbeat.intervalMs }),
+        ...rest,
+        ...(auth && { auth }),
+        ...(heartbeat.enabled && { keepAliveMs: heartbeat.intervalMs }),
     };
 }
 
@@ -75,7 +82,7 @@ export class ConnectionManager {
 
     private _state: TransportState = "disconnected";
     private _attempt = 0;
-    private _reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    private _reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     private _destroyed = false;
     /** True when the current connect() call is a reconnect attempt (not the initial connect). */
     private _isReconnect = false;
@@ -87,6 +94,11 @@ export class ConnectionManager {
     /** Current connection state. */
     get state(): TransportState {
         return this._state;
+    }
+
+    /** Connected, or about to be: there is nothing to start. */
+    private get _isUp(): boolean {
+        return this._state === "connected" || this._state === "connecting";
     }
 
     /**
@@ -123,7 +135,7 @@ export class ConnectionManager {
      */
     async connect(): Promise<void> {
         if (!this._transport || !this._config) return;
-        if (this._state === "connected" || this._state === "connecting") return;
+        if (this._isUp) return;
 
         this._setState("connecting");
         try {
@@ -134,7 +146,6 @@ export class ConnectionManager {
             // fall back to scheduling a reconnect. Cast to bypass TS control-flow narrowing
             // across the async boundary — the runtime check is valid.
             if ((this._state as string) === "connecting") {
-                this._setState("disconnected");
                 this._scheduleReconnect();
             }
         }
@@ -145,7 +156,7 @@ export class ConnectionManager {
      * No-op if already connected or connecting.
      */
     reconnect(): void {
-        if (this._state === "connected" || this._state === "connecting") return;
+        if (this._isUp) return;
         if (this._isRenewing) return;
         this._hasRenewed = false;
         this._attempt = 0;
@@ -185,7 +196,6 @@ export class ConnectionManager {
         if (this._destroyed) return;
 
         const wasReconnect = this._isReconnect;
-        this._attempt = 0;
         this._isReconnect = false;
         this._connectedSince = performance.now();
         this._setState("connected");
@@ -199,15 +209,12 @@ export class ConnectionManager {
         this._channelManager?.resubscribeAll();
 
         // Flush send queue
-        if (this._sendQueue) {
-            const queued = this._sendQueue.flush();
-            for (const msg of queued) {
-                try {
-                    this._transport!.send(msg.channel, msg.payload);
-                    this._metrics?.touchMessageSent();
-                } catch {
-                    // Failed to flush — discard silently (transport just reconnected)
-                }
+        for (const msg of this._sendQueue?.flush() ?? []) {
+            try {
+                this._transport!.send(msg.channel, msg.payload);
+                this._metrics?.touchMessageSent();
+            } catch {
+                // Failed to flush — discard silently (transport just reconnected)
             }
         }
 
@@ -227,7 +234,6 @@ export class ConnectionManager {
         if (this._destroyed) return;
         if (this._state === "disconnected" || this._state === "failed") return;
 
-        this._heartbeat?.stop();
         this._endConnection();
         const transport = this._config?.transport ?? "native-ws";
         if (reason === "heartbeat-timeout" && this._transport?.hasOwnHeartbeat) {
@@ -235,14 +241,12 @@ export class ConnectionManager {
         }
         emitDisconnected({ transport, reason });
 
-        this._setState("disconnected");
         this._scheduleReconnect();
     }
 
     private _onError(err: WsError): void {
         if (this._destroyed) return;
 
-        this._heartbeat?.stop();
         this._endConnection();
 
         // Auth errors → one renewal of the token when there is a way to, else FAILED, no retry
@@ -253,17 +257,19 @@ export class ConnectionManager {
         }
 
         // Other errors — let reconnect logic handle
-        this._setState("disconnected");
         this._scheduleReconnect();
     }
 
     // ─── Authentication ────────────────────────────────────────────────────────
 
-    /** Notes whether the connection that ends had held: its token was then a good one. */
+    /** Stops asking, and notes whether the connection that ends had held: nothing is counted then. */
     private _endConnection(): void {
+        this._heartbeat?.stop();
         const since = this._connectedSince;
         this._connectedSince = null;
-        if (since !== null && performance.now() - since >= HELD_MS) this._hasRenewed = false;
+        if (since === null || performance.now() - since < HELD_MS) return;
+        this._hasRenewed = false;
+        this._attempt = 0;
     }
 
     private _failAuth(error: WsError): void {
@@ -306,7 +312,9 @@ export class ConnectionManager {
 
     // ─── Reconnect backoff ─────────────────────────────────────────────────────
 
+    /** The connection is down: waits for the next attempt, or gives up. */
     private _scheduleReconnect(): void {
+        this._setState("disconnected");
         if (!this._config || this._destroyed) return;
 
         const { maxRetries, initialDelayMs, maxDelayMs } = this._config.reconnect;
@@ -314,35 +322,37 @@ export class ConnectionManager {
         // maxRetries > 0 and exceeded → FAILED
         if (maxRetries > 0 && this._attempt >= maxRetries) {
             this._setState("failed");
-            const transportName = this._config?.transport ?? "native-ws";
+            const { transport } = this._config;
             const error: WsError = {
                 code: "MAX_RETRIES_EXCEEDED",
-                message: `WebSocket reconnection failed after ${maxRetries} attempts.`,
-                transport: transportName,
+                message: `Reconnection failed after ${maxRetries} attempts.`,
+                transport,
                 attempt: this._attempt,
             };
-            emitFailed({ transport: transportName, error });
+            addEventListener("online", this._onOnline);
+            emitFailed({ transport, error });
             return;
         }
 
         this._attempt++;
-        const delay = Math.min(initialDelayMs * Math.pow(2, this._attempt - 1), maxDelayMs);
+        const full = Math.min(initialDelayMs * Math.pow(2, this._attempt - 1), maxDelayMs);
+        const delay = Math.floor(full * (0.5 + Math.random() / 2));
 
         this._setState("reconnecting");
         emitReconnecting({ attempt: this._attempt, nextDelayMs: delay });
 
         this._reconnectTimer = setTimeout(() => {
-            this._reconnectTimer = null;
             this._isReconnect = true;
             void this.connect();
         }, delay);
     }
 
+    /** The network came back after the attempts were over: what ended them may be gone. */
+    private readonly _onOnline = (): void => this.reconnect();
+
     private _clearReconnectTimer(): void {
-        if (this._reconnectTimer !== null) {
-            clearTimeout(this._reconnectTimer);
-            this._reconnectTimer = null;
-        }
+        removeEventListener("online", this._onOnline);
+        clearTimeout(this._reconnectTimer);
     }
 
     // ─── State helpers ─────────────────────────────────────────────────────────

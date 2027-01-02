@@ -76,14 +76,14 @@ core's; they are not repeated here, where they would drift.
 
 ## What the panel does
 
-| The gesture                            | It calls                                                           |
-| -------------------------------------- | ------------------------------------------------------------------ |
-| Save the selection of layers           | `GeoLeaf.Storage.Cache.Storage.saveLayerSelection(profileId, sel)` |
-| Download the profile                   | `GeoLeaf.Storage.CacheManager.cacheProfile(profileId, options)`    |
-| Stop a download                        | `GeoLeaf.Storage.CacheManager.cancelDownload()`                    |
-| Delete a profile's cache               | `GeoLeaf.Storage.CacheManager.clearCache(profileId)`               |
-| Retry the captures of one motive       | `GeoLeaf.Storage.requeueAll(motive)`                               |
-| Discard a capture set aside, confirmed | `GeoLeaf.Storage.discardQuarantined(entryId, localId)`             |
+| The gesture                      | It calls                                                           |
+| -------------------------------- | ------------------------------------------------------------------ |
+| Save the selection of layers     | `GeoLeaf.Storage.Cache.Storage.saveLayerSelection(profileId, sel)` |
+| Download the profile             | `GeoLeaf.Storage.CacheManager.cacheProfile(profileId, options)`    |
+| Stop a download                  | `GeoLeaf.Storage.CacheManager.cancelDownload()`                    |
+| Delete a profile's cache         | `GeoLeaf.Storage.CacheManager.clearCache(profileId)`               |
+| Retry the captures of one motive | `GeoLeaf.Storage.requeueAll(motive)`                               |
+| Discard a capture, confirmed     | `GeoLeaf.Storage.discardQuarantined(entryId, localId)`             |
 
 ⚠️ **A discard takes the entry's `localId` as it was LISTED.** That is the core's rule, not a
 detail of this panel: a capture cannot be destroyed by something that never enumerated it.

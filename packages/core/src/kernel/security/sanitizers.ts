@@ -13,6 +13,7 @@ import { Log } from "../../utils/log/index.js";
 import { validateUrl } from "./validators.js";
 import { parseInertHtml, parseInertSvg } from "./trusted-parse.js";
 import { errorMessage } from "../../utils/errors/error-message.js";
+import { valueText } from "../../utils/general/value-text.js";
 
 // ── Types ──
 
@@ -495,7 +496,7 @@ export function sanitizeHTML(
         return element;
     }
 
-    const str = typeof html === "string" ? html : String(html);
+    const str = typeof html === "string" ? html : valueText(html);
 
     if (options.stripAll) {
         (element as HTMLElement).textContent = stripHtml(str);

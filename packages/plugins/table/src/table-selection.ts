@@ -18,6 +18,7 @@ import {
     getSelectedFeatures,
 } from "./table-state.js";
 import { downloadFeatures, type ExportFormat, type ExportOptions } from "./export.js";
+import { _str } from "./feature-id.js";
 import { getAllLayerFeatures } from "./table-layer.js";
 import { TableRenderer as _TableRenderer } from "./renderer.js";
 import * as viewModel from "./view-model.js";
@@ -38,7 +39,7 @@ export function setSelection(ids: unknown[], add = false): void {
     if (!add) {
         tableState._selectedIds.clear();
     }
-    ids.forEach((id: unknown) => tableState._selectedIds.add(String(id)));
+    ids.forEach((id: unknown) => tableState._selectedIds.add(_str(id)));
     fireEvent("geoleaf:table:selectionChanged", {
         layerId: tableState._currentLayerId,
         selectedIds: Array.from(tableState._selectedIds),

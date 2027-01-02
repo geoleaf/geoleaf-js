@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/guided-tour",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf plugin: guided tour — a drop shows each button and says what it is for, chapter by chapter",

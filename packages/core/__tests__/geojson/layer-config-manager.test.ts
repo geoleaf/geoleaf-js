@@ -301,7 +301,8 @@ describe("geojson/layer-config-manager", () => {
                 styles: { ...layerDef.styles, directory: "themes-alt" },
             } as never);
             expect(globalThis.fetch).toHaveBeenCalledWith(
-                "profiles/p1/layers/lyr1/themes-alt/defaut.json"
+                "profiles/p1/layers/lyr1/themes-alt/defaut.json",
+                expect.anything()
             );
         });
     });

@@ -422,6 +422,11 @@ export interface GalleryPhoto {
 export interface GalleryOptions {
     readonly maxCount?: number;
     readonly maxSizeMb?: number;
+    /**
+     * `true` to send a photo with its metadata — position, date, device. They are removed by
+     * default, and lost all the same when the photo has to be compressed to fit `maxSizeMb`.
+     */
+    readonly keepMetadata?: boolean;
     readonly uploadEndpoint?: string;
 }
 
@@ -434,6 +439,11 @@ export interface HoursOptions {
 /** Options of the `image` widget. */
 export interface ImageOptions {
     readonly maxSizeMb?: number;
+    /**
+     * `true` to send a photo with its metadata — position, date, device. They are removed by
+     * default, and lost all the same when the photo has to be compressed to fit `maxSizeMb`.
+     */
+    readonly keepMetadata?: boolean;
     readonly uploadEndpoint?: string;
 }
 

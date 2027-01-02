@@ -30,6 +30,8 @@
  * @version 3.0.0
  */
 
+import { readJsonWithin } from "../../kernel/geojson/response-ceiling.js";
+
 /**
  * Which of the two failure modes {@link fetchBounded} ran into.
  *
@@ -48,18 +50,21 @@ type BoundedFetchFailure = "timeout" | "network";
 export class BoundedFetchError extends Error {
     /** `"timeout"` when the deadline fired, `"network"` otherwise. */
     readonly kind: BoundedFetchFailure;
-    /** URL that was being fetched, for a message a user can act on. */
+    /** What was being fetched, for a message a user can act on: without credentials nor query. */
     readonly url: string;
 
     constructor(kind: BoundedFetchFailure, url: string, options?: { cause?: unknown }) {
+        // An error ends in a log, its members too: the address is named without its credentials nor its query,
+        // where a service key often travels.
+        const address = url.replace(/^(\w+:\/\/)[^/?#]*@|[?#].*$/g, "$1");
         super(
             kind === "timeout"
-                ? `[fetchBounded] request timed out: ${url}`
-                : `[fetchBounded] network request failed: ${url}`
+                ? `[fetchBounded] request timed out: ${address}`
+                : `[fetchBounded] network request failed: ${address}`
         );
         this.name = "BoundedFetchError";
         this.kind = kind;
-        this.url = url;
+        this.url = address;
         if (options?.cause !== undefined) {
             (this as { cause?: unknown }).cause = options.cause;
         }
@@ -122,5 +127,67 @@ export async function fetchBounded(
         // failed request, piling up for as long as the network stays down.
         clearTimeout(timer);
         callerSignal?.removeEventListener("abort", onCallerAbort);
+    }
+}
+
+/**
+ * Reads one JSON file of a profile — its configuration, a layer list, a style — up to 20 MiB.
+ *
+ * @param response - The answer, body not yet consumed.
+ * @param url - The address it came from, for the error.
+ * @returns The parsed value. Rejects with a `ResponseTooLargeError` over the ceiling, and with a
+ *   `SyntaxError` when the text is not JSON.
+ */
+export function readProfileJson(response: Response, url: string): Promise<unknown> {
+    return readJsonWithin(response, url, 20 * 1024 * 1024);
+}
+
+/** How long a host may take to start answering, in {@link readBounded}. */
+const ANSWER_MS = 30_000;
+/** How long the body may take once the answer has begun: a slow and honest host is let finish. */
+const BODY_MS = 120_000;
+
+/**
+ * Fetches a resource and reads it WHOLE under a deadline — {@link fetchBounded} lets go at the
+ * headers, and a host that answers them then stops would hold the read for ever.
+ *
+ * The host has 30 seconds to answer, then two minutes to send the body. The size is the reader's
+ * to bound: see `readTextWithin` and `readJsonWithin`.
+ *
+ * @param url - Request URL.
+ * @param read - Judges the answer and reads its body; what it throws comes out unchanged.
+ * @param init - Standard `RequestInit`; its `signal` stops the request and the read.
+ * @returns What `read` gave. Rejects with a {@link BoundedFetchError} of kind `"timeout"` when the
+ *   host was too slow, with the signal's own reason when the caller gave up, and with the error of
+ *   `fetch` itself when the host could not be reached.
+ * @example
+ * const style = await readBounded(url, (response) => readProfileJson(response, url));
+ */
+export async function readBounded<T>(
+    url: string,
+    read: (response: Response) => Promise<T>,
+    init: RequestInit = {}
+): Promise<T> {
+    const controller = new AbortController();
+    const { signal: ours } = controller;
+    const caller = init.signal;
+    const giveUp = (): void => controller.abort(new BoundedFetchError("timeout", url));
+    const relay = (): void => controller.abort(caller?.reason);
+    // Raced, not merely aborted: a body that ignores the signal must not hold the page either.
+    const cut = new Promise<never>((_resolve, reject) =>
+        ours.addEventListener("abort", () => reject(ours.reason as Error), { once: true })
+    );
+    cut.catch(() => undefined);
+    let timer = setTimeout(giveUp, ANSWER_MS);
+    if (caller?.aborted) relay();
+    else caller?.addEventListener("abort", relay, { once: true });
+    try {
+        const response = await Promise.race([fetch(url, { ...init, signal: ours }), cut]);
+        clearTimeout(timer);
+        timer = setTimeout(giveUp, BODY_MS);
+        return await Promise.race([read(response), cut]);
+    } finally {
+        clearTimeout(timer);
+        caller?.removeEventListener("abort", relay);
     }
 }

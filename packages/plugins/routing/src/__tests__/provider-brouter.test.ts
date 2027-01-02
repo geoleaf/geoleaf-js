@@ -206,7 +206,14 @@ describe("BRouter — la réponse", () => {
     });
 
     it("lit les ronds-points et les embranchements, et ignore ce qui n'est pas une manœuvre", () => {
-        const voicehints = [[1, 13, 2, 0, 0], [2, 8, 0, 0, 0], [3, 16, 0, 0, 0], [3, 99], null];
+        const voicehints = [
+            [1, 13, 2, 0, 0],
+            [2, 8, 0, 0, 0],
+            [3, 16, 0, 0, 0],
+            [3, 99],
+            null,
+            [{ valueOf: 1, toString: 1 }, 2],
+        ];
         const route = normalizeBrouter(track([0, 1, 2, 3, 4], { voicehints }), stopsAt(0, 4))!;
         expect(route.legs[0]!.steps.map((s) => [s.maneuver, s.modifier])).toEqual([
             ["depart", undefined],

@@ -126,9 +126,12 @@ open nothing and leave a warning in the log.
 opened elsewhere:
 
 - **CSV** — a cell or a column name that starts with `=`, `+`, `-`, `@`, a tab or a carriage return
-  is written behind an apostrophe, so a spreadsheet does not run it as a formula. A number keeps
-  its sign (`-5`, `+3.2`, `-0,75`); a phone number such as `+33 6 12…` is not a number and is
-  prefixed.
+  is written behind an apostrophe, so a spreadsheet does not run it as a formula. So is the part of a
+  cell that follows a `,`, a `;`, a `|`, a tab or a line break: a spreadsheet may read the file with
+  another separator than the one it was written with (`a;=1+1` becomes `a;'=1+1`). A number keeps
+  its sign (`-5`, `+3.2`, `-0,75`), and the cell is judged whole (`-1,5*2` is prefixed); a phone
+  number such as `+33 6 12…` is not a number and is prefixed. Inside a cell, a dash before plain
+  words stays a list mark (`- two items`, `north|-south`).
 - **CSV and Excel** (2.2.0) — columns bear the titles of the table, and a moment whose zone is known is written in the
   reader's time with its offset (`2027-01-01 14:05 -03:00`). A property the table does not show, or whose title is already
   taken, keeps its name; `exportHeaders: "fields"` keeps them all. GeoJSON, KML and GPX keep the values of the source.
@@ -139,6 +142,8 @@ opened elsewhere:
 - **KML and GPX** — a position whose longitude or latitude is not a number is left out, a point
   without one writes no geometry (KML) or no waypoint (GPX), and an altitude that is not a number
   is dropped.
+- **KML, GPX and Excel** — the characters XML forbids (control characters, half a surrogate pair)
+  are dropped: a single one made the whole file unreadable.
 
 ---
 

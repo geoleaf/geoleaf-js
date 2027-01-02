@@ -825,7 +825,7 @@ describe("4.5 — push et réconciliation d'identité", () => {
             if (init?.method === "POST") return { status: 409, body: { code: "23505" } };
             // The re-read goes through the CLIENT identity — the only key both sides share.
             expect(url).toContain(`local_id=eq.${encodeURIComponent(created.localId)}`);
-            return { status: 200, body: [{ id: 77 }] };
+            return { status: 200, body: [{ id: 77, local_id: created.localId }] };
         });
 
         const report = await pushOutbox();
@@ -882,7 +882,7 @@ describe("4.5 — push et réconciliation d'identité", () => {
         serve((url, init) => {
             if (init?.method === "POST") return { status: 201, body: [] };
             expect(url).toContain(`local_id=eq.${encodeURIComponent(created.localId)}`);
-            return { status: 200, body: [{ id: 88 }] };
+            return { status: 200, body: [{ id: 88, local_id: created.localId }] };
         });
 
         const report = await pushOutbox();

@@ -55,6 +55,7 @@ import {
 import { normalizeProfilesBasePath } from "../../../utils/general/profiles-base-path.js";
 import { readJsonWithin } from "../response-ceiling.js";
 import { errorMessage } from "../../../utils/errors/error-message.js";
+import { valueText } from "../../../utils/general/value-text.js";
 
 const getState = () => GeoJSONShared.state;
 
@@ -798,7 +799,7 @@ type BadgedFeature = { id?: unknown; properties?: Record<string, unknown> | null
 /** The key the layer store itself upserts by: the feature's `id`, else `properties.id`. */
 function _featureKey(feature: BadgedFeature): string | null {
     const raw = feature.id ?? feature.properties?.["id"];
-    return raw == null ? null : String(raw);
+    return raw == null ? null : valueText(raw);
 }
 
 /**

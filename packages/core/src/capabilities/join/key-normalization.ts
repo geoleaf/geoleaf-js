@@ -33,6 +33,9 @@ type NormalizedKey =
 
 const NONE: NormalizedKey = { kind: "none" };
 
+/** Longest key a `padStart` may write, as the schema says: every row and every entity pays it. */
+const MAX_PAD = 64;
+
 function _toText(raw: unknown, unwrap: boolean): string | null {
     let value = raw;
     if (Array.isArray(value)) {
@@ -80,7 +83,7 @@ export function normalizeKey(raw: unknown, rule?: KeyNormalization): NormalizedK
     if (rule?.case === "upper") key = key.toUpperCase();
     else if (rule?.case === "lower") key = key.toLowerCase();
     if (rule?.padStart && key.length > 0) {
-        key = key.padStart(rule.padStart.length, rule.padStart.char || "0");
+        key = key.padStart(Math.min(rule.padStart.length, MAX_PAD), rule.padStart.char || "0");
     }
     if (key.length === 0) return NONE;
     if (rule?.ignore?.includes(key)) return { kind: "ignored", key };

@@ -69,6 +69,28 @@ describe("configuration validation", () => {
         expect(problems[0].key).toBe("channel");
     });
 
+    // The connection is the page's; the channel is the profile's.
+    it.each([
+        ["a multi-level wildcard", "fleet/#"],
+        ["a single-level wildcard", "fleet/+/pos"],
+        ["a line feed", "pos\n"],
+        ["a NUL", "pos" + String.fromCharCode(0)],
+        ["a C1 control character", "pos" + String.fromCharCode(0x85)],
+        ["more than 256 characters", "p".repeat(257)],
+        ["a value that is not a text", 42 as unknown as string],
+    ])("@security rejects a WebSocket channel with %s", (_name, channel) => {
+        const problems = validateConfig(cfg({ transport: "websocket", channel }));
+        expect(problems.map((p) => p.key)).toEqual(["channel"]);
+        expect(problems[0]?.message).not.toContain(String(channel));
+    });
+
+    it("accepts an ordinary channel, up to 256 characters, and reads none for another transport", () => {
+        for (const channel of ["positions", "fleet/équipe-1/pos", "p".repeat(256)]) {
+            expect(validateConfig(cfg({ transport: "websocket", channel }))).toEqual([]);
+        }
+        expect(validateConfig(cfg({ channel: "fleet/#" }))).toEqual([]);
+    });
+
     // The point of the open registry: a key nobody knows yet is NOT a configuration error,
     // because a third-party transport registers after the profile is read.
     it("does not reject an unknown transport key", () => {

@@ -162,6 +162,11 @@ const langStorageEs: StorageLangDict = {
         "{0} capturas no se enviarán nunca. Esta acción es definitiva.",
     "storage.quarantine.discard.confirm_one":
         "{0} captura no se enviará nunca. Esta acción es definitiva.",
+    "storage.quarantine.heldForOwner": "de otra persona, a la espera de que vuelva a conectarse",
+    "storage.quarantine.discardHeld.confirm":
+        "{0} capturas de otra persona se perderán y no se enviarán nunca. Esta acción es definitiva.",
+    "storage.quarantine.discardHeld.confirm_one":
+        "{0} captura de otra persona se perderá y no se enviará nunca. Esta acción es definitiva.",
     "storage.quarantine.discard.yes": "Abandonar definitivamente",
     "storage.quarantine.requeued": "{0} capturas devueltas a la cola",
     "storage.quarantine.requeued_one": "{0} captura devuelta a la cola",

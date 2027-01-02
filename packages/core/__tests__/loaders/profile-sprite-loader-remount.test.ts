@@ -127,7 +127,10 @@ describe("profile sprite — mount, unmount, mount of another profile", () => {
 
         expect(spriteRoots()).toHaveLength(1);
         expect(symbolIds()).toEqual(["rb-diamond"]);
-        expect(fetchMock).toHaveBeenLastCalledWith("https://sprites.example.test/b.svg");
+        expect(fetchMock).toHaveBeenLastCalledWith(
+            "https://sprites.example.test/b.svg",
+            expect.anything()
+        );
     });
 
     it("an injection still in flight at the teardown inserts nothing afterwards", async () => {

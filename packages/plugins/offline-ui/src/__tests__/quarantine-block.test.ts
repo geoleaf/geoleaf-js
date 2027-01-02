@@ -29,6 +29,7 @@ interface Row {
     localId: string;
     state: string;
     quarantine?: string;
+    heldForOwner?: true;
 }
 
 let rows: Row[];
@@ -245,6 +246,38 @@ describe("le bloc de quarantaine — abandonner", () => {
         await flush();
         expect(notif.success).not.toHaveBeenCalled();
         expect(notif.error).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("le bloc de quarantaine — la saisie retenue d'une autre personne", () => {
+    const HELD: Row = {
+        entryId: "update:sites:srv:c1",
+        localId: "srv:c1",
+        state: "pending",
+        heldForOwner: true,
+    };
+
+    test("🛑 elle a son groupe, avec l'abandon pour seule sortie", async () => {
+        rows = [HELD, { entryId: "update:sites:srv:c2", localId: "srv:c2", state: "pending" }];
+        const root = await build();
+        expect(root.hidden).toBe(false);
+        const [group, ...others] = groupsOf(root);
+        expect(others).toEqual([]);
+        expect(group?.reason).toBe("heldForOwner");
+        expect(group?.text).toContain("1 — ");
+        expect(group?.requeue).toBeNull();
+        expect(group?.discard).not.toBeNull();
+    });
+
+    test("🛑 la confirmation dit que c'est le travail de quelqu'un d'autre", async () => {
+        rows = [HELD];
+        const root = await build();
+        groupsOf(root)[0]?.discard?.click();
+        await flush();
+        await flush();
+        const asked = confirmDialog.mock.calls[0]?.[0] as { message?: unknown } | undefined;
+        expect(String(asked?.message)).toContain("discardHeld.confirm");
+        expect(storage.discardQuarantined.mock.calls).toEqual([["update:sites:srv:c1", "srv:c1"]]);
     });
 });
 

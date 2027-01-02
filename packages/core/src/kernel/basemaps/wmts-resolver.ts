@@ -34,7 +34,9 @@
  */
 
 import { Log } from "../../utils/log/index.js";
+import { readBounded } from "../../utils/general/fetch-bounded.js";
 import { validateUrl } from "../../utils/general/utils-base.js";
+import { readTextWithin } from "../geojson/response-ceiling.js";
 import { parseXml } from "../security/trusted-parse.js";
 import type { BasemapDefinition, WmtsConfig, WmsConfig } from "./basemaps-types.js";
 
@@ -534,7 +536,8 @@ export async function resolveWmtsTilesUrl(
     // Security: validate GetCapabilities URL before fetch
     const safeCapsUrl = validateUrl(resolvedCapsUrl, ["http:", "https:"]);
     if (!safeCapsUrl) {
-        Log.error("[GeoLeaf.WMTS] Invalid GetCapabilities URL:", resolvedCapsUrl);
+        // As declared: the log redacts a key it recognises, the one added here is not its to find.
+        Log.error("[GeoLeaf.WMTS] Invalid GetCapabilities URL:", capsUrl);
         return null;
     }
 
@@ -547,27 +550,31 @@ export async function resolveWmtsTilesUrl(
     // Return cached result if available
     const cached = _wmtsCache.get(cacheKey);
     if (cached) {
-        Log.debug("[GeoLeaf.WMTS] Cache hit for:", cacheKey);
+        Log.debug("[GeoLeaf.WMTS] Cache hit for:", capsUrl, config.layer);
         return cached;
     }
 
     try {
-        const response = await fetch(safeCapsUrl, {
-            method: "GET",
-            headers: { Accept: "application/xml, text/xml" },
-            signal: signal ?? null,
-        });
+        const xml = await readBounded(
+            safeCapsUrl,
+            async (response) => {
+                // The default ceiling, 50 MiB: a national service describes thousands of layers.
+                if (response.ok) return readTextWithin(response, safeCapsUrl);
+                Log.error(
+                    "[GeoLeaf.WMTS] GetCapabilities request failed:",
+                    response.status,
+                    response.statusText
+                );
+                return null;
+            },
+            {
+                method: "GET",
+                headers: { Accept: "application/xml, text/xml" },
+                signal: signal ?? null,
+            }
+        );
+        if (xml === null) return null;
 
-        if (!response.ok) {
-            Log.error(
-                "[GeoLeaf.WMTS] GetCapabilities request failed:",
-                response.status,
-                response.statusText
-            );
-            return null;
-        }
-
-        const xml = await response.text();
         const tileUrl = parseWmtsCapabilities(xml, config.layer, config.tileMatrixSet, format);
         if (!tileUrl) return null;
 

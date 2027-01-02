@@ -75,6 +75,13 @@ describe("logger — `warn` and `error` consult NO message predicate", () => {
         expect(console.error).toHaveBeenCalledTimes(2);
     });
 
+    it("an argument that cannot be turned into text does not make the log throw", () => {
+        Log.setLevel?.("debug");
+        const properties = { toString: 1, valueOf: 1 };
+        expect(() => Log.debug("read", properties)).not.toThrow();
+        expect(() => Log.info("read", properties)).not.toThrow();
+    });
+
     it("translating a warn message therefore cannot change whether it is shown", () => {
         Log.setLevel?.("debug");
         enableQuiet();

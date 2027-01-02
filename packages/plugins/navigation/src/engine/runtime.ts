@@ -7,7 +7,8 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import type { RouteResult, Waypoint } from "@geoleaf-plugins/routing";
+import { Log } from "@geoleaf/host-runtime";
+import type { RouteFailure, RouteResult, Waypoint } from "@geoleaf-plugins/routing";
 import type {
     GuidanceRuntime,
     GuidanceListener,
@@ -123,6 +124,49 @@ function fanOut<T>(listeners: ReadonlySet<(value: T) => void>): (value: T) => vo
     };
 }
 
+/** A new route and its line, or why there is none. */
+type Recomputed =
+    | { readonly ok: true; readonly route: RouteResult; readonly line: readonly Position[] }
+    | { readonly ok: false; readonly reason: RouteFailure };
+
+/** Whether a position exists; a longitude may run past ±180, up to a full turn. */
+function isPlace([lon, lat]: Position): boolean {
+    return Math.abs(lon) <= 360 && Math.abs(lat) <= 90;
+}
+
+/**
+ * Asks for a new route and reads its line. Never rejects: nobody waits for it, and a failure that
+ * went unnoted would have it asked again at every position.
+ *
+ * @param session  The session.
+ * @param deps     The pipeline's collaborators.
+ * @param at       Where the user is now, and the leg being travelled.
+ * @returns `null` when the guidance it was for is over; otherwise the route, or the failure — `malformed` for an engine that throws, and for a line with
+ *          a position off the Earth, which nobody could be guided along.
+ */
+async function askAgain(
+    session: GuidanceSession,
+    deps: GuidanceDeps,
+    { from, legIndex }: { readonly from: Position; readonly legIndex: number }
+): Promise<Recomputed | null> {
+    const route = session.route;
+    if (!route) return null;
+    try {
+        const outcome = await deps.options.recompute(from, remainingWaypoints(route, legIndex));
+        // 🛑 Stopped — or restarted on another route — while the answer flew: what it brings is
+        // about a guidance that is over. Adopted, it called `machine.start()` after `stop()`, and
+        // guidance ran again with nothing on screen to stop it.
+        if (session.route !== route) return null;
+        if (!outcome.ok) return outcome;
+        const line = deps.options.decodeGeometry(outcome.route.geometry);
+        if (line.every(isPlace)) return { ok: true, route: outcome.route, line };
+    } catch (err) {
+        Log.warn("[GeoLeaf.Navigation] The recomputation failed:", err);
+        if (session.route !== route) return null;
+    }
+    return { ok: false, reason: "malformed" };
+}
+
 /**
  * Asks for a new route, once, and adopts it if one comes back.
  *
@@ -139,22 +183,13 @@ async function attemptRecompute(
     from: Position,
     legIndex: number
 ): Promise<boolean> {
-    const route = session.route;
-    if (session.recomputing || !route) return false;
+    if (session.recomputing || !session.route) return false;
     session.recomputing = true;
     try {
-        const outcome = await deps.options.recompute(from, remainingWaypoints(route, legIndex));
-        // 🛑 Stopped — or restarted on another route — while the answer flew: what it brings is
-        // about a guidance that is over. Adopted, it called `machine.start()` after `stop()`, and
-        // guidance ran again with nothing on screen to stop it.
-        if (session.route !== route) return false;
+        const outcome = await askAgain(session, deps, { from, legIndex });
+        if (!outcome) return false;
         if (outcome.ok) {
-            adopt(
-                session,
-                deps,
-                outcome.route,
-                deps.options.decodeGeometry(outcome.route.geometry)
-            );
+            adopt(session, deps, outcome.route, outcome.line);
             deps.machine.start();
             session.backoff = deps.options.config.retryAfterFixes;
             session.lastFailure = null;

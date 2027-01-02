@@ -67,6 +67,12 @@ describe("escapeXml", () => {
         const broken = `a${String.fromCharCode(0)}b${String.fromCharCode(31)}c\n\td`;
         expect(escapeXml(broken)).toBe("abc\n\td");
     });
+
+    it("drops what the format forbids above the control characters, and keeps a whole pair", () => {
+        const broken = [0xfffe, 0xffff, 0xd83c, 0xdf33].map((c) => String.fromCharCode(c));
+        expect(escapeXml(`a${broken[0]}b${broken[1]}c${broken[2]}d${broken[3]}e`)).toBe("abcde");
+        expect(escapeXml("\u{1F333} é")).toBe("\u{1F333} é");
+    });
 });
 
 describe("writtenPosition", () => {

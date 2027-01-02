@@ -1695,7 +1695,7 @@ Absent, or naming a layer the style does not have (a warning is then logged), th
 }
 ```
 
-> **Note:** GeoLeaf fetches the `GetCapabilities` document the first time the base map is displayed, extracts the tile URL template and caches it for later switches. If the request fails, the base map is not displayed and a warning is logged to the console.
+> **Note:** GeoLeaf fetches the `GetCapabilities` document the first time the base map is displayed, extracts the tile URL template and caches it for later switches. The service has 30 seconds to answer, two minutes to send the document, and 50 MiB for its size. If the request fails, the base map is not displayed and an error is logged to the console.
 
 **Status:** Active and functional (since v2.1.0)
 

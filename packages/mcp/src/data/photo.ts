@@ -55,6 +55,12 @@ export type PhotoService = (place: Place, radius: number, fetch: Fetcher) => Pro
 /** The most bytes of a service's answer read. */
 const MAX_ANSWER_BYTES = 4 * 1024 * 1024;
 
+/**
+ * The longest photo address kept. Commons writes the file's name twice in a thumbnail's, and a
+ * name of 240 bytes outside ASCII takes 720 characters once percent-encoded.
+ */
+const MAX_PHOTO_URL = 2048;
+
 /** The longest name, title or licence kept. */
 const MAX_NAME = 80;
 
@@ -116,14 +122,18 @@ export function dayOf(value: unknown, now: number = Date.now()): string | null {
  * An address a published map may show an image from, or `null`.
  *
  * @param value - The field, as the service wrote it.
- * @returns The address without its query nor its fragment, which only trace who asks.
+ * @returns The address without its query nor its fragment, which only trace who asks, its square
+ *   brackets percent-encoded — the same address, which no longer closes a Markdown link. `null`
+ *   past {@link MAX_PHOTO_URL} characters: cut, an address names something else.
  */
 export function photoAddress(value: unknown): string | null {
     if (typeof value !== "string" || !URL.canParse(value)) return null;
     const url = new URL(value);
     url.search = "";
     url.hash = "";
-    return url.protocol === "https:" && publishable(url.href) ? url.href : null;
+    if (url.protocol !== "https:" || !publishable(url.href)) return null;
+    url.pathname = url.pathname.replace(/\[/g, "%5B").replace(/\]/g, "%5D");
+    return url.href.length <= MAX_PHOTO_URL ? url.href : null;
 }
 
 /**

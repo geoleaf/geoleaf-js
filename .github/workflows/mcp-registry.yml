@@ -19,8 +19,6 @@ on:
     workflow_dispatch:
 
 permissions:
-    # Le jeton OIDC que le registre vérifie.
-    id-token: write
     contents: read
 
 concurrency:
@@ -29,10 +27,15 @@ concurrency:
 
 jobs:
     register:
-        # Seul le dépôt public peut attester l'organisation `geoleaf`.
-        if: github.repository == 'geoleaf/geoleaf-js'
+        # Seul le dépôt public peut attester l'organisation `geoleaf`, et seulement depuis `main` :
+        # un lancement manuel accepte n'importe quelle branche, dont le script recevrait le jeton.
+        if: github.repository == 'geoleaf/geoleaf-js' && github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
         timeout-minutes: 5
+        permissions:
+            # Le jeton OIDC que le registre vérifie.
+            id-token: write
+            contents: read
         steps:
             # SHA épinglé, le même que `ci.yml`.
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

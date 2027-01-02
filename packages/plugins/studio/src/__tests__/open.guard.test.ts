@@ -295,6 +295,22 @@ describe("openProfile — files to a draft", () => {
         expect(result.setAside).toEqual([{ path: "icons/sprite.svg", reason: "not-sanitized" }]);
     });
 
+    it("sets aside a sprite that is not UTF-8, whose text would be another once stored", async () => {
+        const sprite = Uint8Array.from([...enc("<svg><title>"), 0xe9, ...enc("</title></svg>")]);
+        const result = await openProfile(
+            [
+                { path: "profile.json", bytes: json({ id: "demo" }) },
+                { path: "icons/sprite.svg", bytes: sprite },
+            ],
+            "fallback",
+            deps()
+        );
+        expect(result).toMatchObject({
+            kind: "opened",
+            setAside: [{ path: "icons/sprite.svg", reason: "not-sanitized" }],
+        });
+    });
+
     it("summarizes the GeoJSON data it opens, as an import does, and nothing else", async () => {
         const collection = {
             type: "FeatureCollection",

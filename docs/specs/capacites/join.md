@@ -4,8 +4,8 @@ title: join — la jointure attributaire d'une table sans géométrie, et les st
 capability_id: join
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ce304a78e
-date: 27 décembre 2026
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # join — la jointure attributaire d'une table sans géométrie, et les styles par classes

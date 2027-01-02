@@ -40,14 +40,18 @@ dépôt **et** par un vhost nginx hors dépôt, donc invisible à toute gate.
 
 ### Ce qu'une variante livrable emporte EN PLUS de l'application (09/08/2026)
 
-| Fichier              | Contenu                                                                                                                | Gate             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `SERVEUR.md`         | Le contrat serveur : une exigence par section, avec **le symptôme exact** si elle manque et la commande qui le vérifie | `SC-01`          |
-| `nginx.conf.example` | Recette nginx : un bloc `types` et `gzip_static` pour le niveau `http`, puis deux blocs `server`                       | `SC-01`, `SC-02` |
-| `.htaccess`          | Équivalent Apache, **actif tout seul** si `AllowOverride` le permet                                                    | `SC-01`, `SC-02` |
+| Fichier              | Contenu                                                                                                                | Gate                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `SERVEUR.md`         | Le contrat serveur : une exigence par section, avec **le symptôme exact** si elle manque et la commande qui le vérifie | `SC-01`                            |
+| `nginx.conf.example` | Recette nginx : un bloc `types` et `gzip_static` pour le niveau `http`, puis deux blocs `server`                       | `SC-01`, `SC-02`, `SC-11`, `SC-12` |
+| `.htaccess`          | Équivalent Apache, **actif tout seul** si `AllowOverride` le permet                                                    | `SC-01`, `SC-02`, `SC-11`, `SC-12` |
 
 Émis à l'étape **9b** de `scripts/build-deploy.cjs` depuis `scripts/lib/server-contract.cjs` (un seul
 corpus), gardés par `scripts/verify-deploy-server-contract.cjs`, câblé des **deux** côtés de la CI.
+
+**Ce que les recettes refusent.** Un 404 pour tout chemin qui passe par un nom en point sauf
+`.well-known`, pour `SERVEUR.md` et pour `nginx.conf.example` (`SC-11`) ; chaque texte part avec son jeu
+de caractères (`SC-12`). `scripts/probe-server-recipes.cjs` le relit sur de vrais serveurs.
 
 **Les recettes s'éprouvent dans un navigateur.** `scripts/probe-server-recipes-browser.mjs` sert
 `deploy-full` par un nginx et un Apache jetables configurés par les deux recettes livrées, en HTTPS,

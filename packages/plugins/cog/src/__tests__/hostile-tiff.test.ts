@@ -10,7 +10,7 @@ import { deflateSync } from "node:zlib";
 import { getDecoder } from "geotiff";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getCogInfo, loadViewportRasters } from "../cog-loader.js";
-import { assertBlocksFit, CogRefusedError, countImages } from "../cog-guards.js";
+import { assertBlocksFit, boundFieldReads, CogRefusedError, countImages } from "../cog-guards.js";
 import { inflateBounded, lzwBounded, packBitsBounded } from "../cog-bounded-decoders.js";
 import { lzwEncode, packBitsEncode, tiffHost, tiffOf } from "./_helpers/tiff-bytes.js";
 
@@ -123,6 +123,45 @@ describe("a block that inflates far past its pixels", () => {
 
         await expect(assertBlocksFit(image, 2 * MB)).resolves.toBeUndefined();
         expect(await refusalOf(assertBlocksFit(image, MB))).toBe("too-large");
+    });
+});
+
+describe("a field that announces more values than the file could hold", () => {
+    const strip = new Uint8Array(256);
+    const TRANSFORMATION = 34264;
+    const STRIP_BYTE_COUNTS = 279;
+
+    it.each([
+        ["read with the image", TRANSFORMATION, 300_000_000],
+        ["read when the blocks are judged", STRIP_BYTE_COUNTS, 300_000_000],
+    ])("is refused before it is asked for — %s", async (_name, tag, count) => {
+        const host = tiffHost(
+            tiffOf({ width: 16, height: 16, compression: 1, strip, field: [tag, count] })
+        );
+        vi.stubGlobal("fetch", host.fetch);
+        expect(await refusalOf(loadViewportRasters(URL_OK))).toBe("too-large");
+        expect(host.largest()).toBeLessThan(MB);
+    });
+
+    it("the metadata alone asks for no more", async () => {
+        const host = tiffHost(
+            tiffOf({ width: 16, height: 16, compression: 1, strip, field: [TRANSFORMATION, 3e8] })
+        );
+        vi.stubGlobal("fetch", host.fetch);
+        expect(await refusalOf(getCogInfo(URL_OK))).toBe("too-large");
+        expect(host.largest()).toBeLessThan(MB);
+    });
+
+    it("several fields are added up, and a block asked for again is not", async () => {
+        const fetch = vi.fn(async () => []);
+        const tiff = { source: { fetch } } as unknown as Parameters<typeof boundFieldReads>[0];
+        const done = boundFieldReads(tiff, 20 * MB);
+        await tiff.source.fetch([{ offset: 0, length: 12 * MB }]);
+        expect(() => tiff.source.fetch([{ offset: 0, length: 12 * MB }])).toThrow(CogRefusedError);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        done();
+        await tiff.source.fetch([{ offset: 0, length: 12 * MB }]);
+        expect(() => tiff.source.fetch([{ offset: 0, length: 21 * MB }])).toThrow(CogRefusedError);
     });
 });
 

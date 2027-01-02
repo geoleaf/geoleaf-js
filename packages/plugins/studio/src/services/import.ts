@@ -189,9 +189,34 @@ function sizeProblem(size: number, budget: ImportBudget): Notice | null {
     return null;
 }
 
+/** A character no XML document may hold: a control other than tab and line breaks. */
+const NOT_XML = /[^\t\n\r\u0020-\uFFFD]/;
+
+/** The XML declaration, wherever it stands, and the encoding it gives. */
+const XML_DECLARATION = /<\?xml\s[^?]*/gi;
+const DECLARED_ENCODING = /encoding\s*=\s*["']?([^"'\s?]*)/gi;
+const READ_AS_UTF8 = /^(?:utf-?8|us-ascii)$/i;
+
+/**
+ * Why an SVG may read otherwise in a browser than here, or `null`. A browser follows the encoding
+ * a file declares: the sanitizer would then judge another text than the one displayed.
+ */
+function svgMisread(text: string): Notice | null {
+    if (NOT_XML.test(text)) return { key: "studio.import.badSvg" };
+    const encodings = (text.match(XML_DECLARATION) ?? []).flatMap((declaration) =>
+        Array.from(declaration.matchAll(DECLARED_ENCODING), (found) => found[1] ?? "")
+    );
+    return encodings.every((name) => READ_AS_UTF8.test(name))
+        ? null
+        : { key: "studio.import.svgNotUtf8" };
+}
+
 async function importSprite(file: DroppedFile, deps: ImportDeps): Promise<ImportResult> {
     const text = decodeText(await file.read());
-    const clean = text === null || !deps.sanitizeSvg ? null : deps.sanitizeSvg(text);
+    if (text === null) return { ok: false, reason: { key: "studio.import.svgNotUtf8" } };
+    const misread = svgMisread(text);
+    if (misread) return { ok: false, reason: misread };
+    const clean = deps.sanitizeSvg ? deps.sanitizeSvg(text) : null;
     if (clean === null) return { ok: false, reason: { key: "studio.import.badSvg" } };
     const notices: Notice[] = clean === text ? [] : [{ key: "studio.import.svgCleaned" }];
     return {

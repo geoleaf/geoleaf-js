@@ -19,6 +19,7 @@ import { featureCentroid, getFieldTags, getFieldValue, haversine } from "./field
 import { containsAllTerms, searchTerms } from "../../../utils/general/normalize-text.js";
 import type { ActiveField, FeatureLike } from "./types.js";
 import type { FilterFieldDescriptor } from "../types.js";
+import { asPrimitive, valueText } from "../../../utils/general/value-text.js";
 
 /** Truthiness for `boolean` fields — accepts `true`/`1`/`"true"`/`"1"`/`"yes"`. */
 function _isTruthy(v: unknown): boolean {
@@ -38,7 +39,7 @@ function _matchesValueSet(active: ActiveField, feature: FeatureLike): boolean {
     if (values.length === 0) return true;
     // Whatever the case: the taxonomy that gives a point its symbol reads its values so.
     const isChosen = (field: string): boolean => {
-        const value = String(getFieldValue(feature, field) ?? "").toLowerCase();
+        const value = valueText(getFieldValue(feature, field)).toLowerCase();
         return values.some((v) => v.toLowerCase() === value);
     };
     const { field, subField } = active.descriptor;
@@ -63,7 +64,7 @@ function _matchesRange(active: ActiveField, feature: FeatureLike): boolean {
     // holding 0.
     if (raw === null || raw === undefined) return false;
     if (typeof raw === "string" && raw.trim() === "") return false;
-    const n = Number(raw);
+    const n = Number(asPrimitive(raw));
     if (Number.isNaN(n)) return false;
     if (min !== undefined && n < min) return false;
     if (max !== undefined && n > max) return false;

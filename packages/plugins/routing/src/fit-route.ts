@@ -14,8 +14,10 @@ import {
     paddingClearOf,
     type Insets,
 } from "@geoleaf/host-runtime";
+import { isPlace } from "./ask-engine.js";
 import type { RouteResult } from "./model.js";
 import { decodePolyline, unrollLongitudes } from "./polyline.js";
+import { unawaited } from "./unawaited.js";
 
 /**
  * ## 🛑 The map moves only when the route is NOT already visible — or visible and unreadable
@@ -111,7 +113,7 @@ export function routeBbox(route: RouteResult): Bbox | null {
     let north = -Infinity;
 
     for (const [lon, lat] of routePositions(route)) {
-        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+        if (!isPlace([lon, lat])) continue;
         if (lon < west) west = lon;
         if (lon > east) east = lon;
         if (lat < south) south = lat;
@@ -127,7 +129,7 @@ export function routeBbox(route: RouteResult): Bbox | null {
  * neither suffices alone. Across the antimeridian the longitudes run on past ±180.
  *
  * @param route The computed route.
- * @returns The positions, as `[lon, lat]`; non-finite ones are left to the caller.
+ * @returns The positions, as `[lon, lat]`; those off the Earth are left to the caller.
  */
 function routePositions(route: RouteResult): readonly (readonly [number, number])[] {
     const line = route.geometry ? decodePolyline(route.geometry, 5) : [];
@@ -361,10 +363,11 @@ function revealPastSheet(
 ): void {
     // A camera held back that still shows every stop needs nothing.
     if (routeInVisibleArea(map, route, box, container, insets) !== false) return;
-    void lowerSheet().then((lowered) => {
+    const landing = lowerSheet().then((lowered) => {
         if (!lowered) return;
         fit(map, box, fitPadding(coveredInsets(container), container), FIT_DURATION_MS);
     });
+    unawaited(landing, "The framing past the sheet");
 }
 
 /**

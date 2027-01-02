@@ -35,6 +35,7 @@ import {
     createIndexedDbAssetStore,
     createIndexedDbStore,
 } from "../adapters/indexeddb-store.js";
+import { deleteStudioDb, onForgottenElsewhere } from "../adapters/forget-draft.js";
 import { type AssetStore, createEmptyDraft, type ProfileDraft } from "@geoleaf/profile-kit";
 import {
     createAutosave,
@@ -68,6 +69,8 @@ interface OpenStudio {
     readonly bytes: AssetStore;
     readonly controller: Controller;
     readonly onPageHide: () => void;
+    /** Stops hearing the other tabs. */
+    readonly stopListening: () => void;
     /**
      * Whether the session started from a new, empty profile. A resumed or opened draft is work
      * in hand even before its first change, and replacing it must be confirmed.
@@ -96,6 +99,12 @@ export async function openStudio(): Promise<boolean> {
 }
 
 async function startSession(): Promise<void> {
+    // Heard from the start: a draft erased while the studio opens is not offered back.
+    let isForgotten = false;
+    const stopListening = onForgottenElsewhere(() => {
+        isForgotten = true;
+        void discardStudio();
+    });
     // The studio's words and the form library's, in the one language displayed.
     const words = Promise.all([
         registerLang("studio", LANGS, SHARED_WORDS),
@@ -105,7 +114,7 @@ async function startSession(): Promise<void> {
     const bytes = store ? createIndexedDbAssetStore(indexedDB) : createMemoryAssetStore();
     const saved = store ? await restoreDraft(store) : null;
     await words;
-    if (current) return;
+    if (current) return stopListening();
     const autosave = createAutosave(store ?? memoryStore(), (error) =>
         Log.warn("[GeoLeaf.Studio] draft not saved:", error instanceof Error ? error.name : "error")
     );
@@ -124,8 +133,8 @@ async function startSession(): Promise<void> {
         void autosave.flush();
     };
     window.addEventListener("pagehide", onPageHide);
-    current = { parts, autosave, bytes, controller, onPageHide, blank: true };
-    if (saved) offerResume(current, saved);
+    current = { parts, autosave, bytes, controller, onPageHide, stopListening, blank: true };
+    if (saved && !isForgotten) offerResume(current, saved);
     else pruneBytes(bytes, null);
     registerPane({
         id: PANE_ID,
@@ -167,15 +176,36 @@ export async function closeStudio(): Promise<void> {
  * @returns Resolves once the draft is saved.
  */
 export async function endStudio(): Promise<void> {
+    await takeDown()?.autosave.flush();
+}
+
+/** Takes the studio off the page; its draft is the caller's to write or to drop. */
+function takeDown(): OpenStudio | null {
     const open = current;
-    if (!open) return;
+    if (!open) return null;
     current = null;
+    open.stopListening();
     window.removeEventListener("pagehide", open.onPageHide);
     clearPreviews();
     clearMenuPreview();
     hidePane(PANE_ID);
     open.parts.root.remove();
-    await open.autosave.flush();
+    return open;
+}
+
+/**
+ * Ends the session without writing the draft: another tab erased it from the device. The database
+ * is removed once more, for a write of this tab that was under way when the other erased it.
+ */
+async function discardStudio(): Promise<void> {
+    const open = takeDown();
+    if (!open) return;
+    Log.info("[GeoLeaf.Studio] closed: the draft was erased from this device in another tab");
+    open.autosave.hold();
+    open.autosave.release(false);
+    await deleteStudioDb().catch((error: unknown) =>
+        Log.warn("[GeoLeaf.Studio] the draft could not be erased:", error)
+    );
 }
 
 function offerResume(open: OpenStudio, saved: ProfileDraft): void {

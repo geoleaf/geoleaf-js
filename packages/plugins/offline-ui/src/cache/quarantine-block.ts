@@ -6,7 +6,8 @@
  */
 
 /**
- * The captures the drain set aside, by motive, with their two exits — in the cache modal.
+ * The captures the drain set aside, by motive, with their two exits — and those it holds for
+ * another person's session, with the discard alone — in the cache modal.
  *
  * 🛑 **THE SYNC BLOCK ABOVE COUNTS THEM; THIS ONE LETS THE OPERATOR ACT.** A red count with
  * no gesture was all an application without the editor plugin offered: the two exits the
@@ -28,7 +29,8 @@
  *
  * It destroys work, so it is confirmed, and the confirmation says how many captures go. The
  * core demands each entry's `localId` AS LISTED: a capture cannot be discarded by something
- * that never enumerated it. This block lists, then discards what it listed.
+ * that never enumerated it. This block lists, then discards what it listed. For the capture of
+ * another person, the confirmation says whose work is lost.
  */
 
 import { Log, confirmDialog, getUINotifications, tLabel as t } from "@geoleaf/host-runtime";
@@ -42,7 +44,10 @@ import type { CacheControlState } from "./cache-control-types.js";
  * declaration `@geoleaf/core` publishes, not a shape rewritten here. `quarantine`, the motive
  * an entry was set aside for, is there from core 3.15.0.
  */
-type AsideEntry = Awaited<ReturnType<NonNullable<GeoLeafStorageDB["listPendingEdits"]>>>[number];
+type AsideEntry = Awaited<ReturnType<NonNullable<GeoLeafStorageDB["listPendingEdits"]>>>[number] & {
+    /** The drain holds it for the session of the person who made it. An older core never says so. */
+    heldForOwner?: true;
+};
 
 /** The core's public facade, reduced to the quarantine's exits. All optional: older cores. */
 interface QuarantineFacade {
@@ -56,6 +61,9 @@ interface QuarantineFacade {
     ): Promise<{ ok: boolean; refused?: string }>;
     DB?: Pick<GeoLeafStorageDB, "listPendingEdits">;
 }
+
+/** The group of the captures held for another person's session. Not a quarantine motive. */
+const HELD = "heldForOwner";
 
 /** What makes the set of set-aside entries change: a drain, a capture, an exit. */
 const REFRESH_EVENTS = [
@@ -79,6 +87,7 @@ const REASON_LABELS: Record<string, string> = {
     dialectNotSupported: "storage.quarantine.reason.dialectNotSupported",
     rejectedByServer: "storage.quarantine.reason.rejectedByServer",
     deletedOnServer: "storage.quarantine.reason.deletedOnServer",
+    [HELD]: "storage.quarantine.heldForOwner",
 };
 
 /** The facade, read at CALL time: this module may evaluate before `boot()` mounts it. */
@@ -92,13 +101,19 @@ function _reasonLabel(reason: string): string {
     return key ? t(key) : reason;
 }
 
-/** The set-aside entries, grouped by motive, in the order the queue lists them. */
+/** The motive an entry is listed under: why it was set aside, or held; `null` for any other. */
+function _motiveOf(entry: AsideEntry): string | null {
+    if (entry.state === "quarantined") return entry.quarantine ?? "unknown";
+    return entry.heldForOwner === true ? HELD : null;
+}
+
+/** The entries set aside, by motive, and the held ones, in the order the queue lists them. */
 async function _readGroups(): Promise<Map<string, AsideEntry[]>> {
     const groups = new Map<string, AsideEntry[]>();
-    const listed = (await _facade()?.DB?.listPendingEdits?.()) ?? [];
+    const listed: AsideEntry[] = (await _facade()?.DB?.listPendingEdits?.()) ?? [];
     for (const entry of listed) {
-        if (entry.state !== "quarantined") continue;
-        const reason = entry.quarantine ?? "unknown";
+        const reason = _motiveOf(entry);
+        if (reason === null) continue;
         const group = groups.get(reason);
         if (group) group.push(entry);
         else groups.set(reason, [entry]);
@@ -123,10 +138,13 @@ async function _requeue(reason: string): Promise<void> {
     }
 }
 
-/** Discards the entries of one motive, on confirmation, each under the identity listed. */
-async function _discard(entries: readonly AsideEntry[]): Promise<void> {
+/** Discards the entries of one group, on confirmation, each under the identity listed. */
+async function _discard(reason: string, entries: readonly AsideEntry[]): Promise<void> {
     const confirmed = await confirmDialog({
-        message: counted("storage.quarantine.discard.confirm", entries.length),
+        message:
+            reason === HELD
+                ? counted("storage.quarantine.discardHeld.confirm", entries.length)
+                : counted("storage.quarantine.discard.confirm", entries.length),
         confirmLabel: t("storage.quarantine.discard.yes"),
         cancelLabel: t("storage.btn.cancel"),
         destructive: true,
@@ -178,7 +196,7 @@ function _paintGroup(
     }
     const discard = createElement("button", "gl-cache-quarantine__discard", group);
     discard.textContent = t("storage.quarantine.discard");
-    act(discard, () => _discard(entries));
+    act(discard, () => _discard(reason, entries));
 }
 
 /** Re-reads the queue and repaints. Never throws: a stale block beats a lost modal. */

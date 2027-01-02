@@ -9,6 +9,7 @@
  *   - maxFeatures limit enforced (default 100 000) to prevent memory exhaustion.
  *   - maxBytes ceiling enforced on the bytes read (default 50 MB), whatever the host announces.
  *   - Header judged before the library reads it: a file no reader survives is refused.
+ *   - Each feature walked before it is unfolded: vertices, nesting and repeats are limited.
  *   - AbortSignal propagated to both fetch() and the deserialization loop.
  *   - FlatBuffers deserialization is binary-read-only (no eval, no code execution).
  *
@@ -16,12 +17,12 @@
  * https://geoleaf.dev
  */
 import { deserializeStream } from "flatgeobuf/lib/mjs/generic/featurecollection.js";
-import { fromFeature } from "flatgeobuf/lib/mjs/geojson/feature.js";
 import type { Feature } from "geojson";
 import type { FgbLoadOptions, FgbLoadResult } from "./types.js";
 import { validateLoadPreconditions, collectFeatures } from "./internal.js";
 import { watchSilence } from "./silence.js";
 import { assertAnnouncedLength, DEFAULT_MAX_BYTES, guardFgbStream } from "./fgb-guards.js";
+import { guardedFromFeature } from "./fgb-feature-guard.js";
 
 /**
  * Loads a FlatGeobuf file from `url` and returns a GeoJSON FeatureCollection.
@@ -35,8 +36,8 @@ import { assertAnnouncedLength, DEFAULT_MAX_BYTES, guardFgbStream } from "./fgb-
  * @returns The deserialized FeatureCollection with header metadata.
  * @throws Error if the URL is invalid, aborted, the fetch fails, or the server sends nothing for
  *   fifteen seconds.
- * @throws {FgbRefusedError} If the header is one no reader survives, or the file carries more
- *   than `maxBytes`.
+ * @throws {FgbRefusedError} If the header is one no reader survives, the file carries more
+ *   than `maxBytes`, or a geometry is malformed or unfolds past the vertices a load may hold.
  */
 export async function loadFgb(url: string, options: FgbLoadOptions = {}): Promise<FgbLoadResult> {
     const safeUrl = validateLoadPreconditions(url, options.signal);
@@ -63,7 +64,7 @@ export async function loadFgb(url: string, options: FgbLoadOptions = {}): Promis
         // reading it there always found nothing, and `onHeader` received `{}`.
         let header: Record<string, unknown> | undefined;
         const iter = deserializeStream(body, {
-            fromFeature,
+            fromFeature: guardedFromFeature(maxBytes),
             headerMetaFn: (meta) => {
                 header = { ...meta };
             },

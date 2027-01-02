@@ -83,6 +83,11 @@ const WRITTEN_AT = "2026-09-01T09:30:00+00:00";
 /** What this spec calls on the page. */
 type Api = CoreMapApi &
     LayersApi & {
+        Sync: {
+            registerSessionReader(
+                reader: () => Promise<{ state: string; expiresAt: null; subject: string }>
+            ): void;
+        };
         Storage: { pushOutbox(): Promise<unknown> };
     };
 
@@ -128,7 +133,10 @@ interface StoreRecord {
  * The intercept is on `profile-bundle.json`: the deploy inlines every layer config at build
  * time, so `<id>_config.json` is never fetched at runtime (measured in spec 38).
  */
-async function armWritableLayer(context: BrowserContext): Promise<{ served: number }> {
+async function armWritableLayer(
+    context: BrowserContext,
+    auth?: "bearer"
+): Promise<{ served: number }> {
     // On the CONTEXT: the GeoJSON loader fetches from a Web Worker.
     const witness = await rewriteBundle(context, (bundle) => {
         // Started on a theme that shows the layer, which is left the ONLY editable one of the
@@ -146,6 +154,7 @@ async function armWritableLayer(context: BrowserContext): Promise<{ served: numb
             dialect: "collection",
             geometryProperty: "geom",
             properties: [TITLE],
+            ...(auth && { auth }),
         };
     });
 
@@ -178,7 +187,8 @@ async function armWritableLayer(context: BrowserContext): Promise<{ served: numb
  */
 async function openServedEntity(
     page: Page,
-    context: BrowserContext
+    context: BrowserContext,
+    auth?: "bearer"
 ): Promise<{ sent: Sent[]; errors: string[]; mid: { x: number; y: number } }> {
     const sent: Sent[] = [];
     await context.route(`${ENDPOINT}**`, async (route) => {
@@ -195,7 +205,7 @@ async function openServedEntity(
         });
     });
 
-    const witness = await armWritableLayer(context);
+    const witness = await armWritableLayer(context, auth);
     await page.goto("/");
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
     await page.waitForFunction(
@@ -492,4 +502,51 @@ test("[editor] une suppression confirmée AU CLAVIER part, sans empiler de secon
     await expectDeletedFromLayer(page);
     await expect(dialogs, "la confirmation est restée ouverte").toHaveCount(0);
     expect(errors, "la suppression a levé une erreur").toEqual([]);
+});
+
+// A shared device: the same object was captured by somebody who has signed out since. Written over,
+// their capture was lost under the next person's name, without a word.
+test("[editor] une entité dont la saisie attend une autre personne n'est pas réécrite, et l'écran le dit", async ({
+    page,
+    context,
+}) => {
+    const { sent, mid } = await openServedEntity(page, context, "bearer");
+    await page.evaluate(() =>
+        (window as Win<Api>).GeoLeaf.Sync.registerSessionReader(() =>
+            Promise.resolve({ state: "valid", expiresAt: null, subject: "second" })
+        )
+    );
+    const held = {
+        seq: 301,
+        id: `update:${LAYER.id}:srv:${ROW_ID}`,
+        layerId: LAYER.id,
+        localId: `srv:${ROW_ID}`,
+        kind: "update",
+        state: "pending",
+        owner: "first",
+        attempts: 0,
+        createdAt: Date.now(),
+        baseVersion: { kind: "timestamp", value: PULLED_AT },
+    };
+    expect(await seedStore(page, { db: GEOLEAF_DB, store: "outbox", records: [held] })).toBe(1);
+
+    await page.mouse.move(mid.x, mid.y);
+    await page.mouse.down();
+    await page.mouse.move(mid.x, mid.y - 40, { steps: 8 });
+    await page.mouse.up();
+    await page.keyboard.press("Enter");
+
+    await expect(
+        page.getByText(/faite par une autre personne attend sa reconnexion/).first(),
+        "le refus n'est pas dit à l'écran"
+    ).toBeVisible({ timeout: 10000 });
+    const owed = await readStore<StoreRecord & { owner?: string; createdAt?: number }>(page, {
+        db: GEOLEAF_DB,
+        store: "outbox",
+    });
+    expect(
+        owed.filter((r) => r.layerId === LAYER.id).map((r) => [r.owner, r.createdAt]),
+        "la saisie de l'autre personne a changé"
+    ).toEqual([["first", held.createdAt]]);
+    expect(sent, "la saisie est partie sous une autre session").toEqual([]);
 });

@@ -27,6 +27,8 @@ const langTemplatePt: LangDict = {
         "O canal em tempo real não está ligado: não é possível partilhar a posição.",
     "position-share.error.notConfigured":
         "A configuração da partilha de posição está incompleta: não é possível partilhar a posição.",
+    "position-share.error.originRefused":
+        "A aplicação não autoriza este destino: nenhuma posição é enviada.",
     "position-share.error.refused": "O servidor recusou a posição: a partilha terminou.",
     "position-share.panel.note": "Um aviso permanece visível enquanto a partilha estiver ativa.",
 };

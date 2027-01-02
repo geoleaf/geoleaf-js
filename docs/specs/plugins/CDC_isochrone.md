@@ -4,8 +4,8 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6f845dc56
-date: 31 décembre 2026
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # isochrone — les zones atteignables depuis un point, demandées à un moteur de routage
@@ -379,7 +379,8 @@ ce que le code en fait :
 Un contour manquant, ou une géométrie qui n'est ni un polygone ni un multi-polygone, rend
 `null`, que l'adaptateur rapporte `malformed`. Une réponse partielle dessinée comme si elle
 était entière montrerait deux zones là où trois ont été demandées, sans rien à l'écran pour le
-dire.
+dire. Une position impossible (latitude au-delà de 90°, longitude au-delà de 360°, nombre non fini)
+a le même effet, fournisseur de l'hôte compris (`zone-geometry.ts`).
 
 Un lot plus long que la limite du fournisseur est découpé avant l'adaptateur, par `src/compute.ts` :
 voir « Le calcul » ci-dessous.

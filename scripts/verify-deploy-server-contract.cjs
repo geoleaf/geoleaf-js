@@ -97,6 +97,15 @@
  *            rewritten, it stayed the old one at every returning visitor, and `curl` showed
  *            the new file.
  *
+ *   SC-11  each recipe REFUSES what the folder carries for its keeper alone — a path through a
+ *          name that begins with a dot, `SERVEUR.md`, `nginx.conf.example` — and nothing else.
+ *          → measured on a real nginx and a real Apache behind the recipes as they were: a
+ *            folder deposited by `git clone` answered `/.git/HEAD` and `/.git/config` in 200.
+ *          → judged with each server's precedence: in nginx a refusal written under
+ *            `location ~* /profiles/` never sees `/profiles/<id>/.git/config`.
+ *   SC-12  each recipe names the character set of every text, and Apache's `ForceType` — which
+ *          replaces the whole type — names it again for the precompressed twins.
+ *
  * ⚠️ **SC-02 re-reads the disk, it does not compare the generator to itself.**
  * Verifying that `serverContractFiles()` contains what `serverContractFiles()`
  * contains would be a tautology — the failure mode `verify-app-template.cjs` names
@@ -149,6 +158,12 @@
  *     one `add_header Referrer-Policy` removed from one `location` → SC-04 red, naming the
  *     block, while the file-wide check stayed green ; the `RewriteRule` to `https://`
  *     commented out → SC-10 red.
+ *
+ * ## And for SC-11 and SC-12 (2027-01-01)
+ *
+ *   • on the deliverables AS THEY WERE: both red in both recipes of both variants.
+ *   • by mutation of the emitted nginx recipe — the two refusals moved under the
+ *     `/profiles/` block: SC-11 red on `profiles/demo/.git/config` alone.
  */
 
 const crypto = require("node:crypto");
@@ -168,6 +183,10 @@ const {
     frameContradictions,
     nginxLocationsMissingHeaders,
     redirectsToHttps,
+    REFUSED_PATHS,
+    SERVED_PATHS,
+    refusesPath,
+    textsWithoutCharset,
     pagePolicy,
     policyDirectives,
     carriesServerContract,
@@ -410,6 +429,33 @@ for (const variant of variantDirs) {
             }
         }
 
+        // ── SC-11, SC-12 — what is never served, and the character set of what is ──
+        const server = name === ".htaccess" ? "apache" : "nginx";
+        const leaked = REFUSED_PATHS.filter((file) => !refusesPath(body, server, file));
+        const lost = SERVED_PATHS.filter((file) => refusesPath(body, server, file));
+        if (leaked.length > 0) {
+            errors.push(
+                `SC-11 ${variant}/${name} — chemin(s) que la recette laisse servir : ` +
+                    `${leaked.join(", ")}. Un dossier déposé par \`git clone\` porte son historique ` +
+                    `dans \`.git\`, parfois un jeton d'accès. Sous nginx, les deux blocs de refus ` +
+                    `restent AVANT toute autre expression régulière.`
+            );
+        }
+        if (lost.length > 0) {
+            errors.push(
+                `SC-11 ${variant}/${name} — chemin(s) de l'application que la recette refuse : ` +
+                    `${lost.join(", ")}.`
+            );
+        }
+        const mute = textsWithoutCharset(body, server);
+        if (mute.length > 0) {
+            errors.push(
+                `SC-12 ${variant}/${name} — texte(s) servi(s) sans jeu de caractères : ` +
+                    `${mute.join(", ")}. Un navigateur peut alors en deviner un autre et lire dans ` +
+                    `le fichier ce qui n'y est pas.`
+            );
+        }
+
         // ── SC-10 — Apache sends plain HTTP to HTTPS, on an active line ──────
         if (name === ".htaccess" && !redirectsToHttps(body)) {
             errors.push(
@@ -452,7 +498,6 @@ for (const variant of variantDirs) {
         // name a file beside `no-cache` and serve it `immutable` for a year. It did — see
         // `effectiveCacheControl()`. What is judged here is the header each server would
         // SEND, for every file the table declares `no-cache`.
-        const server = name === ".htaccess" ? "apache" : "nginx";
         for (const file of NO_CACHE_PATHS) {
             stats.noCache += 1;
             const sent = effectiveCacheControl(body, server, file);
@@ -660,6 +705,8 @@ const HELD = [
     "fichiers épinglés demandés par contenu",
     "table et recettes d'accord sur chaque fichier servi",
     "aucune erreur épinglée un an (nginx, sans always)",
+    "dossiers cachés et fichiers d'exploitation refusés",
+    "jeu de caractères annoncé sur chaque texte",
 ];
 
 console.log(

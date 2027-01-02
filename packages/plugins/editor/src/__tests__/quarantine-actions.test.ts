@@ -21,6 +21,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { openPendingQueueModal } from "../sub-menu/pending-queue-modal.js";
 import { installMockGeoLeaf, uninstallMockGeoLeaf, makeMockMaplibreMap } from "./setup.js";
+import { listPendingEditorEntries } from "../persistence/editor-sync-replay.js";
 import type { EditorQueueEntry } from "../persistence/editor-sync-replay.js";
 import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 
@@ -181,6 +182,55 @@ describe("la fenêtre des saisies en attente — la quarantaine devient actionna
         openPendingQueueModal(MIXED.slice(0, 1), { onRetry: vi.fn(), requeueable: REQUEUEABLE });
         expect(buttons(".gl-editor-queue-detail__requeue")).toHaveLength(0);
         expect(buttons(".gl-editor-queue-detail__discard")).toHaveLength(0);
+    });
+});
+
+describe("la fenêtre des saisies en attente — la saisie retenue d'une autre personne", () => {
+    const HELD: EditorQueueEntry = {
+        id: "5",
+        kind: "update",
+        layerId: "sites",
+        localId: "srv:5",
+        state: "pending",
+        heldForOwner: true,
+    };
+
+    it("🛑 elle le dit, et s'abandonne sous une confirmation qui nomme l'enjeu", () => {
+        const onDiscard = vi.fn();
+        openPendingQueueModal([...MIXED.slice(0, 1), HELD], { onRetry: vi.fn(), onDiscard });
+        expect(texts(".gl-editor-queue-detail__group-label")).toEqual([
+            `${FRENCH["editor.sync.detail.held"]} (1)`,
+        ]);
+        only(buttons(".gl-editor-queue-detail__discard"), "abandon").click();
+        expect(texts(".gl-editor-queue-detail__discard-warn")).toEqual([
+            FRENCH["editor.sync.detail.discardHeld.confirm"],
+        ]);
+        expect(onDiscard).not.toHaveBeenCalled();
+        only(buttons(".gl-editor-queue-detail__discard-confirm"), "confirmation").click();
+        expect(onDiscard).toHaveBeenCalledWith(HELD);
+    });
+
+    it("🛑 c'est le core qui dit laquelle est retenue", async () => {
+        const row = { kind: "update", layerId: "sites", state: "pending" };
+        vi.stubGlobal("GeoLeaf", {
+            Storage: {
+                DB: {
+                    _ensureModule: () => ({
+                        list: async () => [
+                            { ...row, id: "a", localId: "1" },
+                            { ...row, id: "b", localId: "2" },
+                        ],
+                    }),
+                    listPendingEdits: async () => [
+                        { entryId: "a", heldForOwner: true },
+                        { entryId: "b" },
+                    ],
+                },
+            },
+        });
+        const listed = await listPendingEditorEntries();
+        vi.unstubAllGlobals();
+        expect(listed.map((entry) => entry.heldForOwner)).toEqual([true, undefined]);
     });
 });
 

@@ -10,6 +10,7 @@
  * modules, mocking nothing — exactly what this cut allows.
  */
 import { vi, describe, test, expect, beforeEach, afterEach } from "vitest";
+import { Log } from "../../src/utils/log/index.js";
 
 const { Storage } = await import("../../src/kernel/storage/facade.js");
 const { CapabilityRegistry } = await import("../../src/kernel/api/capability-registry.js");
@@ -161,12 +162,25 @@ describe("Storage.init", () => {
         document.removeEventListener("geoleaf:storage:initialized", onInit);
     });
 
-    test("les options indexedDB renomment et versionnent la base AVANT init()", async () => {
+    test("l'option indexedDB versionne la base AVANT init()", async () => {
         const m = fakeModules();
         Storage.wireModules(m);
-        await Storage.init({ indexedDB: { name: "ma-base", version: 7 } });
-        expect(m.db._dbName).toBe("ma-base");
+        await Storage.init({ indexedDB: { version: 7 } });
         expect(m.db._dbVersion).toBe(7);
+    });
+
+    test("🛑 la base n'est pas renommée : « oublier cet appareil » viderait une autre", async () => {
+        const warn = vi.spyOn(Log, "warn");
+        const m = { ...fakeModules() };
+        Object.assign(m.db, { _dbName: "geoleaf-db" });
+        Storage.wireModules(m);
+        await Storage.init({ indexedDB: { name: "ma-base" } });
+        expect(m.db._dbName).toBe("geoleaf-db");
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("geoleaf-db"));
+        warn.mockClear();
+        await Storage.init({ indexedDB: { name: "geoleaf-db" } });
+        expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("indexedDB.name"));
+        warn.mockRestore();
     });
 
     test("les options `cache` sont transmises telles quelles au CacheManager", async () => {

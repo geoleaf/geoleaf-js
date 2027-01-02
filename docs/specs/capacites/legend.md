@@ -4,8 +4,8 @@ title: legend — la légende cartographique, déduite des fichiers de style
 capability_id: legend
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8ac30354f
-date: 1er janvier 2027
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # legend — la légende cartographique, déduite des fichiers de style

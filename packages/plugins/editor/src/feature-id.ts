@@ -33,6 +33,25 @@ export interface FeatureIdentity {
 }
 
 /**
+ * An identity as text. Never throws: an object is written as JSON, as the core writes it, and
+ * nothing it carries is run — `String()` refuses `{ "toString": 1 }`, which is ordinary JSON.
+ *
+ * @param raw - The identity, as a layer or a server gives it.
+ * @returns Its text; `""` when there is none.
+ * @example
+ * identityText(42); // "42"
+ */
+export function identityText(raw: unknown): string {
+    if (raw === null || raw === undefined) return "";
+    if (typeof raw !== "object") return String(raw);
+    try {
+        return JSON.stringify(raw) ?? "";
+    } catch {
+        return "";
+    }
+}
+
+/**
  * Resolves a feature's host identity — pure, and the single reading order in this plugin.
  *
  * The order is `feature.id` **then** `properties.id`, and not the reverse: when MapLibre
@@ -48,6 +67,5 @@ export interface FeatureIdentity {
  * const id = resolveFeatureId({ properties: { id: 42 } }); // "42"
  */
 export function resolveFeatureId(feature: FeatureIdentity | null | undefined): string {
-    const raw = feature?.id ?? feature?.properties?.["id"];
-    return raw == null ? "" : String(raw);
+    return identityText(feature?.id ?? feature?.properties?.["id"]);
 }

@@ -284,6 +284,22 @@ describe("4.1 — rapatriement borné vers le store `features`", () => {
         expect(kept.feature.properties.title).toBe("SAISIE DE TERRAIN");
     });
 
+    test("an identity or a marker that cannot be turned into text stops no other entity", async () => {
+        const unreadable = { toString: 1, valueOf: 1 };
+        serveFeatures([
+            ogcFeature(1),
+            { ...ogcFeature(2, { updated_at: unreadable }), id: unreadable as never },
+            ogcFeature(3),
+        ]);
+
+        const report = await pullLayer("sites_rosario");
+
+        expect(report.written).toBe(3);
+        expect((await readFeatures()).map((r) => r.serverId)).toEqual(
+            expect.arrayContaining(["1", "3"])
+        );
+    });
+
     // ── ④ editability invariant — pulling does not confer editability ────────────────────
     test("l'`outbox` reste vide après un rapatriement (invariant S6)", async () => {
         serveFeatures([ogcFeature(1), ogcFeature(2)]);

@@ -50,6 +50,29 @@ describe("a key known by its shape", () => {
     });
 });
 
+describe("a key under a compound name", () => {
+    it.each([
+        "licenseKey",
+        "license_key",
+        "licence-key",
+        "secretKey",
+        "authkey",
+        "auth_key",
+        "pass",
+    ])("%s", (name) => {
+        const url = `https://a.org/x?${name}=s3cr3t&lang=fr`;
+        expect(carriesKey(url)).toBe(true);
+        expect(maskUrl(url)).toBe(`https://a.org/x?${name}=•••&lang=fr`);
+    });
+
+    it.each(["bypass", "compass", "passage", "code", "ticket", "mykey", "sort_key", "licence"])(
+        "an ordinary parameter: %s",
+        (name) => {
+            expect(carriesKey(`https://a.org/x?${name}=abc`)).toBe(false);
+        }
+    );
+});
+
 describe("a key after the segment that names it", () => {
     it("is seen and masked, the rest of the path kept", () => {
         const url = "https://a.org/key/0a1b2c3d4e5f6a7b/{z}/{x}/{y}.png";

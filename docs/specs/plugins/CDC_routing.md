@@ -4,8 +4,8 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8ac30354f
-date: 1er janvier 2027
+verifie_contre: 46e4487ac
+date: 2 janvier 2027
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
@@ -252,16 +252,16 @@ une, une étape visitée au retour prendrait le passage de l'aller.
 pas encore rencontré l'exigence qu'un échec soit _actionnable_ ; `null` rendait indiscernables des
 causes qui appellent des phrases différentes :
 
-| Raison             | Ce que c'est                                          | Ce que l'utilisateur peut faire                |
-| ------------------ | ----------------------------------------------------- | ---------------------------------------------- |
-| `timeout`          | le moteur a eu son temps et n'a pas répondu           | réessayer tel quel peut marcher                |
-| `network`          | la requête n'a pas atteint le moteur                  | vérifier la connexion                          |
-| `http`             | le moteur a répondu et refusé (429 quota, 400…)       | rien — mais le message ne doit pas le suggérer |
-| `malformed`        | réponse illisible, ou dont un tronçon manque          | rien — c'est un défaut d'un des deux côtés     |
-| `no-route`         | **réponse ordinaire** : il n'y a pas de route         | changer de points                              |
-| `out-of-reach`     | trajet trop long, ou hors de la zone du moteur        | raccourcir, ou ajouter une étape               |
-| `unsupported-mode` | le moteur n'a pas ce mode ; rien n'est envoyé (3.0.0) | choisir un autre mode                          |
-| `refused`          | configuration refusée avant tout envoi                | rien — c'est la configuration à corriger       |
+| Raison             | Ce que c'est                                                                           | Ce que l'utilisateur peut faire                |
+| ------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `timeout`          | le moteur a eu son temps et n'a pas répondu                                            | réessayer tel quel peut marcher                |
+| `network`          | la requête n'a pas atteint le moteur                                                   | vérifier la connexion                          |
+| `http`             | le moteur a répondu et refusé (429 quota, 400…)                                        | rien — mais le message ne doit pas le suggérer |
+| `malformed`        | réponse illisible, ou dont un tronçon manque ou dont une position est hors de la Terre | rien — c'est un défaut d'un des deux côtés     |
+| `no-route`         | **réponse ordinaire** : il n'y a pas de route                                          | changer de points                              |
+| `out-of-reach`     | trajet trop long, ou hors de la zone du moteur                                         | raccourcir, ou ajouter une étape               |
+| `unsupported-mode` | le moteur n'a pas ce mode ; rien n'est envoyé (3.0.0)                                  | choisir un autre mode                          |
+| `refused`          | configuration refusée avant tout envoi                                                 | rien — c'est la configuration à corriger       |
 
 🛑 **`no-route` est le cas qui rend le regroupement inacceptable.** Deux points sur des îles
 différentes n'ont pas d'itinéraire, et le rendre par « une erreur est survenue » est un mensonge
@@ -625,6 +625,10 @@ normalisation ne savait pas lire tombait sur `no-route`, et l'utilisateur dépla
 une panne qui n'était pas la sienne. Seul un `status` NUMÉRIQUE non nul (Valhalla) ou `code: "NoRoute"`
 (OSRM) dit l'absence d'itinéraire ; un corps sans `trip`, sans `status`, ou `code: "Ok"` sans route
 utilisable rend `malformed`.
+
+Une position impossible — latitude au-delà de 90°, longitude au-delà de 360°, nombre non fini — rend la
+réponse **entière** `malformed`, quel que soit le fournisseur, enregistré par l'hôte compris
+(`ask-engine.ts`, seule porte vers un moteur) : un tracé amputé se lirait comme un vrai.
 
 ## L'auto-hébergement d'une instance — critère tenu
 

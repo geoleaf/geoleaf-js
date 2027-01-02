@@ -2087,6 +2087,10 @@
                 "halfStars": {
                     "type": "boolean"
                 },
+                "keepMetadata": {
+                    "type": "boolean",
+                    "description": "`true` pour envoyer la photo avec ses métadonnées (position, date, appareil). Elles sont retirées par défaut, sur l'appareil comme à l'envoi ; une photo compressée pour tenir sous `maxSizeMb` les perd dans tous les cas."
+                },
                 "locale": {
                     "type": "string"
                 },

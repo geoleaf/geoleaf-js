@@ -355,6 +355,13 @@ function _onFailure(
                 "Serveur inaccessible. Vérifiez votre connexion."
             )
         );
+    } else if (err.message === "Redirection refused") {
+        state.showError(
+            t(
+                "connector.error.redirected",
+                "Le serveur renvoie vers une autre adresse : rien n'y a été envoyé. Contactez l'administrateur."
+            )
+        );
     } else if (err.status === 429 && err.retryAfter !== undefined && err.retryAfter > 0) {
         _holdFor(els, err.retryAfter);
     } else if (err.status === 429) {
