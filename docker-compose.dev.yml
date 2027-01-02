@@ -228,7 +228,7 @@ services:
     # servers: both die if they start before their roles exist (`docker-compose.ci.yml`).
     db:
         # Same pin as the CI bench: one PostGIS for both topologies.
-        image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+        image: postgis/postgis:16-3.7@sha256:7c8b8ae51a120441fc62a8ff5a3109dd9d8f5f118394092b43d35615bc42bfbf
         container_name: geoleaf-js-db
         environment:
             POSTGRES_USER: ${GEOLEAF_DB_OWNER:?GEOLEAF_DB_OWNER absent du .env — voir docker/backend/README.md}

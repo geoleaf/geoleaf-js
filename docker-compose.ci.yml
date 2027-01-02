@@ -48,7 +48,7 @@ services:
     postgis:
         # Épinglée : ce banc sert de PREUVE DE CONTRAT, et une preuve dont le serveur
         # change sans que rien ne le dise ne prouve pas ce qu'elle dit prouver.
-        image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+        image: postgis/postgis:16-3.7@sha256:7c8b8ae51a120441fc62a8ff5a3109dd9d8f5f118394092b43d35615bc42bfbf
         environment:
             POSTGRES_USER: geoleaf_owner
             POSTGRES_PASSWORD: ${GEOLEAF_PG_PASSWORD:?GEOLEAF_PG_PASSWORD absent}
