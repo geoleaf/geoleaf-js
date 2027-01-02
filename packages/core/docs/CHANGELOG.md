@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+---
+
+## [4.4.0] - 2027-01-02
+
 ### Security
 
 - ⚠️ **A credential of the application no longer follows an address a profile changes.** In a `modules` block, the headers, token or
