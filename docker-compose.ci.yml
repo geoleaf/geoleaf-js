@@ -78,7 +78,7 @@ services:
             retries: 40
 
     postgrest:
-        image: postgrest/postgrest:v12.2.3@sha256:729bf65c733b73f5b52777f0e4b853f22ed73aa67a22d38269d289779b0a8401
+        image: postgrest/postgrest:v18.0@sha256:69ce4e101755c94fd8381ba9a1fc69793a1853fb53dc3482a0771da98205dcaa
         environment:
             PGRST_DB_URI: postgres://geoleaf_auth:${GEOLEAF_PG_PASSWORD:?}@postgis:5432/geoleaf
             PGRST_DB_SCHEMAS: api
