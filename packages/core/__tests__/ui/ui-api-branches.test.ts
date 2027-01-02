@@ -91,7 +91,7 @@ describe("ui-api — branch coverage", () => {
 
     // ── VERSION / BUILD ──────────────────────────────────────────────────
     it("VERSION is set", () => {
-        expect(UI.VERSION).toBe("4.4.0");
+        expect(UI.VERSION).toBe("4.4.1");
     });
 
     it("BUILD is set", () => {

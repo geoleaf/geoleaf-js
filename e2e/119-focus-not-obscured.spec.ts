@@ -203,6 +203,38 @@ for (const { surface, widths } of CASES) {
     }
 }
 
+// The credits unfold UPWARDS when one of their links takes the focus, on as many lines as they need:
+// whether a link lands under a toast depends on the font. Every link is judged here, under a stack
+// tall enough to cover them all.
+test("[a11y][focus-obscured] credits at 1024 px: a toast leaves the link that takes the focus", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await boot(page, BENCH);
+    // Lower than its usual place, over the line of the credits itself. Not `!important`: the place
+    // the toasts choose is written inline, and must win.
+    await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        const stack = "body .gl-notifications.gl-notifications.gl-notifications.gl-notifications";
+        sheet.replaceSync(`${stack} { bottom: 110px; transition: none; }`);
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    });
+    await expect(page.locator(".gl-toast").first()).toBeVisible();
+    const links = page.locator(".maplibregl-ctrl-attrib a");
+    const count = await links.count();
+    expect(count, "no credit link to judge").toBeGreaterThan(0);
+    // A focus given by script after a key is a keyboard's focus for the browser.
+    await page.keyboard.press("Tab");
+    const hidden: string[] = [];
+    for (let i = 0; i < count; i++) {
+        await links.nth(i).focus();
+        await focusStandsStill(page);
+        const stop = await readStop(page);
+        if (stop?.hiddenBy) hidden.push(`${stop.key} under ${stop.hiddenBy}`);
+    }
+    expect(hidden, "credit links focused yet entirely hidden").toEqual([]);
+});
+
 // The print area's instruction is read before the area is drawn: the address search and the tabs,
 // drawn in the same bands, may not sit on it, nor it on them.
 for (const width of [1440, 1024]) {

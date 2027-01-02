@@ -22,7 +22,10 @@ import { leadingColumns } from "./row-opener.js";
 // catch-all name covered four subjects. They are here, at their only real
 // place of use: `VIRTUAL_THRESHOLD` is read by `renderer.ts` to decide
 // whether to enable this mode, the other two serve only this file.
-/** Row height, in pixels — drives the window computation and the top/bottom spacers. */
+/**
+ * Least row height, in pixels — also the one the window and the spacers are computed with until the
+ * rows are drawn: see {@link rowHeightOf}.
+ */
 const VIRTUAL_ROW_HEIGHT = 32;
 /** Extra rows rendered on either side of the visible window. */
 const VIRTUAL_BUFFER = 20;
@@ -45,6 +48,32 @@ interface VirtualState {
 
 /** @type {WeakMap<HTMLElement, VirtualState>} */
 const _virtualState = new WeakMap<HTMLElement, VirtualState>();
+
+/** The height of the rows of a body, as drawn. */
+const _rowHeights = new WeakMap<HTMLElement, number>();
+
+/**
+ * The height of a row of `tbody`, in pixels: the mean of the rows drawn, {@link VIRTUAL_ROW_HEIGHT}
+ * as long as none is.
+ *
+ * Padding, font and text make a row taller than the height it is given, and a spacer that counts
+ * the rows it replaces at a lesser height shifts all that follows: on every rebuild the rows slid
+ * up under the sticky header, the focused one included (WCAG 2.4.11).
+ *
+ * Read once per body. Read at each rebuild, it would change with the rows of the window, and the
+ * spacer with it — by that change times the hundreds of rows above.
+ */
+function rowHeightOf(tbody: HTMLElement): number {
+    const known = _rowHeights.get(tbody);
+    if (known) return known;
+    const drawn = [...tbody.querySelectorAll("tr[data-feature-id]")]
+        .map((row) => row.getBoundingClientRect().height)
+        .filter((height) => height > 0);
+    if (drawn.length === 0) return VIRTUAL_ROW_HEIGHT;
+    const mean = drawn.reduce((sum, height) => sum + height, 0) / drawn.length;
+    _rowHeights.set(tbody, mean);
+    return mean;
+}
 
 /**
  * Registers virtual scroll state for a container.
@@ -82,7 +111,6 @@ export function createTableBodyVirtual(
 ): HTMLElement {
     const tbody = $create("tbody");
     tbody.setAttribute("data-virtual", "true");
-    tbody.style.height = rows.length * VIRTUAL_ROW_HEIGHT + "px";
     updateVirtualRows(tbody, rows, columns, selectedIds, 0, createRowFn);
     return tbody;
 }
@@ -157,10 +185,12 @@ export function updateVirtualRows(
     const wrapper = tbody.closest(".gl-table-panel__wrapper");
     const clientHeight = wrapper ? wrapper.clientHeight : 400;
     const total = rows.length;
-    const startIndex = Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - VIRTUAL_BUFFER);
+    const rowHeight = rowHeightOf(tbody);
+    tbody.style.height = total * rowHeight + "px";
+    const startIndex = Math.max(0, Math.floor(scrollTop / rowHeight) - VIRTUAL_BUFFER);
     const endIndex = Math.min(
         total,
-        Math.ceil((scrollTop + clientHeight) / VIRTUAL_ROW_HEIGHT) + VIRTUAL_BUFFER
+        Math.ceil((scrollTop + clientHeight) / rowHeight) + VIRTUAL_BUFFER
     );
     const windowRows = rows.slice(startIndex, endIndex);
     const colCount = (columns?.length || 1) + leadingColumns();
@@ -174,7 +204,7 @@ export function updateVirtualRows(
         const spacerTop = $create("tr", { className: "gl-table-panel__spacer" });
         spacerTop.setAttribute("aria-hidden", "true");
         const tdTop = $create("td", { colSpan: colCount });
-        tdTop.style.height = startIndex * VIRTUAL_ROW_HEIGHT + "px";
+        tdTop.style.height = startIndex * rowHeight + "px";
         spacerTop.appendChild(tdTop);
         fragment.appendChild(spacerTop);
     }
@@ -191,7 +221,7 @@ export function updateVirtualRows(
         const spacerBottom = $create("tr", { className: "gl-table-panel__spacer" });
         spacerBottom.setAttribute("aria-hidden", "true");
         const tdBottom = $create("td", { colSpan: colCount });
-        tdBottom.style.height = (total - endIndex) * VIRTUAL_ROW_HEIGHT + "px";
+        tdBottom.style.height = (total - endIndex) * rowHeight + "px";
         spacerBottom.appendChild(tdBottom);
         fragment.appendChild(spacerBottom);
     }

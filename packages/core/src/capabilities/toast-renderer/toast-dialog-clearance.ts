@@ -6,7 +6,8 @@
  */
 
 /**
- * Keeps the toast stack off the controls of an open dialog, and off the open popup of the map.
+ * Keeps the toast stack off the controls of an open dialog, off the open popup of the map, and off
+ * the control that has the keyboard's focus.
  *
  * The stack stands above every dialog, so that a message is read while a form is open. Its usual
  * place, the bottom centre of the window, is also where a form puts its buttons: an error covered
@@ -20,6 +21,10 @@
  * a panel at the bottom of the screen lifts the stack to the middle of the map, and then covered
  * the popup's link — for good, since the clock of a toast stops under the pointer. The stack
  * leaves its place only while it would overlap the popup: beside it, else above it.
+ *
+ * Last, whatever the place: a control the keyboard reaches is never hidden under a toast (WCAG
+ * 2.4.11). The credits of the map are the case that was met: they unfold upwards, on several
+ * lines, when one of their links takes the focus, and the link landed under the stack.
  */
 
 /** Room between the stack and what it keeps clear of, in CSS px. */
@@ -113,13 +118,41 @@ function _placementOffPopup(stack: HTMLElement, popup: Element): Record<string, 
     return own.height + 2 * EDGE <= box.top ? { top: `${EDGE}px`, bottom: "auto" } : null;
 }
 
+/**
+ * Where the stack goes to show the control that has the keyboard's focus, as inline declarations:
+ * just above it. `null` when it hides less than half of it, or when there is no room above.
+ *
+ * Half, and not an overlap: a region that takes the focus, the map itself, is larger than the
+ * stack and stays seen around it.
+ */
+function _placementOffFocus(stack: HTMLElement): Record<string, string> | null {
+    const focused = document.activeElement;
+    if (!focused || stack.contains(focused) || !focused.matches(":focus-visible")) return null;
+    const own = stack.getBoundingClientRect();
+    const box = focused.getBoundingClientRect();
+    const across = Math.min(own.right, box.right) - Math.max(own.left, box.left);
+    const down = Math.min(own.bottom, box.bottom) - Math.max(own.top, box.top);
+    if (across <= 0 || down <= 0 || across * down < (box.width * box.height) / 2) return null;
+    const top = box.top - EDGE - own.height;
+    return top >= EDGE ? { top: `${top}px`, bottom: "auto" } : null;
+}
+
+/** Writes a placement on the stack. */
+function _apply(stack: HTMLElement, placement: Record<string, string> | null | false): void {
+    if (!placement) return;
+    for (const [name, value] of Object.entries(placement)) stack.style.setProperty(name, value);
+}
+
 /** Gives the stack back to the stylesheet. */
 function _release(stack: HTMLElement): void {
     for (const name of PLACED) stack.style.removeProperty(name);
     if (stack.style.length === 0) stack.removeAttribute("style");
 }
 
-/** Places the stack for what is open now, a dialog first, or gives it back to the stylesheet. */
+/**
+ * Places the stack for what is open now, a dialog first, or gives it back to the stylesheet; then
+ * moves it off the focused control, which the place just chosen may hide.
+ */
 function _place(stack: HTMLElement, popup: Element | null): void {
     _release(stack);
     const panel = _openPanel();
@@ -128,13 +161,14 @@ function _place(stack: HTMLElement, popup: Element | null): void {
     const placement = around
         ? { transform: "none", ...around }
         : !panel && popup && _placementOffPopup(stack, popup);
-    if (!placement) return;
-    for (const [name, value] of Object.entries(placement)) stack.style.setProperty(name, value);
+    _apply(stack, placement);
+    _apply(stack, _placementOffFocus(stack));
 }
 
 /**
- * Keeps the stack clear of the open dialog, or of the map's popup, for as long as it holds a
- * toast: either may open under a toast already shown, and close before it.
+ * Keeps the stack clear of the open dialog, or of the map's popup, and of the control that has the
+ * keyboard's focus, for as long as it holds a toast: either may open under a toast already shown,
+ * and close before it, and the focus moves.
  *
  * The page is watched only while a toast is shown. The watch ends by itself with the last one.
  *
@@ -178,11 +212,16 @@ export function keepClearOfOpenSurfaces(stack: HTMLElement): () => void {
         observer.disconnect();
         follow(null);
         window.removeEventListener("resize", place);
+        document.removeEventListener("focusin", place);
+        document.removeEventListener("scroll", place, true);
         stack.removeEventListener("transitionend", settled);
         _release(stack);
     };
     place();
     window.addEventListener("resize", place);
+    document.addEventListener("focusin", place);
+    // The browser scrolls a control into view after it has given it the focus.
+    document.addEventListener("scroll", place, true);
     stack.addEventListener("transitionend", settled);
     observer.observe(document.body, {
         subtree: true,

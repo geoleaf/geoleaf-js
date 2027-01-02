@@ -3,13 +3,15 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 386dcc701
+verifie_contre: 821701567
 date: 2 janvier 2027
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 02/01/2027 couvre (821701567).** Un seul changement hors capacité : `UI.VERSION` passe à 4.4.1. Aucun comportement du noyau ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 01/01/2027 couvre (52edca6e9).** 4.3.0 : un libellé commun de plus, `common.download_started`, dans les six langues. Aucun contrat du noyau ne bouge.
 

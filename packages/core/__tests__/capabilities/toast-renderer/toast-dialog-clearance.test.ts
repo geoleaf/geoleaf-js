@@ -194,3 +194,86 @@ describe("toasts — hors de la fiche ouverte sur la carte", () => {
         expect(stack.style.left).toBe("1056px");
     });
 });
+
+describe("toasts — hors de l'élément qui a le focus du clavier", () => {
+    /** The stack where the stylesheet puts it, and where its inline `top` takes it. */
+    function laidStack(x: number, y: number, width: number, height: number): void {
+        stack.getBoundingClientRect = () => {
+            const top = parseFloat(stack.style.top);
+            return new DOMRect(x, Number.isNaN(top) ? y : top, width, height);
+        };
+    }
+
+    /** A button of the page, laid out; `isKeyboard` is what the browser says of its focus. */
+    function button(x: number, y: number, width: number, height: number, isKeyboard = true) {
+        const el = laid(document.createElement("button"), x, y, width, height);
+        const matches = el.matches.bind(el);
+        el.matches = (selector: string) =>
+            selector === ":focus-visible"
+                ? isKeyboard && document.activeElement === el
+                : matches(selector);
+        document.body.appendChild(el);
+        return el;
+    }
+
+    beforeEach(() => {
+        viewport(1024, 900);
+        laidStack(260, 690, 500, 50);
+    });
+
+    it("goes above the control that takes the focus under it, and comes back after", () => {
+        const under = button(400, 700, 120, 20);
+        const apart = button(20, 100, 120, 20);
+        sys.info("Theme applied");
+        expect(stack.style.top).toBe("");
+        under.focus();
+        // 700 - 8 - 50: the gap, then the height of the stack.
+        expect(stack.style.top).toBe("642px");
+        expect(stack.style.bottom).toBe("auto");
+        apart.focus();
+        expect(stack.getAttribute("style") ?? "").toBe("");
+    });
+
+    it("a toast that appears over the focused control goes above it too", () => {
+        button(400, 700, 120, 20).focus();
+        sys.info("Theme applied");
+        expect(stack.style.top).toBe("642px");
+    });
+
+    it("moves for the keyboard only, and never for a region larger than itself", () => {
+        const clicked = button(400, 700, 120, 20, false);
+        const region = button(0, 60, 1024, 800);
+        sys.info("Theme applied");
+        clicked.focus();
+        expect(stack.style.top).toBe("");
+        region.focus();
+        expect(stack.style.top).toBe("");
+    });
+
+    it("stays put when there is no room above the control", () => {
+        laidStack(260, 20, 500, 50);
+        const under = button(400, 30, 120, 20);
+        sys.info("Theme applied");
+        under.focus();
+        expect(stack.style.top).toBe("");
+    });
+
+    it("follows the control that scrolls under it after the focus", () => {
+        const moved = button(400, 100, 120, 20);
+        sys.info("Theme applied");
+        moved.focus();
+        expect(stack.style.top).toBe("");
+        laid(moved, 400, 700, 120, 20);
+        document.dispatchEvent(new Event("scroll"));
+        expect(stack.style.top).toBe("642px");
+    });
+
+    it("the watch ends with the last toast", async () => {
+        const under = button(400, 700, 120, 20);
+        const toast = sys.info("Theme applied");
+        toast?.remove();
+        await settled();
+        under.focus();
+        expect(stack.style.top).toBe("");
+    });
+});

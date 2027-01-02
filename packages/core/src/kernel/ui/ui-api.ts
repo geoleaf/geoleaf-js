@@ -182,7 +182,7 @@ _g.GeoLeaf.UI.getModuleStatus = function () {
 };
 
 // Version info
-_g.GeoLeaf.UI.VERSION = "4.4.0";
+_g.GeoLeaf.UI.VERSION = "4.4.1";
 _g.GeoLeaf.UI.BUILD = "Sprint-4.4-Modular";
 
 if (Log) {

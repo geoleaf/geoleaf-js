@@ -4,14 +4,16 @@ title: toast-renderer — le rendu DOM des notifications
 capability_id: toast-renderer
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5e5f5d25c
-date: 1er janvier 2027
+verifie_contre: 821701567
+date: 2 janvier 2027
 ---
 
 # toast-renderer — le rendu DOM des notifications
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/toast-renderer/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 02/01/2027 couvre (821701567).** Core 4.4.1 : la pile ne cache plus l'élément qui a le focus du clavier (TR-28). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 01/01/2027 couvre (5e5f5d25c).** `quiet` déclaré dans le type du détail lu : aucun comportement ne change. Relu et inchangé : le reste.
 
@@ -122,6 +124,7 @@ thème appliqué).
 | TR-25 | La notification de thème se tait sur demande              | `modules.toast-renderer.showThemeApplied === false`                                                                                                           | `geoleaf:theme:applied` n'affiche rien. Le toast de chargement se ferme **avant** la lecture du réglage ; une erreur et toute autre notification s'affichent — ce que `enabled: false` retirerait aussi (core 3.22.0)                                                                                                                                                                                                                  | `lifecycle.ts` → `onThemeApplied`                                        |
 | TR-26 | Un toast ne couvre pas les commandes d'un dialogue ouvert | Élément `aria-modal="true"` dessiné dans la page                                                                                                              | La pile se place à côté du dialogue s'il reste 280 px, sinon au-dessus, sinon au-dessus de son pied. Suivi tant qu'un toast est affiché : un dialogue peut s'ouvrir sous lui, puis se fermer                                                                                                                                                                                                                                           | `toast-dialog-clearance.ts` → `keepClearOfOpenSurfaces`                  |
 | TR-27 | Un toast ne couvre pas la fiche ouverte sur la carte      | Popup de la carte (`.maplibregl-popup`) que la pile recouvrirait à sa place habituelle : un panneau ouvert en bas de l'écran la remonte au milieu de la carte | La pile passe à droite de la fiche s'il reste 280 px, sinon à gauche, sinon en haut de la fenêtre si elle tient au-dessus ; sinon elle reste à sa place. Suivi tant qu'un toast est affiché : la fiche bouge avec la carte, le panneau s'ouvre ou change de hauteur. Un dialogue ouvert passe avant                                                                                                                                    | `toast-dialog-clearance.ts` → `keepClearOfOpenSurfaces`                  |
+| TR-28 | Un toast ne cache pas l'élément qui a le focus du clavier | Élément `:focus-visible` dont la pile recouvre au moins la moitié, à la place que TR-26, TR-27 ou la feuille lui donnent                                      | La pile se place juste au-dessus de lui, et reprend sa place quand le focus le quitte ; elle ne bouge pas s'il n'y a pas la place au-dessus. Suivi au focus et au défilement tant qu'un toast est affiché. Cas rencontré : les crédits de la carte se déplient vers le haut quand un de leurs liens prend le focus (core 4.4.1)                                                                                                        | `toast-dialog-clearance.ts` → `keepClearOfOpenSurfaces`                  |
 
 ⚠️ **TR-23 porte le piège déjà payé.** `getStatus().maxVisible` rend `3` sur un renderer
 **jamais monté** : c'est une constante lue sur l'instance, pas une preuve de montage. Le seul champ
@@ -131,7 +134,7 @@ lit un budget pour conclure « le renderer est là » est aveugle par constructi
 Les tests qui couvrent ces lignes vivent à **deux endroits**.
 `packages/core/__tests__/capabilities/toast-renderer/` tient le lecteur de configuration, le cycle de
 vie, les budgets de la file, la durée et l'arrêt du compte, le focus à la fermeture et la place de la
-pile face à un dialogue ou à une fiche. Le reste du renderer — file prioritaire, éviction, animations,
+pile face à un dialogue, à une fiche ou à l'élément qui a le focus. Le reste du renderer — file prioritaire, éviction, animations,
 bouton de fermeture et son écouteur, `getStatus()` — est éprouvé par
 `packages/core/__tests__/ui/notifications.test.ts` et
 `packages/core/__tests__/ui/notifications-branches-deep.test.ts`. Côté navigateur :

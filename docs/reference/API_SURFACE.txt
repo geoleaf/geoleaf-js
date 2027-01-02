@@ -4233,7 +4233,7 @@ CallSignature | GeoLeaf Core API.capabilities/toast-renderer/public-api.Notifica
 CallSignature | GeoLeaf Core API.capabilities/toast-renderer/public-api.Notifications.__type.show.show | doc:34df08bf2666
 CallSignature | GeoLeaf Core API.capabilities/toast-renderer/public-api.Notifications.__type.success.success | doc:ca0bafc84000
 CallSignature | GeoLeaf Core API.capabilities/toast-renderer/public-api.Notifications.__type.warning.warning | doc:c33b1f068897
-CallSignature | GeoLeaf Core API.capabilities/toast-renderer/toast-dialog-clearance.keepClearOfOpenSurfaces.keepClearOfOpenSurfaces | doc:cfd8e632cda6
+CallSignature | GeoLeaf Core API.capabilities/toast-renderer/toast-dialog-clearance.keepClearOfOpenSurfaces.keepClearOfOpenSurfaces | doc:facef79a13ce
 CallSignature | GeoLeaf Core API.capabilities/toast-renderer/toast-dialog-clearance.keepClearOfOpenSurfaces.keepClearOfOpenSurfaces.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/types.LayerConfigModuleLike.loadDefaultStyle.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/types.LayerManagerModuleLike.updateLayerVisibilityByZoom.__type.__type | doc:-

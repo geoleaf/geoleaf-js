@@ -15,6 +15,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [4.4.1] - 2027-01-02
+
+### Fixed
+
+- **A message no longer hides the control that has the keyboard's focus** (core 4.4.1). The credits of the map unfold upwards
+  when one of their links takes the focus, and the link could land under a message. The messages now go just above it.
+- **Going down a long table with the keyboard keeps the current row in sight** (table 2.2.2). Past 150 rows, the rows slid up as
+  the table scrolled, and the focused one could end up under the titles.
+
+---
+
 ## [4.4.0] - 2027-01-02
 
 ### Security

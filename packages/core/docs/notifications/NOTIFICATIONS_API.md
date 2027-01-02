@@ -367,7 +367,8 @@ GeoLeaf creates it when the page has none. A page that wants to place it itself 
 
 The stack leaves this place, for as long as it has to, in two cases: a dialog is open, or it would
 cover the popup open on the map. It then stands beside it, or above it when the screen is too
-narrow.
+narrow. Whatever its place, it also goes just above the control that has the keyboard's focus when
+it would hide it.
 
 ### CSS animations
 

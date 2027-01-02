@@ -64,3 +64,37 @@ describe("virtual body — the focus survives a rebuild of the window", () => {
         expect(document.activeElement).toBe(outside);
     });
 });
+
+describe("virtual body — the spacers stand for the rows as they are drawn", () => {
+    /** jsdom computes no geometry: every row is drawn `height` px tall. */
+    function drawnRow(height: number) {
+        return (row: TableRow): HTMLElement => {
+            const tr = createRow(row);
+            tr.getBoundingClientRect = () => new DOMRect(0, 0, 300, height);
+            return tr;
+        };
+    }
+    const spacer = (tbody: HTMLElement) =>
+        tbody.querySelector<HTMLElement>(".gl-table-panel__spacer td")?.style.height;
+
+    it("rows taller than the nominal height: as many pixels above as the rows left out took", () => {
+        const draw = drawnRow(40);
+        const tbody = createTableBodyVirtual(rows, [], new Set(), draw);
+        document.body.appendChild(tbody);
+        // Scrolled to row 30, twenty rows are kept above it: ten are left out.
+        updateVirtualRows(tbody, rows, [], new Set(), 30 * 40, draw);
+        expect(spacer(tbody)).toBe("400px");
+        expect(tbody.querySelector("tr[data-feature-id]")?.getAttribute("data-feature-id")).toBe(
+            "f10"
+        );
+        expect(tbody.style.height).toBe("12000px");
+    });
+
+    it("the height is read once: a window of taller rows moves nothing that is above it", () => {
+        const tbody = createTableBodyVirtual(rows, [], new Set(), drawnRow(40));
+        document.body.appendChild(tbody);
+        updateVirtualRows(tbody, rows, [], new Set(), 30 * 40, drawnRow(56));
+        updateVirtualRows(tbody, rows, [], new Set(), 30 * 40, drawnRow(56));
+        expect(spacer(tbody)).toBe("400px");
+    });
+});
