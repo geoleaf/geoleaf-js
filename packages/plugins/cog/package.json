@@ -50,7 +50,7 @@
     },
     "dependencies": {
         "geotiff": "^3.0.5",
-        "lerc": "^3.0.0"
+        "lerc": "^4.3.2"
     },
     "peerDependencies": {
         "@geoleaf/core": "^3.0.0 || ^4.0.0"
