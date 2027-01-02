@@ -32,9 +32,21 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v4.3.0 <Badge type="tip" text="2027-01-01" />
+## Release v4.4.0 <Badge type="tip" text="2027-01-02" />
 
-A minor release of `@geoleaf/core`, published with a new plugin, `@geoleaf-plugins/guided-tour` 1.0.0, with
+A security release: the outcome of a full audit of the code. It is a minor release of `@geoleaf/core`, published with
+`@geoleaf/field-renderer` 1.8.0, `@geoleaf/mcp` 0.8.1 and every plugin. Updating is advised to everyone; read first what
+changes for an application already in place.
+
+- **Security** — ⚠️ a credential written by the application no longer follows an address that a profile changes.
+- **Security** — ⚠️ no redirection is followed when a session is opened or a write is sent directly: declare the final address.
+- **Security** — ⚠️ on a shared device, what one person captured is no longer sent under the session of another.
+- **Security** — ⚠️ a photo leaves without its position, its date and its device; `"keepMetadata": true` keeps them.
+- **Security** — ⚠️ a live connection that carries a credential must be encrypted (`wss://`).
+- **Changed** — ⚠️ the nginx and Apache recipes of a deployment: copy them again on a server already in place.
+- **Changed** — files, live messages and silent servers have limits, so that none of them holds the map.
+
+Release v4.3.0 (2027-01-01) — a minor release of `@geoleaf/core`, published with a new plugin, `@geoleaf-plugins/guided-tour` 1.0.0, with
 `@geoleaf-plugins/routing` 3.2.0, `@geoleaf-plugins/table` 2.2.0, `@geoleaf-plugins/websocket` 1.2.0, `@geoleaf/mcp` 0.8.0
 and updates of ten other plugins.
 

@@ -254,7 +254,7 @@ The top-level GeoLeaf API. Available as `GeoLeaf` (CDN/global) or `GeoLeafAPI` (
 
 | Property     | Type     | Description                                             |
 | ------------ | -------- | ------------------------------------------------------- |
-| `version`    | `string` | Current GeoLeaf version (e.g. `"4.3.0"`)                |
+| `version`    | `string` | Current GeoLeaf version (e.g. `"4.4.0"`)                |
 | `CONSTANTS`  | `object` | Reference to `GeoLeaf.CONSTANTS`                        |
 | `BaseLayers` | `object` | Alias for `GeoLeaf.Baselayers` (backward compatibility) |
 
