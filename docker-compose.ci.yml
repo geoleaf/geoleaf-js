@@ -113,7 +113,7 @@ services:
     # reste une seule commande, identique sur le poste et sur le runner. Un jour de validité
     # suffit — il ne survit pas au `down`.
     certgen:
-        image: alpine/openssl:3.3.2@sha256:5008e829163320a6e8166883c03e68189e8925ade68cde36584dc2a41cfa5248
+        image: alpine/openssl:3.5.9@sha256:b5d60ce9b9a318fa4efda9b0cd2111fa1e536342072885e8e2ce37c40f653ed9
         volumes:
             - certs:/certs
         command: >-
