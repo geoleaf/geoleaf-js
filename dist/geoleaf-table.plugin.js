@@ -1,0 +1,7 @@
+/*!
+ * @geoleaf-plugins/table v2.2.2
+ * © 2026 Mattieu Pottier
+ * Released under the MIT License
+ * https://geoleaf.dev
+ */
+import"./geoleaf-table.entry-CX9Z8A7A.js";

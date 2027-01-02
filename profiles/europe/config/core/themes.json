@@ -1,0 +1,563 @@
+{
+    "defaultTheme": "energie",
+    "config": {
+        "primaryThemes": {
+            "enabled": true,
+            "position": "top-map"
+        },
+        "secondaryThemes": {
+            "enabled": true,
+            "position": "top-layermanager"
+        }
+    },
+    "themes": [
+        {
+            "id": "energie",
+            "label": "Énergie",
+            "type": "primary",
+            "icon": "⚡",
+            "description": "La part des renouvelables dans la consommation d'énergie en 2024 (Eurostat), et l'électricité que chaque pays importe ; les grandes centrales sont dans les cartes secondaires",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "energie"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-renouvelables",
+            "label": "Évolution des renouvelables",
+            "type": "secondary",
+            "description": "La part des énergies renouvelables dans la consommation finale d'énergie, de 2005 à 2024 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_renouvelables",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-importations",
+            "label": "Électricité importée",
+            "type": "secondary",
+            "description": "L'électricité importée en 2024, tous pays partenaires confondus, en gigawattheures (Eurostat)",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "importations"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-centrales",
+            "label": "Centrales par filière",
+            "type": "secondary",
+            "description": "Les centrales électriques de 50 MW et plus, par filière ; base du WRI figée en 2021, qui ne voit ni les fermetures ni les mises en service depuis",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "centrales",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-centrales-puissance",
+            "label": "Centrales par puissance",
+            "type": "secondary",
+            "description": "Les centrales électriques de 50 MW et plus, en cercles proportionnels à leur puissance (WRI, 2021)",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "centrales",
+                    "visible": true,
+                    "style": "puissance"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-centrales-pays",
+            "label": "Centrales par pays",
+            "type": "secondary",
+            "description": "Le nombre de centrales de 50 MW et plus dans chaque pays, compté dans le navigateur par la jointure spatiale entre les centrales affichées (WRI, 2021) et les contours des pays",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "centrales_pays"
+                },
+                {
+                    "id": "centrales",
+                    "visible": true,
+                    "style": "points"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat",
+            "label": "Climat",
+            "type": "primary",
+            "icon": "🌡️",
+            "description": "Les besoins de chauffage de 2024 en degrés-jours (Eurostat), et les feux de forêt de 2 000 ha et plus de la saison 2026 (EFFIS, extraction du 22/12/2026)",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "chauffage_2024"
+                },
+                {
+                    "id": "feux",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-chauffage",
+            "label": "Évolution du chauffage",
+            "type": "secondary",
+            "description": "Les degrés-jours de chauffage : plus l'hiver est froid et long, plus le nombre est grand. De 2000 à 2025 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_chauffage",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-climatisation",
+            "label": "Évolution de la climatisation",
+            "type": "secondary",
+            "description": "Les degrés-jours de climatisation : plus l'été est chaud, plus le nombre est grand. De 2000 à 2025 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_climatisation",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-feux-natura2000",
+            "label": "Feux en site Natura 2000",
+            "type": "secondary",
+            "description": "Les feux de 2 000 ha et plus de la saison 2026, selon la part de leur surface en site Natura 2000 (EFFIS)",
+            "view": {
+                "center": [40.0, -5.0],
+                "zoom": 5.5
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "feux",
+                    "visible": true,
+                    "style": "natura2000"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-feux-historique",
+            "label": "Incendies de 2016 à 2025",
+            "type": "secondary",
+            "description": "Dix ans d'incendies de 500 ha et plus, mois par mois, en Europe et autour de la Méditerranée : la barre en haut de la carte les fait défiler, saison après saison (EFFIS, périmètres vus par satellite, toutes causes)",
+            "view": {
+                "bounds": [
+                    [33, -20],
+                    [60, 42]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "feux_historique",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie",
+            "label": "Économie et société",
+            "type": "primary",
+            "icon": "📈",
+            "description": "Le PIB par habitant en standard de pouvoir d'achat en 2024, indice 100 pour l'Union européenne (Eurostat) ; le filtre garde les pays d'une fourchette de PIB ou de chômage",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "pib_2024"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie-pib",
+            "label": "Évolution du PIB par habitant",
+            "type": "secondary",
+            "description": "Le PIB par habitant en standard de pouvoir d'achat, l'Union européenne valant 100 chaque année, de 2000 à 2024 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_pib",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie-chomage",
+            "label": "Évolution du chômage",
+            "type": "secondary",
+            "description": "Le taux de chômage des 15 à 74 ans, de 2009 à 2025 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_chomage",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie-esperance",
+            "label": "Évolution de l'espérance de vie",
+            "type": "secondary",
+            "description": "L'espérance de vie à la naissance, de 2005 à 2024 : le recul de 2020 et 2021 se voit (Eurostat). La frise en bas de la carte la fait défiler, année par année",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_esperance",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "transport",
+            "label": "Transport et tourisme",
+            "type": "primary",
+            "icon": "✈️",
+            "description": "Les aéroports d'un million de passagers et plus en 2024, en cercles proportionnels à leur trafic (Eurostat, positions d'OurAirports) ; Eurostat ne publie plus le trafic des aéroports britanniques depuis le Brexit ; les nuitées par pays sont dans les cartes secondaires",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "aeroports",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-nuitees",
+            "label": "Évolution des nuitées",
+            "type": "secondary",
+            "description": "Les nuitées passées en hébergement touristique, de 2005 à 2025 : la chute de 2020 se voit (Eurostat). La frise en bas de la carte la fait défiler, année par année",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_nuitees",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoire",
+            "label": "Territoire",
+            "type": "primary",
+            "icon": "🧭",
+            "description": "Capitales, grands fleuves et lacs et, en zoomant, autoroutes et voies rapides : le terrain d'essai des outils — itinéraire et guidage, isochrones, profil altimétrique, édition des capitales, préparation hors ligne",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "lacs",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "axes_routiers",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "capitales",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoire-seismes",
+            "label": "Séismes en direct",
+            "type": "secondary",
+            "description": "Les séismes de magnitude 4 et plus des trente derniers jours en Europe et en Méditerranée, relus toutes les deux minutes auprès de l'USGS",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "seismes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoire-lynx",
+            "label": "Lynx boréal",
+            "type": "secondary",
+            "description": "Des observations de lynx boréal publiées sur GBIF depuis 2020 sous licence CC BY 4.0 ou CC0, regroupées quand elles se touchent ; extraction du 22/12/2026, 25 au plus par pays",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "lynx",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        }
+    ]
+}

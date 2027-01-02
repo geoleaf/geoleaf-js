@@ -1,0 +1,24 @@
+{
+    "id": "reseau_cables",
+    "label": "Réseau câbles",
+    "zIndex": 80,
+    "geometry": "line",
+    "interactiveShape": false,
+    "data": {
+        "directory": "data",
+        "file": "reseau_cables.geojson",
+        "licence": "Jeu de démonstration rédigé pour le profil",
+        "attribution": "GeoLeaf (démonstration)"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "defaut.json",
+        "available": [
+            {
+                "id": "defaut",
+                "label": "Défaut",
+                "file": "defaut.json"
+            }
+        ]
+    }
+}

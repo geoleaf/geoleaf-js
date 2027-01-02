@@ -1,0 +1,8 @@
+{
+    "enabled": true,
+    "provider": "valhalla",
+    "endpoint": "https://valhalla1.openstreetmap.de",
+    "mode": "foot",
+    "durations": [5, 10, 15],
+    "zIndex": 96
+}

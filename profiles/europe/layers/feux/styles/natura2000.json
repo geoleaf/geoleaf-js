@@ -1,0 +1,60 @@
+{
+    "id": "natura2000",
+    "style": {
+        "fillColor": "#fca5a5",
+        "fillOpacity": 0.85,
+        "color": "#7f1d1d",
+        "opacity": 0.9,
+        "weight": 0.8
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "part_natura2000",
+                "operator": "between",
+                "value": [50, 101]
+            },
+            "label": "Plus de la moitié en Natura 2000",
+            "style": {
+                "fillColor": "#7f1d1d"
+            },
+            "legend": {
+                "label": "Plus de la moitié en Natura 2000",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "part_natura2000",
+                "operator": "between",
+                "value": [10, 50]
+            },
+            "label": "Un dixième à la moitié",
+            "style": {
+                "fillColor": "#ef4444"
+            },
+            "legend": {
+                "label": "Un dixième à la moitié",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "part_natura2000",
+                "operator": "between",
+                "value": [0, 10]
+            },
+            "label": "Moins d'un dixième",
+            "style": {
+                "fillColor": "#fca5a5"
+            },
+            "legend": {
+                "label": "Moins d'un dixième",
+                "order": 3
+            }
+        }
+    ],
+    "legend": {
+        "label": "Part de la surface brûlée en site Natura 2000"
+    }
+}

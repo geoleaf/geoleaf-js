@@ -1,0 +1,39 @@
+{
+    "id": "puissance",
+    "style": {
+        "shape": "circle",
+        "radius": 3,
+        "fillColor": "#7c3aed",
+        "fillOpacity": 0.6,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 0.6
+    },
+    "proportional": {
+        "field": "puissance_mw",
+        "maxRadius": 26,
+        "maxValue": 7000,
+        "minRadius": 2,
+        "radiusByZoom": [
+            {
+                "zoom": 3,
+                "maxRadius": 14
+            },
+            {
+                "zoom": 5,
+                "maxRadius": 26
+            },
+            {
+                "zoom": 7,
+                "maxRadius": 40
+            }
+        ],
+        "fillColor": "#7c3aed",
+        "fillOpacity": 0.6,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 0.8
+    },
+    "legend": {
+        "label": "Puissance des centrales (MW, WRI, 2021)"
+    }
+}

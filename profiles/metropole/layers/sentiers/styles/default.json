@@ -1,0 +1,10 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#c62828",
+        "weight": 3
+    },
+    "legend": {
+        "label": "Sentier de randonnée (BD TOPO)"
+    }
+}

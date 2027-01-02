@@ -1,0 +1,16 @@
+{
+    "_comment": "Offline engine on, with the cache button (ui.showCacheButton). The origin of the vector basemap `ign-plan-3d` is declared so that its style, glyphs and sprite can be prepared (the default basemap, `street`, covers the world and is read live); no other third-party origin is prefetched.",
+    "enabled": true,
+    "cache": {
+        "enableProfileCache": true,
+        "enableTileCache": true
+    },
+    "dataOrigins": [
+        {
+            "origin": "https://data.geopf.fr",
+            "roles": ["tiles", "glyphs", "sprites"],
+            "cacheable": true,
+            "prefetch": true
+        }
+    ]
+}

@@ -1,0 +1,20 @@
+{
+    "id": "immobilier_appartement",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "prix_m2_appartement",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#f1eef6", "#d0d1e6", "#a6bddb", "#74a9cf", "#0570b0"],
+        "noDataColor": "#8f8f8f"
+    },
+    "legend": {
+        "label": "Prix médian d'un appartement au m² sur la période publiée par DVF (euros ; sans donnée en Alsace-Moselle)"
+    }
+}

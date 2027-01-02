@@ -1,0 +1,130 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#bdbdbd",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "weight": 0.3,
+        "fillExtrusionColor": "#bdbdbd",
+        "fillExtrusionOpacity": 0.9,
+        "fillExtrusionHeight": "hauteur",
+        "fillExtrusionBase": 0
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "dpe",
+                "operator": "==",
+                "value": "A"
+            },
+            "label": "Étiquette A",
+            "style": {
+                "fillColor": "#009c6d",
+                "fillExtrusionColor": "#009c6d"
+            },
+            "legend": {
+                "label": "Étiquette A",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "dpe",
+                "operator": "==",
+                "value": "B"
+            },
+            "label": "Étiquette B",
+            "style": {
+                "fillColor": "#52b153",
+                "fillExtrusionColor": "#52b153"
+            },
+            "legend": {
+                "label": "Étiquette B",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "dpe",
+                "operator": "==",
+                "value": "C"
+            },
+            "label": "Étiquette C",
+            "style": {
+                "fillColor": "#a5cc74",
+                "fillExtrusionColor": "#a5cc74"
+            },
+            "legend": {
+                "label": "Étiquette C",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "dpe",
+                "operator": "==",
+                "value": "D"
+            },
+            "label": "Étiquette D",
+            "style": {
+                "fillColor": "#f4e70f",
+                "fillExtrusionColor": "#f4e70f"
+            },
+            "legend": {
+                "label": "Étiquette D",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "dpe",
+                "operator": "==",
+                "value": "E"
+            },
+            "label": "Étiquette E",
+            "style": {
+                "fillColor": "#f0b40f",
+                "fillExtrusionColor": "#f0b40f"
+            },
+            "legend": {
+                "label": "Étiquette E",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "dpe",
+                "operator": "==",
+                "value": "F"
+            },
+            "label": "Étiquette F",
+            "style": {
+                "fillColor": "#eb8235",
+                "fillExtrusionColor": "#eb8235"
+            },
+            "legend": {
+                "label": "Étiquette F",
+                "order": 6
+            }
+        },
+        {
+            "when": {
+                "field": "dpe",
+                "operator": "==",
+                "value": "G"
+            },
+            "label": "Étiquette G",
+            "style": {
+                "fillColor": "#d7221f",
+                "fillExtrusionColor": "#d7221f"
+            },
+            "legend": {
+                "label": "Étiquette G",
+                "order": 7
+            }
+        }
+    ],
+    "legend": {
+        "label": "Étiquette énergétique du bâtiment (DPE ; gris : sans DPE)"
+    }
+}

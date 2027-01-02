@@ -1,0 +1,27 @@
+{
+    "gbif": {
+        "description": "Normalisation des occurrences de l'API GBIF (enveloppe `results`) vers la forme d'entité de GeoLeaf.",
+        "source": "https://api.gbif.org/v1/occurrence/search",
+        "mapping": {
+            "id": "key",
+            "title": "vernacularName",
+            "description": "scientificName",
+            "category": "class",
+            "subcategory": "order",
+            "location.lat": "decimalLatitude",
+            "location.lng": "decimalLongitude",
+            "attributes.vernacularName": "vernacularName",
+            "attributes.species": "species",
+            "attributes.scientificName": "scientificName",
+            "attributes.class": "class",
+            "attributes.order": "order",
+            "attributes.family": "family",
+            "attributes.year": "year",
+            "attributes.eventDate": "eventDate",
+            "attributes.basisOfRecord": "basisOfRecord",
+            "attributes.iucnRedListCategory": "iucnRedListCategory",
+            "attributes.jeu_gbif": "jeu_gbif",
+            "attributes.license": "license"
+        }
+    }
+}

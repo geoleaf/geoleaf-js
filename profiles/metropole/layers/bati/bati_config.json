@@ -1,0 +1,85 @@
+{
+    "id": "bati",
+    "label": "Bâtiments de la Presqu'île de Lyon (1er et 2e arrondissements)",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Étiquette DPE",
+                "file": "default.json"
+            },
+            {
+                "id": "periode",
+                "label": "Période de construction",
+                "file": "periode.json"
+            },
+            {
+                "id": "usage",
+                "label": "Usage",
+                "file": "usage.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "bati-lyon.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "CSTB — Base de données nationale des bâtiments (BDNB) 2026-02"
+    },
+    "attributes": {
+        "titleField": "properties.usage",
+        "fields": [
+            {
+                "field": "properties.usage",
+                "label": "Usage principal",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.dpe",
+                "label": "Étiquette énergétique (DPE)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.annee",
+                "label": "Année de construction",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.hauteur",
+                "label": "Hauteur moyenne (m)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "geometry": "fill-extrusion",
+    "zIndex": 60
+}

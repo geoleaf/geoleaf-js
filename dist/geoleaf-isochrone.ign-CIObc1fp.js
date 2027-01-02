@@ -1,0 +1,7 @@
+/*!
+ * @geoleaf-plugins/isochrone v3.1.1
+ * © 2026 Mattieu Pottier
+ * Released under the MIT License
+ * https://geoleaf.dev
+ */
+import{I as g,a as d,b as y,f as I,r as l,c as b}from"./geoleaf-isochrone.entry-CBV6AZ0j.js";const k={car:"car",foot:"pedestrian"},m=n=>n??{};function h(n){const o=m(n).error?.message;return typeof o=="string"&&/'point'.*\bbbox\b/i.test(o)}function T(n,o){const s=m(n);if(s.costValue!==o||s.timeUnit!=="minute")return null;const t=b(s.geometry);if(t===null)return null;const e=s.resourceVersion,i=typeof e=="string"&&/^\d{4}-\d{2}-\d{2}$/.test(e);return{minutes:o,geometry:t,...i?{attribution:`${d}, ${e}`}:{}}}function w(n,o){const s=async(t,e,{origin:i,signal:a})=>{const r=y(n,"/isochrone",{...o.query,resource:"bdtopo-valhalla",profile:t,point:i.join(","),costType:"time",costValue:String(e),timeUnit:"minute",direction:"departure",geometryFormat:"geojson",crs:"EPSG:4326"});if(r===null)return{ok:!1,reason:"network"};const u=await I(r,a,o.timeoutMs);if(!u.ok){if(h(u.refusal))return{ok:!1,reason:"not-covered"};const{reason:p,status:f}=u;return l(r,{ok:!1,reason:p,...f!==void 0&&{status:f}})}const c=T(u.body,e);return c?{ok:!0,contours:[c]}:l(r,{ok:!1,reason:"malformed"})};return{id:"ign",attribution:d,limits:g,async isochrone(t){const e=k[t.mode];if(e===void 0)return{ok:!1,reason:"unsupported-mode"};const i=[];for(const a of t.minutes){const r=await s(e,a,t);if(!r.ok)return r;i.push(...r.contours)}return{ok:!0,contours:i}}}}export{w as createIgnProvider};

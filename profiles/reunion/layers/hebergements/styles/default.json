@@ -1,0 +1,92 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.7,
+        "color": "#1a365d",
+        "weight": 2,
+        "radius": 6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Gîte d'étape"
+            },
+            "label": "Gîte d'étape",
+            "style": {
+                "fillColor": "#6d4c41",
+                "color": "#6d4c41"
+            },
+            "legend": {
+                "label": "Gîte d'étape",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Refuge"
+            },
+            "label": "Refuge",
+            "style": {
+                "fillColor": "#1565c0",
+                "color": "#1565c0"
+            },
+            "legend": {
+                "label": "Refuge",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Abri de montagne"
+            },
+            "label": "Abri de montagne",
+            "style": {
+                "fillColor": "#455a64",
+                "color": "#455a64"
+            },
+            "legend": {
+                "label": "Abri de montagne",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Camping"
+            },
+            "label": "Camping",
+            "style": {
+                "fillColor": "#2e7d32",
+                "color": "#2e7d32"
+            },
+            "legend": {
+                "label": "Camping",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Aire de bivouac"
+            },
+            "label": "Aire de bivouac",
+            "style": {
+                "fillColor": "#9e9d24",
+                "color": "#9e9d24"
+            },
+            "legend": {
+                "label": "Aire de bivouac",
+                "order": 5
+            }
+        }
+    ]
+}

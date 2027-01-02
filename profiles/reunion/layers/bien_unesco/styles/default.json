@@ -1,0 +1,12 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#ffffff",
+        "color": "#b8860b",
+        "fillOpacity": 0,
+        "weight": 2.5
+    },
+    "legend": {
+        "label": "Bien inscrit au patrimoine mondial"
+    }
+}

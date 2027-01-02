@@ -1,0 +1,7 @@
+{
+    "enabled": true,
+    "provider": ["layers", "nominatim"],
+    "placeholder": "Rechercher un lieu ou une adresse…",
+    "countrycodes": "fr",
+    "bbox": [-54.65, 2.1, -51.5, 5.85]
+}

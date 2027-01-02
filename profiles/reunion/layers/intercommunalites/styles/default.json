@@ -1,0 +1,15 @@
+{
+    "id": "default",
+    "label": "Contour",
+    "style": {
+        "fillColor": "#000000",
+        "fillOpacity": 0,
+        "color": "#1a1a1a",
+        "opacity": 0.9,
+        "weight": 2.5,
+        "dashArray": "6 3"
+    },
+    "legend": {
+        "label": "Limite d'intercommunalité"
+    }
+}

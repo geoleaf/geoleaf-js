@@ -1,0 +1,5 @@
+{
+    "enabled": true,
+    "provider": ["layers", "nominatim"],
+    "placeholder": "Rechercher un lieu ou une adresse…"
+}

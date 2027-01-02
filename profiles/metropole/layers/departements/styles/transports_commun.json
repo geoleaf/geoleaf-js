@@ -1,0 +1,19 @@
+{
+    "id": "transports_commun",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "part_transports_commun",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#eff3ff", "#bdd7e7", "#6baed6", "#3182bd", "#08519c"]
+    },
+    "legend": {
+        "label": "Part des transports en commun dans les trajets domicile-travail, 2023 (%)"
+    }
+}

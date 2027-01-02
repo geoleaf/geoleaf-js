@@ -1,0 +1,31 @@
+{
+    "_comment": "Catégories : la taxonomie `poi-cat` dit ses couches et ses colonnes. Le panneau ne montre que les filtres des couches affichées.",
+    "enabled": true,
+    "fields": [
+        {
+            "id": "searchText",
+            "kind": "text",
+            "label": "Recherche textuelle",
+            "placeholder": "Candélabre, gîte, secteur…",
+            "searchFields": [
+                "properties.id",
+                "properties.secteur",
+                "properties.adresse",
+                "properties.nom"
+            ]
+        },
+        {
+            "id": "categories",
+            "kind": "taxonomy",
+            "taxonomyRef": "poi-cat"
+        },
+        {
+            "id": "proximity",
+            "kind": "proximity",
+            "radiusMin": 1,
+            "radiusMax": 50,
+            "radiusStep": 1,
+            "radiusDefault": 5
+        }
+    ]
+}

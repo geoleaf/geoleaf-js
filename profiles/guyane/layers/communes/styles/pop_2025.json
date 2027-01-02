@@ -1,0 +1,51 @@
+{
+    "id": "pop_2025",
+    "label": {
+        "enabled": true,
+        "field": "nom",
+        "visibleByDefault": true,
+        "color": "#1a1a1a",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        },
+        "font": {
+            "sizePt": 10
+        }
+    },
+    "style": {
+        "fillColor": "#f3efe4",
+        "fillOpacity": 0.5,
+        "color": "#9a8f7a",
+        "opacity": 0.8,
+        "weight": 0.8
+    },
+    "proportional": {
+        "field": "pop_2025",
+        "maxRadius": 40,
+        "maxValue": 61329,
+        "minRadius": 2,
+        "radiusByZoom": [
+            {
+                "zoom": 6,
+                "maxRadius": 14
+            },
+            {
+                "zoom": 8,
+                "maxRadius": 28
+            },
+            {
+                "zoom": 11,
+                "maxRadius": 48
+            }
+        ],
+        "fillColor": "#b5532f",
+        "fillOpacity": 0.7,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 1
+    },
+    "legend": {
+        "label": "Population municipale en 2025"
+    }
+}

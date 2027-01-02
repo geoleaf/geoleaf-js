@@ -1,0 +1,30 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#b0b0b0",
+        "weight": 0.8,
+        "opacity": 0.8
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "statut",
+                "operator": "==",
+                "value": "Exploitée"
+            },
+            "label": "Ligne exploitée",
+            "style": {
+                "color": "#3d3d3d",
+                "weight": 1.6,
+                "opacity": 0.9
+            },
+            "legend": {
+                "label": "Ligne exploitée",
+                "order": 1
+            }
+        }
+    ],
+    "legend": {
+        "label": "Réseau ferré national (les autres lignes : neutralisées, fermées, déclassées)"
+    }
+}

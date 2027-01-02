@@ -1,0 +1,77 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.55,
+        "color": "#ffffff",
+        "weight": 1,
+        "radius": 6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "acces",
+                "operator": "==",
+                "value": "Route"
+            },
+            "label": "Route",
+            "style": {
+                "fillColor": "#d9c27a",
+                "color": "#d9c27a"
+            },
+            "legend": {
+                "label": "Route",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "acces",
+                "operator": "==",
+                "value": "Avion"
+            },
+            "label": "Avion",
+            "style": {
+                "fillColor": "#5b8fd1",
+                "color": "#5b8fd1"
+            },
+            "legend": {
+                "label": "Avion",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "acces",
+                "operator": "==",
+                "value": "Fleuve ou piste"
+            },
+            "label": "Fleuve ou piste",
+            "style": {
+                "fillColor": "#2e9c8a",
+                "color": "#2e9c8a"
+            },
+            "legend": {
+                "label": "Fleuve ou piste",
+                "order": 3
+            }
+        }
+    ],
+    "label": {
+        "enabled": true,
+        "field": "nom",
+        "visibleByDefault": true,
+        "color": "#1a1a1a",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        },
+        "font": {
+            "sizePt": 10
+        }
+    },
+    "legend": {
+        "label": "Accès au bourg depuis Cayenne"
+    }
+}

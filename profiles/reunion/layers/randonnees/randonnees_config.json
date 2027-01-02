@@ -1,0 +1,156 @@
+{
+    "id": "randonnees",
+    "label": "Itinéraires de randonnée",
+    "searchable": { "fields": ["toponyme"] },
+    "zIndex": 50,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Défaut",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "randonnees.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO®"
+    },
+    "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+            {
+                "field": "properties.toponyme",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.longueur_km",
+                "label": "Longueur",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "options": {
+                    "suffix": " km"
+                }
+            },
+            {
+                "field": "properties.montee_m",
+                "label": "Montée",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "options": {
+                    "suffix": " m"
+                }
+            },
+            {
+                "field": "properties.toponyme",
+                "label": "Go",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["toponyme"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.toponyme",
+                "label": "Profile",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "elevation-profile.open",
+                    "labelKey": "elevation-profile.action.open",
+                    "requiresPlugin": "elevation-profile",
+                    "payloadFields": ["toponyme"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.toponyme",
+                "label": "Follow the trail",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.circuit",
+                    "labelKey": "routing.action.circuit",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["toponyme"]
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            },
+            {
+                "field": "properties.toponyme",
+                "label": "GPX",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.gpx",
+                    "labelKey": "routing.action.gpx",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["toponyme"]
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.toponyme",
+                "label": "Nom",
+                "sortable": true,
+                "width": "100%"
+            },
+            {
+                "field": "properties.longueur_km",
+                "label": "Longueur (km)",
+                "type": "number",
+                "sortable": true
+            },
+            {
+                "field": "properties.montee_m",
+                "label": "Montée (m)",
+                "type": "number",
+                "sortable": true
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.toponyme",
+            "order": "asc"
+        }
+    }
+}

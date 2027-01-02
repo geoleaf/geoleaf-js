@@ -1,0 +1,1 @@
+export default {"app.skip_to_map":"Ir al mapa","editor.menu.draw":"Dibujar","editor.export.session":"Exportar esta sesión","isochrone.toolbar.button":"Isócronas","measure.toolbar.button":"Medir","position-share.menu.panel":"Compartir mi posición","print.toolbar.button":"Imprimir","studio.toolbar.button":"Studio","table.toolbar.button":"Tabla"};

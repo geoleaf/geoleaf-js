@@ -1,0 +1,65 @@
+{
+    "id": "puissance",
+    "style": {
+        "shape": "circle",
+        "radius": 2.5,
+        "fillColor": "#fb923c",
+        "fillOpacity": 0.85,
+        "color": "#7c2d12",
+        "opacity": 0.6,
+        "weight": 0.3
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "frp",
+                "operator": "between",
+                "value": [100, 1000000000]
+            },
+            "label": "100 MW et plus",
+            "style": {
+                "fillColor": "#7f1d1d",
+                "radius": 5
+            },
+            "legend": {
+                "label": "100 MW et plus",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "frp",
+                "operator": "between",
+                "value": [25, 100]
+            },
+            "label": "25 – 100 MW",
+            "style": {
+                "fillColor": "#dc2626",
+                "radius": 3.5
+            },
+            "legend": {
+                "label": "25 – 100 MW",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "frp",
+                "operator": "between",
+                "value": [0, 25]
+            },
+            "label": "Moins de 25 MW",
+            "style": {
+                "fillColor": "#fb923c",
+                "radius": 2.2
+            },
+            "legend": {
+                "label": "Moins de 25 MW",
+                "order": 3
+            }
+        }
+    ],
+    "legend": {
+        "label": "Puissance radiative du feu (MW)"
+    }
+}

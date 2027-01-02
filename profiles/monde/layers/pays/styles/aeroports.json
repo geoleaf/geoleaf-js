@@ -1,0 +1,90 @@
+{
+    "id": "aeroports",
+    "style": {
+        "fillColor": "#f3f4f6",
+        "fillOpacity": 0.8,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "nb_aeroports",
+                "operator": "between",
+                "value": [30, 1000000]
+            },
+            "label": "30 et plus",
+            "style": {
+                "fillColor": "#08519c"
+            },
+            "legend": {
+                "label": "30 et plus",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "nb_aeroports",
+                "operator": "between",
+                "value": [10, 30]
+            },
+            "label": "10 à 29",
+            "style": {
+                "fillColor": "#3182bd"
+            },
+            "legend": {
+                "label": "10 à 29",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "nb_aeroports",
+                "operator": "between",
+                "value": [3, 10]
+            },
+            "label": "3 à 9",
+            "style": {
+                "fillColor": "#6baed6"
+            },
+            "legend": {
+                "label": "3 à 9",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "nb_aeroports",
+                "operator": "between",
+                "value": [1, 3]
+            },
+            "label": "1 ou 2",
+            "style": {
+                "fillColor": "#bdd7e7"
+            },
+            "legend": {
+                "label": "1 ou 2",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "nb_aeroports",
+                "operator": "==",
+                "value": 0
+            },
+            "label": "Aucun",
+            "style": {
+                "fillColor": "#eff3ff"
+            },
+            "legend": {
+                "label": "Aucun",
+                "order": 5
+            }
+        }
+    ],
+    "legend": {
+        "label": "Grands aéroports par pays (jointure spatiale)"
+    }
+}

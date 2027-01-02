@@ -1,0 +1,22 @@
+{
+    "_comment": "modules.spatial-join — counts the power plants of each country and sums their capacity, written on the countries as they load. The style `centrales_pays` of `pays` reads the count.",
+    "enabled": true,
+    "joins": [
+        {
+            "id": "centrales-par-pays",
+            "points": "centrales",
+            "contours": "pays",
+            "aggregates": [
+                {
+                    "op": "count",
+                    "as": "nb_centrales"
+                },
+                {
+                    "op": "sum",
+                    "field": "puissance_mw",
+                    "as": "puissance_installee_mw"
+                }
+            ]
+        }
+    ]
+}

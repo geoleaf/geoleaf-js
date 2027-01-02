@@ -1,0 +1,19 @@
+{
+    "id": "velo",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "part_velo",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#edf8e9", "#bae4b3", "#74c476", "#31a354", "#006d2c"]
+    },
+    "legend": {
+        "label": "Part du vélo dans les trajets domicile-travail, 2023 (%)"
+    }
+}

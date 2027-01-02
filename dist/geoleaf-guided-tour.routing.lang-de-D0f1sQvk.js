@@ -1,0 +1,7 @@
+/*!
+ * @geoleaf-plugins/guided-tour v1.0.1
+ * © 2026 Mattieu Pottier
+ * Released under the MIT License
+ * https://geoleaf.dev
+ */
+const e={"guided-tour.routing.mode.title":"W\xE4hlen Sie, wie Sie unterwegs sind","guided-tour.routing.mode.text":"Auto, Fahrrad oder zu Fu\xDF: Davon h\xE4ngen Route und Dauer ab.","guided-tour.routing.address.title":"Geben Sie Start und Ziel ein","guided-tour.routing.address.text":"Geben Sie eine Adresse ein und w\xE4hlen Sie einen Vorschlag. Wiederholen Sie das f\xFCr den n\xE4chsten Ort. Sie brauchen mindestens einen Start und ein Ziel.","guided-tour.routing.pick.title":"Oder setzen Sie Wegpunkte auf der Karte","guided-tour.routing.pick.text":"Dr\xFCcken Sie diese Schaltfl\xE4che und klicken oder tippen Sie dann auf die Karte: Jedes Mal kommt ein Wegpunkt hinzu. Dr\xFCcken Sie die Schaltfl\xE4che erneut, wenn Sie fertig sind.","guided-tour.routing.steps.title":"Lesen und \xE4ndern Sie die Route","guided-tour.routing.steps.text":"Diese Route ist ein Beispiel und verschwindet, wenn Sie weitergehen. Jeder Wegpunkt zeigt Entfernung und Dauer. Sie k\xF6nnen Wegpunkte verschieben oder entfernen und die Route neu berechnen.","guided-tour.routing.export.title":"Nehmen Sie die Route mit","guided-tour.routing.export.text":"Diese Schaltfl\xE4che speichert die Route als GPX-Datei. Sportuhren, GPS-Ger\xE4te und Wander-Apps k\xF6nnen sie \xF6ffnen."};export{e as default};

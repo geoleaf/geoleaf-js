@@ -1,0 +1,15 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 5,
+        "fillColor": "#be185d",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 1
+    },
+    "legend": {
+        "label": "Chambres d'hôtes (DATAtourisme)"
+    }
+}

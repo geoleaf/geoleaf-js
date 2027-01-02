@@ -1,0 +1,22 @@
+{
+    "gbif": {
+        "description": "Normalisation de la réponse de l'API d'occurrences de GBIF vers des points GeoLeaf.",
+        "source": "https://api.gbif.org/v1/occurrence/search",
+        "mapping": {
+            "id": "key",
+            "title": "vernacularName",
+            "description": "scientificName",
+            "location.lat": "decimalLatitude",
+            "location.lng": "decimalLongitude",
+            "attributes.species": "species",
+            "attributes.vernacularName": "vernacularName",
+            "attributes.scientificName": "scientificName",
+            "attributes.country": "country",
+            "attributes.stateProvince": "stateProvince",
+            "attributes.eventDate": "eventDate",
+            "attributes.basisOfRecord": "basisOfRecord",
+            "attributes.datasetName": "datasetName",
+            "attributes.license": "license"
+        }
+    }
+}

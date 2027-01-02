@@ -1,0 +1,120 @@
+{
+    "defaultTab": "map",
+    "tabs": [
+        {
+            "id": "map",
+            "icon": "map",
+            "items": [
+                {
+                    "function": "geocoding.search"
+                },
+                {
+                    "function": "core.layers"
+                },
+                {
+                    "function": "legend.panel"
+                },
+                {
+                    "function": "filter.panel"
+                },
+                {
+                    "function": "map-access.list"
+                }
+            ]
+        },
+        {
+            "id": "access",
+            "icon": "route",
+            "items": [
+                {
+                    "function": "isochrone.tool"
+                },
+                {
+                    "function": "measure.tool"
+                }
+            ]
+        },
+        {
+            "id": "field",
+            "icon": "pin",
+            "items": [
+                {
+                    "function": "offline-ui.cache",
+                    "label": "Préparer le hors ligne"
+                },
+                {
+                    "function": "editor.draw"
+                },
+                {
+                    "separator": true
+                },
+                {
+                    "function": "position-share.panel"
+                }
+            ]
+        },
+        {
+            "id": "share",
+            "icon": "share",
+            "items": [
+                {
+                    "function": "permalink.share"
+                },
+                {
+                    "function": "print.panel"
+                },
+                {
+                    "function": "editor.export"
+                },
+                {
+                    "separator": true
+                },
+                {
+                    "function": "studio.panel"
+                }
+            ]
+        }
+    ],
+    "main": [
+        {
+            "function": "routing.panel"
+        }
+    ],
+    "bottom": [
+        {
+            "function": "timeline.bar"
+        },
+        {
+            "function": "table.panel"
+        },
+        {
+            "function": "elevation-profile.panel"
+        }
+    ],
+    "settings": [
+        {
+            "function": "guided-tour.summary"
+        },
+        {
+            "function": "profile-switcher.choice"
+        },
+        {
+            "function": "language-switcher.choice"
+        },
+        {
+            "function": "theme-toggle.switch"
+        },
+        {
+            "function": "theme-palette.choice"
+        },
+        {
+            "separator": true
+        },
+        {
+            "function": "pwa.install"
+        },
+        {
+            "function": "connector.account"
+        }
+    ]
+}

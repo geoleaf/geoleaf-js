@@ -1,0 +1,63 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "weight": 1,
+        "radius": 5
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Dermochelys coriacea"
+            },
+            "label": "Tortue luth (Dermochelys coriacea)",
+            "style": {
+                "fillColor": "#263238",
+                "color": "#263238"
+            },
+            "legend": {
+                "label": "Tortue luth (Dermochelys coriacea)",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Lepidochelys olivacea"
+            },
+            "label": "Tortue olivâtre (Lepidochelys olivacea)",
+            "style": {
+                "fillColor": "#8d6e63",
+                "color": "#8d6e63"
+            },
+            "legend": {
+                "label": "Tortue olivâtre (Lepidochelys olivacea)",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Chelonia mydas"
+            },
+            "label": "Tortue verte (Chelonia mydas)",
+            "style": {
+                "fillColor": "#43a047",
+                "color": "#43a047"
+            },
+            "legend": {
+                "label": "Tortue verte (Chelonia mydas)",
+                "order": 3
+            }
+        }
+    ],
+    "legend": {
+        "label": "Tortues marines observées (GBIF)"
+    }
+}

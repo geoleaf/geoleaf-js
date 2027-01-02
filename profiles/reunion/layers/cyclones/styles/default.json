@@ -1,0 +1,76 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.7,
+        "color": "#1a365d",
+        "weight": 2,
+        "radius": 6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "SEASON",
+                "operator": "==",
+                "value": "2023"
+            },
+            "label": "2023",
+            "style": {
+                "fillColor": "#7b8cde",
+                "color": "#7b8cde"
+            },
+            "legend": {
+                "label": "2023",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "SEASON",
+                "operator": "==",
+                "value": "2024"
+            },
+            "label": "2024",
+            "style": {
+                "fillColor": "#5b3fb3",
+                "color": "#5b3fb3"
+            },
+            "legend": {
+                "label": "2024",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "SEASON",
+                "operator": "==",
+                "value": "2025"
+            },
+            "label": "2025",
+            "style": {
+                "fillColor": "#c2185b",
+                "color": "#c2185b"
+            },
+            "legend": {
+                "label": "2025",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "SEASON",
+                "operator": "==",
+                "value": "2026"
+            },
+            "label": "2026",
+            "style": {
+                "fillColor": "#00897b",
+                "color": "#00897b"
+            },
+            "legend": {
+                "label": "2026",
+                "order": 4
+            }
+        }
+    ]
+}

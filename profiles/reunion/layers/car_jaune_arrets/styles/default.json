@@ -1,0 +1,12 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#ffffff",
+        "color": "#b08300",
+        "weight": 1.5,
+        "radius": 4
+    },
+    "legend": {
+        "label": "Arrêt Car Jaune"
+    }
+}

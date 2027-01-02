@@ -1,0 +1,17 @@
+{
+    "id": "argiles",
+    "label": "Retrait-gonflement des argiles",
+    "zIndex": 30,
+    "data": {
+        "raster": {
+            "kind": "wms",
+            "url": "https://www.georisques.gouv.fr/services",
+            "layers": "ALEARG,ALEARG_REALISE",
+            "opacity": 0.75,
+            "blend": "multiply",
+            "legendUrl": "https://www.georisques.gouv.fr/services?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&SLD_VERSION=1.1.0&FORMAT=image/png&LAYER=ALEARG_REALISE"
+        },
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Géorisques (BRGM) — retrait-gonflement des argiles"
+    }
+}

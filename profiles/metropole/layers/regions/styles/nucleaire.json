@@ -1,0 +1,19 @@
+{
+    "id": "nucleaire",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 1.2
+    },
+    "classes": {
+        "field": "part_nucleaire",
+        "method": "jenks",
+        "count": 5,
+        "colors": ["#f7f4f9", "#d4b9da", "#c994c7", "#df65b0", "#980043"]
+    },
+    "legend": {
+        "label": "Part du nucléaire dans la production, le 21/12/2026 à 13 h (%)"
+    }
+}

@@ -1,0 +1,79 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.95,
+        "color": "#ffffff",
+        "weight": 1.5,
+        "radius": 6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "categorie",
+                "operator": "==",
+                "value": "Espace"
+            },
+            "label": "Espace",
+            "style": {
+                "fillColor": "#283593",
+                "color": "#283593"
+            },
+            "legend": {
+                "label": "Espace",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "categorie",
+                "operator": "==",
+                "value": "Musée et patrimoine"
+            },
+            "label": "Musée et patrimoine",
+            "style": {
+                "fillColor": "#8e4b2b",
+                "color": "#8e4b2b"
+            },
+            "legend": {
+                "label": "Musée et patrimoine",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "categorie",
+                "operator": "==",
+                "value": "Nature"
+            },
+            "label": "Nature",
+            "style": {
+                "fillColor": "#2e7d32",
+                "color": "#2e7d32"
+            },
+            "legend": {
+                "label": "Nature",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "categorie",
+                "operator": "==",
+                "value": "Information touristique"
+            },
+            "label": "Information touristique",
+            "style": {
+                "fillColor": "#00838f",
+                "color": "#00838f"
+            },
+            "legend": {
+                "label": "Information touristique",
+                "order": 4
+            }
+        }
+    ],
+    "legend": {
+        "label": "Sites à visiter"
+    }
+}

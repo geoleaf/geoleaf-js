@@ -1,0 +1,13 @@
+{
+    "_comment": "The button is offered, nothing is emitted at boot: `enabled` governs the emission in `auto` mode, and the profile names no server to send a position to.",
+    "enabled": false,
+    "mode": "manual",
+    "transport": "websocket",
+    "channel": "positions",
+    "intervalMs": 30000,
+    "minDistanceM": 10,
+    "showButton": true,
+    "receive": {
+        "enabled": false
+    }
+}

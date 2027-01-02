@@ -1,0 +1,10 @@
+{
+    "_comment": "Édition de démonstration, sans serveur : la couche `sites` est éditable et sa cible d'écriture est éteinte (`write.enabled: false`). Une saisie reste sur l'appareil.",
+    "enabled": true,
+    "showButton": true,
+    "showExport": true,
+    "defaultLayer": "sites",
+    "persistence": {
+        "mode": "auto"
+    }
+}

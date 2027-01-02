@@ -1,0 +1,77 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 8,
+        "fillColor": "#1d4ed8",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 1
+    },
+    "legend": {
+        "label": "Hébergements collectifs (DATAtourisme)"
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Village vacances"
+            },
+            "label": "Village vacances",
+            "style": {
+                "fillColor": "#1d4ed8"
+            },
+            "legend": {
+                "label": "Village vacances",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Centre de vacances"
+            },
+            "label": "Centre de vacances",
+            "style": {
+                "fillColor": "#0369a1"
+            },
+            "legend": {
+                "label": "Centre de vacances",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Gîte d'étape ou de groupe"
+            },
+            "label": "Gîte d'étape ou de groupe",
+            "style": {
+                "fillColor": "#6d28d9"
+            },
+            "legend": {
+                "label": "Gîte d'étape ou de groupe",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Hébergement collectif"
+            },
+            "label": "Autre hébergement collectif",
+            "style": {
+                "fillColor": "#475569"
+            },
+            "legend": {
+                "label": "Autre hébergement collectif",
+                "order": 4
+            }
+        }
+    ]
+}

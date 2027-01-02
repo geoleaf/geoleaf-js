@@ -1,0 +1,27 @@
+{
+    "id": "pluie_prevue",
+    "label": "Pluie prévue (mm, cumul des 6 heures précédentes)",
+    "zIndex": 21,
+    "time": {
+        "dates": {
+            "from": "now+PT6H",
+            "to": "now+P5D",
+            "step": "PT6H"
+        },
+        "param": "TIME",
+        "hold": false
+    },
+    "data": {
+        "raster": {
+            "kind": "wms",
+            "url": "https://geo.weather.gc.ca/geomet",
+            "layers": "GDPS_15km_Precip-Accum6h",
+            "styles": "Precip-Accum_0to40mm_Dis",
+            "tileSize": 512,
+            "opacity": 0.8,
+            "legendUrl": "https://geo.weather.gc.ca/geomet?version=1.3.0&service=WMS&request=GetLegendGraphic&sld_version=1.1.0&layer=GDPS_15km_Precip-Accum6h&format=image/png&STYLE=Precip-Accum_0to40mm_Dis"
+        },
+        "licence": "ECCC Data Servers End-use Licence 2.1",
+        "attribution": "Environnement et Changement climatique Canada — SMDP, GeoMet"
+    }
+}

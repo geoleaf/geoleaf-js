@@ -1,0 +1,7 @@
+/*!
+ * @geoleaf-plugins/guided-tour v1.0.1
+ * © 2026 Mattieu Pottier
+ * Released under the MIT License
+ * https://geoleaf.dev
+ */
+const e={"guided-tour.essentials.move.title":"Bewegen Sie sich auf der Karte","guided-tour.essentials.move.text":"Ziehen Sie die Karte, um sie zu verschieben. Zoomen Sie mit dem Mausrad oder indem Sie zwei Finger spreizen.","guided-tour.essentials.layers.title":"W\xE4hlen Sie, was die Karte zeigt","guided-tour.essentials.layers.text":"Jede Zeile ist eine Ebene mit eigenem Schalter. Probieren Sie einen aus: Die Karte \xE4ndert sich sofort.","guided-tour.essentials.theme.title":"Wechseln Sie das Thema","guided-tour.essentials.theme.text":"Ein Thema richtet die Karte f\xFCr einen Zweck ein: Ebenen, Hintergrund und Blickwinkel.","guided-tour.essentials.search.title":"Suchen Sie einen Ort","guided-tour.essentials.search.text":"Geben Sie eine Adresse, eine Stadt oder einen Namen ein und w\xE4hlen Sie einen Vorschlag. Die Karte springt dorthin.","guided-tour.essentials.card.title":"Lesen Sie eine Infokarte","guided-tour.essentials.card.text":"Klicken oder tippen Sie auf ein Objekt der Karte: Seine Infokarte \xF6ffnet sich mit Angaben und Aktionen.","guided-tour.essentials.settings.title":"Hier finden Sie die Einf\xFChrung wieder","guided-tour.essentials.settings.text":"Diese Schaltfl\xE4che \xF6ffnet die Einstellungen. Dort starten Sie die Einf\xFChrung erneut: Ihre anderen Kapitel erkl\xE4ren jedes Werkzeug im Einzelnen."};export{e as default};

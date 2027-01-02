@@ -1,0 +1,118 @@
+{
+    "_comment": "Ships empty and receives what the visitor draws. Demo layer for line edition: every right granted, no write server (see carnet).",
+    "id": "traces",
+    "label": "Mes tracés",
+    "zIndex": 46,
+    "geometry": "polyline",
+    "geometryType": "polyline",
+    "interactiveShape": true,
+    "edition": {
+        "create": true,
+        "update": true,
+        "delete": true
+    },
+    "editableGeometryTypes": ["LineString"],
+    "write": {
+        "enabled": false,
+        "properties": ["nom", "categorie", "description"]
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Tracés",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "directory": "data",
+        "file": "traces.geojson",
+        "licence": "Aucune donnée livrée : la couche reçoit les dessins du visiteur",
+        "attribution": "Dessins du visiteur"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                },
+                "edit": {
+                    "required": true
+                }
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Milieu",
+                "primitive": "string",
+                "widget": "badge",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                },
+                "edit": {
+                    "widget": "dropdown",
+                    "options": {
+                        "options": [
+                            {
+                                "value": "Océan",
+                                "label": "Océan"
+                            },
+                            {
+                                "value": "Terre",
+                                "label": "Terre"
+                            },
+                            {
+                                "value": "Côte",
+                                "label": "Côte"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "field": "properties.description",
+                "label": "Description",
+                "primitive": "string",
+                "widget": "longtext",
+                "options": {
+                    "rows": 4
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                },
+                "edit": {}
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Tracé",
+                "sortable": true,
+                "width": "60%"
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Milieu",
+                "sortable": true,
+                "width": "40%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.nom",
+            "order": "asc"
+        }
+    }
+}

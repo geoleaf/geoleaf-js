@@ -1,0 +1,32 @@
+{
+    "_comment": "modules.cluster — the look of the clusters only: which layers cluster is decided by each layer's own clustering block (here: lynx).",
+    "style": {
+        "steps": [
+            {
+                "from": 0,
+                "fillColor": "#c7d2fe",
+                "radius": 14,
+                "color": "#c7d2fe"
+            },
+            {
+                "from": 10,
+                "fillColor": "#a5b4fc",
+                "radius": 18,
+                "color": "#a5b4fc"
+            },
+            {
+                "from": 50,
+                "fillColor": "#818cf8",
+                "radius": 24,
+                "color": "#818cf8"
+            }
+        ],
+        "fillOpacity": 0.95,
+        "blur": 0.25,
+        "weight": 8,
+        "opacity": 0.5,
+        "label": {
+            "color": "#1e1b4b"
+        }
+    }
+}

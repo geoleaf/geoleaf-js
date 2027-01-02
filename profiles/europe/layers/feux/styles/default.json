@@ -1,0 +1,13 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#dc2626",
+        "fillOpacity": 0.75,
+        "color": "#7f1d1d",
+        "opacity": 0.9,
+        "weight": 0.8
+    },
+    "legend": {
+        "label": "Feux de 2 000 ha et plus, saison 2026 (EFFIS)"
+    }
+}

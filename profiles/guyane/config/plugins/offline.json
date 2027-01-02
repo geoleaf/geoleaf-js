@@ -1,0 +1,16 @@
+{
+    "_comment": "Capacité hors ligne allumée. `dataOrigins` déclare l'origine du fond `ign-plan-3d` (style, glyphes, sprite et tuiles vectorielles sur data.geopf.fr) : une origine tierce n'est rapatriée que déclarée `cacheable` et `prefetch`. Les conditions de la Géoplateforme (cartes.gouv.fr/cgu, art. 3.2) limitent le débit et n'interdisent pas le téléchargement avant usage.",
+    "enabled": true,
+    "cache": {
+        "enableProfileCache": true,
+        "enableTileCache": true
+    },
+    "dataOrigins": [
+        {
+            "origin": "https://data.geopf.fr",
+            "roles": ["tiles", "glyphs", "sprites"],
+            "cacheable": true,
+            "prefetch": true
+        }
+    ]
+}

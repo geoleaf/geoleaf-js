@@ -1,0 +1,123 @@
+{
+    "layers": [
+        {
+            "id": "departements",
+            "configFile": "layers/departements/departements_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "regions",
+            "configFile": "layers/regions/regions_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "bornes",
+            "configFile": "layers/bornes/bornes_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "reseau_ferre",
+            "configFile": "layers/reseau_ferre/reseau_ferre_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "gares",
+            "configFile": "layers/gares/gares_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "argiles",
+            "configFile": "layers/argiles/argiles_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "bati",
+            "configFile": "layers/bati/bati_config.json",
+            "layerManagerId": "data-bati"
+        },
+        {
+            "id": "hotels",
+            "configFile": "layers/hotels/hotels_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "sentiers",
+            "configFile": "layers/sentiers/sentiers_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "campings",
+            "configFile": "layers/campings/campings_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "chambres_hotes",
+            "configFile": "layers/chambres_hotes/chambres_hotes_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "hebergements_collectifs",
+            "configFile": "layers/hebergements_collectifs/hebergements_collectifs_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "communes",
+            "configFile": "layers/communes/communes_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "stations_hydro",
+            "configFile": "layers/stations_hydro/stations_hydro_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "niveaux_eau",
+            "configFile": "layers/niveaux_eau/niveaux_eau_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "routing-route",
+            "configFile": "layers/routing-route/routing-route_config.json"
+        },
+        {
+            "id": "photos_1950",
+            "configFile": "layers/photos_1950/photos_1950_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "photos_1965",
+            "configFile": "layers/photos_1965/photos_1965_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "photos_1980",
+            "configFile": "layers/photos_1980/photos_1980_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "photos_2000",
+            "configFile": "layers/photos_2000/photos_2000_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "photos_2006",
+            "configFile": "layers/photos_2006/photos_2006_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "photos_2011",
+            "configFile": "layers/photos_2011/photos_2011_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "photos_2016",
+            "configFile": "layers/photos_2016/photos_2016_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "photos_2021",
+            "configFile": "layers/photos_2021/photos_2021_config.json",
+            "layerManagerId": "data-territoires"
+        }
+    ]
+}

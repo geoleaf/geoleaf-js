@@ -1,0 +1,125 @@
+{
+    "id": "seismes_ocean_indien",
+    "label": "Séismes à moins de 2 500 km (30 jours, en direct)",
+    "zIndex": 80,
+    "geometry": "point",
+    "data": {
+        "_comment": "Démarrage sur l'instantané local ; le flux de l'USGS est interrogé toutes les cinq minutes après le démarrage, et l'instantané sert de repli en cas de panne. Les épicentres sont en mer, loin de l'île : dézoomer pour les voir.",
+        "directory": "data",
+        "file": "seismes-snapshot.geojson",
+        "licence": "Domaine public",
+        "attribution": "USGS Earthquake Hazards Program",
+        "realtime": {
+            "enabled": true,
+            "source": "polling",
+            "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=-21.1&longitude=55.5&maxradiuskm=2500&minmagnitude=4",
+            "intervalMs": 300000,
+            "decoder": "json",
+            "updateMode": "replace",
+            "idField": "id",
+            "fallbackUrl": "layers/seismes_ocean_indien/data/seismes-snapshot.geojson"
+        }
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Par magnitude",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.place",
+        "fields": [
+            {
+                "field": "properties.place",
+                "label": "Lieu",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.mag",
+                "label": "Magnitude",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.magType",
+                "label": "Type de magnitude",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.time",
+                "label": "Date",
+                "primitive": "string",
+                "widget": "date",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.url",
+                "label": "Fiche de l'USGS",
+                "primitive": "string",
+                "widget": "url",
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.place",
+                "label": "Lieu",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.mag",
+                "label": "Magnitude",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.time",
+                "label": "Date",
+                "sortable": true,
+                "width": "30%",
+                "type": "date"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.mag",
+            "order": "desc"
+        }
+    }
+}

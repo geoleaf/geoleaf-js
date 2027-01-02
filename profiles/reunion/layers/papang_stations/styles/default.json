@@ -1,0 +1,12 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#d81b60",
+        "color": "#ffffff",
+        "weight": 2,
+        "radius": 6
+    },
+    "legend": {
+        "label": "Station du téléphérique"
+    }
+}

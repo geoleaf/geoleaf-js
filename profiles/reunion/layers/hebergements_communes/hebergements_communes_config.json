@@ -1,0 +1,91 @@
+{
+    "id": "hebergements_communes",
+    "label": "Hébergements par commune",
+    "zIndex": 20,
+    "geometry": "polygon",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Nombre d'hébergements",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "communes.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — Admin Express, via geo.api.gouv.fr · IGN — BD TOPO®"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.nb_hebergements",
+                "label": "Gîtes, refuges et campings",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.code",
+                "label": "Code Insee",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.code",
+                "label": "Code Insee",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.nb_hebergements",
+                "label": "Hébergements",
+                "sortable": true,
+                "width": "30%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.nb_hebergements",
+            "order": "desc"
+        }
+    }
+}

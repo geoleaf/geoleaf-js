@@ -1,0 +1,51 @@
+{
+    "id": "axes_routiers",
+    "label": "Grands axes routiers et ferrés (tuiles vectorielles)",
+    "zIndex": 65,
+    "geometry": "line",
+    "interactiveShape": false,
+    "data": {
+        "licence": "ODbL",
+        "attribution": "© OpenStreetMap contributors · tuiles VersaTiles",
+        "vectorTiles": {
+            "enabled": true,
+            "tilesUrl": "https://tiles.versatiles.org/tiles/osm/{z}/{x}/{y}",
+            "layerName": "streets",
+            "minZoom": 0,
+            "maxNativeZoom": 14,
+            "maxZoom": 18,
+            "interactive": false
+        }
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Axes",
+                "file": "default.json"
+            }
+        ]
+    },
+    "table": {
+        "enabled": false
+    },
+    "attributes": {
+        "titleField": "properties.kind",
+        "fields": [
+            {
+                "field": "properties.kind",
+                "label": "Type",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            }
+        ]
+    }
+}

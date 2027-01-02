@@ -1,0 +1,576 @@
+{
+    "id": "pays_esperance",
+    "label": "Espérance de vie : évolution depuis 1950",
+    "zIndex": 40,
+    "geometry": "polygon",
+    "_comment": "Outlines shared with the `pays` layer: one file, one download.",
+    "data": {
+        "directory": "../layers/pays/data",
+        "file": "pays-monde.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Nations unies, WPP — traitement Our World in Data"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/monde/layers/pays_esperance/data/pays_esperance.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "esperance_1950": {
+                "column": "esperance_1950",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1951": {
+                "column": "esperance_1951",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1952": {
+                "column": "esperance_1952",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1953": {
+                "column": "esperance_1953",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1954": {
+                "column": "esperance_1954",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1955": {
+                "column": "esperance_1955",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1956": {
+                "column": "esperance_1956",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1957": {
+                "column": "esperance_1957",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1958": {
+                "column": "esperance_1958",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1959": {
+                "column": "esperance_1959",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1960": {
+                "column": "esperance_1960",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1961": {
+                "column": "esperance_1961",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1962": {
+                "column": "esperance_1962",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1963": {
+                "column": "esperance_1963",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1964": {
+                "column": "esperance_1964",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1965": {
+                "column": "esperance_1965",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1966": {
+                "column": "esperance_1966",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1967": {
+                "column": "esperance_1967",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1968": {
+                "column": "esperance_1968",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1969": {
+                "column": "esperance_1969",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1970": {
+                "column": "esperance_1970",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1971": {
+                "column": "esperance_1971",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1972": {
+                "column": "esperance_1972",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1973": {
+                "column": "esperance_1973",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1974": {
+                "column": "esperance_1974",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1975": {
+                "column": "esperance_1975",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1976": {
+                "column": "esperance_1976",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1977": {
+                "column": "esperance_1977",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1978": {
+                "column": "esperance_1978",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1979": {
+                "column": "esperance_1979",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1980": {
+                "column": "esperance_1980",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1981": {
+                "column": "esperance_1981",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1982": {
+                "column": "esperance_1982",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1983": {
+                "column": "esperance_1983",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1984": {
+                "column": "esperance_1984",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1985": {
+                "column": "esperance_1985",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1986": {
+                "column": "esperance_1986",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1987": {
+                "column": "esperance_1987",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1988": {
+                "column": "esperance_1988",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1989": {
+                "column": "esperance_1989",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1990": {
+                "column": "esperance_1990",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1991": {
+                "column": "esperance_1991",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1992": {
+                "column": "esperance_1992",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1993": {
+                "column": "esperance_1993",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1994": {
+                "column": "esperance_1994",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1995": {
+                "column": "esperance_1995",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1996": {
+                "column": "esperance_1996",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1997": {
+                "column": "esperance_1997",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1998": {
+                "column": "esperance_1998",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1999": {
+                "column": "esperance_1999",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2000": {
+                "column": "esperance_2000",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2001": {
+                "column": "esperance_2001",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2002": {
+                "column": "esperance_2002",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2003": {
+                "column": "esperance_2003",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2004": {
+                "column": "esperance_2004",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2005": {
+                "column": "esperance_2005",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2006": {
+                "column": "esperance_2006",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2007": {
+                "column": "esperance_2007",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2008": {
+                "column": "esperance_2008",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2009": {
+                "column": "esperance_2009",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2010": {
+                "column": "esperance_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2011": {
+                "column": "esperance_2011",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2012": {
+                "column": "esperance_2012",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2013": {
+                "column": "esperance_2013",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2014": {
+                "column": "esperance_2014",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2015": {
+                "column": "esperance_2015",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2016": {
+                "column": "esperance_2016",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2017": {
+                "column": "esperance_2017",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2018": {
+                "column": "esperance_2018",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2019": {
+                "column": "esperance_2019",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2020": {
+                "column": "esperance_2020",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2021": {
+                "column": "esperance_2021",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2022": {
+                "column": "esperance_2022",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2023": {
+                "column": "esperance_2023",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "time": {
+        "columns": {
+            "1950": "esperance_1950",
+            "1951": "esperance_1951",
+            "1952": "esperance_1952",
+            "1953": "esperance_1953",
+            "1954": "esperance_1954",
+            "1955": "esperance_1955",
+            "1956": "esperance_1956",
+            "1957": "esperance_1957",
+            "1958": "esperance_1958",
+            "1959": "esperance_1959",
+            "1960": "esperance_1960",
+            "1961": "esperance_1961",
+            "1962": "esperance_1962",
+            "1963": "esperance_1963",
+            "1964": "esperance_1964",
+            "1965": "esperance_1965",
+            "1966": "esperance_1966",
+            "1967": "esperance_1967",
+            "1968": "esperance_1968",
+            "1969": "esperance_1969",
+            "1970": "esperance_1970",
+            "1971": "esperance_1971",
+            "1972": "esperance_1972",
+            "1973": "esperance_1973",
+            "1974": "esperance_1974",
+            "1975": "esperance_1975",
+            "1976": "esperance_1976",
+            "1977": "esperance_1977",
+            "1978": "esperance_1978",
+            "1979": "esperance_1979",
+            "1980": "esperance_1980",
+            "1981": "esperance_1981",
+            "1982": "esperance_1982",
+            "1983": "esperance_1983",
+            "1984": "esperance_1984",
+            "1985": "esperance_1985",
+            "1986": "esperance_1986",
+            "1987": "esperance_1987",
+            "1988": "esperance_1988",
+            "1989": "esperance_1989",
+            "1990": "esperance_1990",
+            "1991": "esperance_1991",
+            "1992": "esperance_1992",
+            "1993": "esperance_1993",
+            "1994": "esperance_1994",
+            "1995": "esperance_1995",
+            "1996": "esperance_1996",
+            "1997": "esperance_1997",
+            "1998": "esperance_1998",
+            "1999": "esperance_1999",
+            "2000": "esperance_2000",
+            "2001": "esperance_2001",
+            "2002": "esperance_2002",
+            "2003": "esperance_2003",
+            "2004": "esperance_2004",
+            "2005": "esperance_2005",
+            "2006": "esperance_2006",
+            "2007": "esperance_2007",
+            "2008": "esperance_2008",
+            "2009": "esperance_2009",
+            "2010": "esperance_2010",
+            "2011": "esperance_2011",
+            "2012": "esperance_2012",
+            "2013": "esperance_2013",
+            "2014": "esperance_2014",
+            "2015": "esperance_2015",
+            "2016": "esperance_2016",
+            "2017": "esperance_2017",
+            "2018": "esperance_2018",
+            "2019": "esperance_2019",
+            "2020": "esperance_2020",
+            "2021": "esperance_2021",
+            "2022": "esperance_2022",
+            "2023": "esperance_2023"
+        },
+        "as": "esperance"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Espérance de vie",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.esperance",
+                "label": "Espérance de vie, à la date montrée",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " ans"
+                },
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.esperance_1950",
+                "label": "Espérance de vie en 1950",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " ans"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.esperance_2023",
+                "label": "Espérance de vie en 2023",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " ans"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "sortable": true
+            },
+            {
+                "field": "properties.esperance_1950",
+                "label": "1950",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.esperance_2023",
+                "label": "2023",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.esperance_2023",
+            "order": "desc"
+        }
+    }
+}

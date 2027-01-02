@@ -1,0 +1,20 @@
+{
+    "_comment": "modules.route — pastilles de départ (vert) et d'arrivée (rouge) des itinéraires de randonnée.",
+    "enabled": true,
+    "layers": {
+        "randonnees": {
+            "start": {
+                "fillColor": "#2e7d32",
+                "color": "#ffffff",
+                "radius": 3.5,
+                "weight": 1
+            },
+            "end": {
+                "fillColor": "#c62828",
+                "color": "#ffffff",
+                "radius": 3.5,
+                "weight": 1
+            }
+        }
+    }
+}

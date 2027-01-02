@@ -1,0 +1,50 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.7,
+        "color": "#1a365d",
+        "weight": 2,
+        "radius": 6,
+        "opacity": 0.9
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "importance",
+                "operator": "==",
+                "value": "1"
+            },
+            "label": "Grands axes (RN1, RN2)",
+            "style": {
+                "fillColor": "#c0392b",
+                "color": "#c0392b",
+                "weight": 3.5
+            },
+            "legend": {
+                "label": "Grands axes (RN1, RN2)",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "importance",
+                "operator": "==",
+                "value": "2"
+            },
+            "label": "Liaisons principales",
+            "style": {
+                "fillColor": "#e67e22",
+                "color": "#e67e22",
+                "weight": 2
+            },
+            "legend": {
+                "label": "Liaisons principales",
+                "order": 2
+            }
+        }
+    ],
+    "legend": {
+        "label": "Routes, par importance"
+    }
+}

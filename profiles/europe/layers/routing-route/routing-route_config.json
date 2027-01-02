@@ -1,0 +1,27 @@
+{
+    "id": "routing-route",
+    "label": "Itinéraire",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Défaut",
+                "file": "default.json"
+            }
+        ]
+    },
+    "inlineData": {
+        "type": "FeatureCollection",
+        "features": []
+    },
+    "data": {
+        "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">Contributeurs OpenStreetMap</a>, Valhalla (FOSSGIS) · <a href=\"https://www.openstreetmap.org/fixthemap\">Signaler une erreur</a>",
+        "licence": "ODbL 1.0"
+    },
+    "geometryType": "polyline",
+    "zIndex": 97,
+    "interactiveShape": false,
+    "showInLayerManager": false
+}

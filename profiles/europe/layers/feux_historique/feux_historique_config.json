@@ -1,0 +1,120 @@
+{
+    "id": "feux_historique",
+    "label": "Incendies de 500 ha et plus (2016 à 2025)",
+    "zIndex": 70,
+    "geometry": "point",
+    "data": {
+        "directory": "data",
+        "file": "feux-2016-2025.geojson",
+        "licence": "CC BY 4.0",
+        "attribution": "Copernicus EMS — EFFIS, surfaces brûlées, extraction du 27/12/2026"
+    },
+    "time": {
+        "field": "date",
+        "dates": {
+            "from": "2016-01",
+            "to": "2025-12",
+            "step": "P1M"
+        }
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Surface brûlée",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.pays",
+        "fields": [
+            {
+                "field": "properties.pays",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.province",
+                "label": "Province ou région",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.date",
+                "label": "Début du feu",
+                "primitive": "string",
+                "widget": "date",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.surface_ha",
+                "label": "Surface brûlée (ha)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.pays",
+                "label": "Pays",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.province",
+                "label": "Province ou région",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.date",
+                "label": "Début du feu",
+                "sortable": true,
+                "width": "20%",
+                "type": "date"
+            },
+            {
+                "field": "properties.surface_ha",
+                "label": "Surface brûlée (ha)",
+                "sortable": true,
+                "width": "25%",
+                "type": "number"
+            }
+        ],
+        "searchFields": ["properties.pays", "properties.province"],
+        "defaultSort": {
+            "field": "properties.surface_ha",
+            "order": "desc"
+        }
+    }
+}

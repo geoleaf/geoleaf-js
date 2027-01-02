@@ -1,0 +1,72 @@
+{
+    "id": "intercommunalites",
+    "label": "Intercommunalités (tuiles vectorielles IGN)",
+    "zIndex": 30,
+    "geometry": "polygon",
+    "data": {
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO®",
+        "vectorTiles": {
+            "_comment": "Tuiles vectorielles de la Géoplateforme, lues en direct : couche `epci` du flux BDTOPO, servie à partir du zoom 8.",
+            "enabled": true,
+            "tilesUrl": "https://data.geopf.fr/tms/1.0.0/BDTOPO/{z}/{x}/{y}.pbf",
+            "layerName": "epci",
+            "minZoom": 8,
+            "maxNativeZoom": 19,
+            "maxZoom": 22,
+            "interactive": true
+        }
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Contour",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom_officiel",
+        "fields": [
+            {
+                "field": "properties.nom_officiel",
+                "label": "Intercommunalité",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.nature",
+                "label": "Nature",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.code_siren",
+                "label": "Numéro SIREN",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,39 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 3,
+        "fillColor": "#ea580c",
+        "fillOpacity": 0.65,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 0.6
+    },
+    "proportional": {
+        "field": "passagers_2024",
+        "maxRadius": 24,
+        "maxValue": 81000000,
+        "minRadius": 2,
+        "radiusByZoom": [
+            {
+                "zoom": 3,
+                "maxRadius": 14
+            },
+            {
+                "zoom": 5,
+                "maxRadius": 24
+            },
+            {
+                "zoom": 7,
+                "maxRadius": 38
+            }
+        ],
+        "fillColor": "#ea580c",
+        "fillOpacity": 0.65,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 0.8
+    },
+    "legend": {
+        "label": "Passagers en 2024 (Eurostat)"
+    }
+}

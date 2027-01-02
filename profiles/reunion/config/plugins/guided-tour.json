@@ -1,0 +1,10 @@
+{
+    "steps": [
+        {
+            "function": "shell.title",
+            "action": "open",
+            "title": "Bienvenue à La Réunion",
+            "text": "Cette carte raconte une île verticale : relief et espaces protégés, randonnée, électricité, risques et climat, société, transports. Touchez son titre pour changer de sujet."
+        }
+    ]
+}

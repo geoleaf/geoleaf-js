@@ -1,0 +1,160 @@
+{
+    "id": "observations_papangue",
+    "label": "Observations du papangue (GBIF)",
+    "zIndex": 70,
+    "geometry": "point",
+    "data": {
+        "_comment": "Instantané local à la forme de l'API GBIF (`results`), normalisé par `mapping: gbif`. La source de démarrage est locale à dessein : un appel tiers non borné retarderait l'initialisation.",
+        "directory": "data",
+        "file": "observations-papangue.json",
+        "mapping": "gbif",
+        "itemsPath": "results",
+        "licence": "CC BY 4.0",
+        "attribution": "eBird Observation Dataset, via GBIF.org"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Observation",
+                "file": "default.json"
+            }
+        ]
+    },
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 40,
+        "disableClusteringAtZoom": 12
+    },
+    "attributes": {
+        "titleField": "properties.species",
+        "fields": [
+            {
+                "field": "properties.species",
+                "label": "Espèce",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.vernacularName",
+                "label": "Nom vernaculaire (anglais)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.family",
+                "label": "Famille",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.eventDate",
+                "label": "Date d'observation",
+                "primitive": "string",
+                "widget": "date",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.iucnRedListCategory",
+                "label": "Catégorie de la Liste rouge UICN",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.datasetName",
+                "label": "Jeu de données",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.license",
+                "label": "Licence",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.species",
+                "label": "Espèce",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.vernacularName",
+                "label": "Nom vernaculaire",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.eventDate",
+                "label": "Date",
+                "sortable": true,
+                "width": "20%",
+                "type": "date"
+            },
+            {
+                "field": "properties.datasetName",
+                "label": "Jeu de données",
+                "sortable": true,
+                "width": "15%"
+            },
+            {
+                "field": "properties.license",
+                "label": "Licence",
+                "sortable": true,
+                "width": "15%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.eventDate",
+            "order": "desc"
+        }
+    }
+}

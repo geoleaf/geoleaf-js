@@ -1,0 +1,105 @@
+{
+    "id": "air",
+    "style": {
+        "fillColor": "#d9d9d9",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "air_qualite",
+                "operator": "==",
+                "value": "Bon"
+            },
+            "label": "Bon",
+            "style": {
+                "fillColor": "#50f0e6"
+            },
+            "legend": {
+                "label": "Bon",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "air_qualite",
+                "operator": "==",
+                "value": "Moyen"
+            },
+            "label": "Moyen",
+            "style": {
+                "fillColor": "#50ccaa"
+            },
+            "legend": {
+                "label": "Moyen",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "air_qualite",
+                "operator": "==",
+                "value": "Dégradé"
+            },
+            "label": "Dégradé",
+            "style": {
+                "fillColor": "#f0e641"
+            },
+            "legend": {
+                "label": "Dégradé",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "air_qualite",
+                "operator": "==",
+                "value": "Mauvais"
+            },
+            "label": "Mauvais",
+            "style": {
+                "fillColor": "#ff5050"
+            },
+            "legend": {
+                "label": "Mauvais",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "air_qualite",
+                "operator": "==",
+                "value": "Très mauvais"
+            },
+            "label": "Très mauvais",
+            "style": {
+                "fillColor": "#960032"
+            },
+            "legend": {
+                "label": "Très mauvais",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "air_qualite",
+                "operator": "==",
+                "value": "Extrêmement mauvais"
+            },
+            "label": "Extrêmement mauvais",
+            "style": {
+                "fillColor": "#872181"
+            },
+            "legend": {
+                "label": "Extrêmement mauvais",
+                "order": 6
+            }
+        }
+    ],
+    "legend": {
+        "label": "Indice ATMO le plus fréquent dans les communes du département, le 22/12/2026 (gris : non publié à la commune)"
+    }
+}

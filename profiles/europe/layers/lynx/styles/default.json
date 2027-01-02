@@ -1,0 +1,15 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 5.5,
+        "fillColor": "#4f46e5",
+        "fillOpacity": 0.85,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 1
+    },
+    "legend": {
+        "label": "Observation de lynx boréal"
+    }
+}

@@ -1,0 +1,99 @@
+{
+    "layers": [
+        {
+            "id": "pays",
+            "configFile": "layers/pays/pays_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "centrales",
+            "configFile": "layers/centrales/centrales_config.json",
+            "layerManagerId": "data-energie"
+        },
+        {
+            "id": "feux",
+            "configFile": "layers/feux/feux_config.json",
+            "layerManagerId": "data-energie"
+        },
+        {
+            "id": "feux_historique",
+            "configFile": "layers/feux_historique/feux_historique_config.json",
+            "layerManagerId": "data-energie"
+        },
+        {
+            "id": "aeroports",
+            "configFile": "layers/aeroports/aeroports_config.json",
+            "layerManagerId": "data-transport"
+        },
+        {
+            "id": "axes_routiers",
+            "configFile": "layers/axes_routiers/axes_routiers_config.json",
+            "layerManagerId": "data-transport"
+        },
+        {
+            "id": "capitales",
+            "configFile": "layers/capitales/capitales_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "fleuves",
+            "configFile": "layers/fleuves/fleuves_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "lacs",
+            "configFile": "layers/lacs/lacs_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "routing-route",
+            "configFile": "layers/routing-route/routing-route_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "seismes",
+            "configFile": "layers/seismes/seismes_config.json",
+            "layerManagerId": "data-direct"
+        },
+        {
+            "id": "lynx",
+            "configFile": "layers/lynx/lynx_config.json",
+            "layerManagerId": "data-direct"
+        },
+        {
+            "id": "pays_renouvelables",
+            "configFile": "layers/pays_renouvelables/pays_renouvelables_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_chauffage",
+            "configFile": "layers/pays_chauffage/pays_chauffage_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_climatisation",
+            "configFile": "layers/pays_climatisation/pays_climatisation_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_pib",
+            "configFile": "layers/pays_pib/pays_pib_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_chomage",
+            "configFile": "layers/pays_chomage/pays_chomage_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_esperance",
+            "configFile": "layers/pays_esperance/pays_esperance_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_nuitees",
+            "configFile": "layers/pays_nuitees/pays_nuitees_config.json",
+            "layerManagerId": "data-pays"
+        }
+    ]
+}

@@ -1,0 +1,10 @@
+{
+    "steps": [
+        {
+            "function": "shell.title",
+            "action": "open",
+            "title": "Bienvenue en Guyane",
+            "text": "Cette carte parcourt l'Amazonie française : territoire et accès, population, forêt et biodiversité, énergie, tourisme. Touchez son titre pour changer de sujet."
+        }
+    ]
+}

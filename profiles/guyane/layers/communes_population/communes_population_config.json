@@ -1,0 +1,164 @@
+{
+    "id": "communes_population",
+    "label": "Population : évolution depuis 1968",
+    "zIndex": 40,
+    "_comment": "Outlines shared with the `communes` layer: one file, one download.",
+    "data": {
+        "directory": "../layers/communes/data",
+        "file": "communes-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN, Insee — geo.api.gouv.fr · Insee (Melodi)"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/guyane/layers/communes/data/communes-973.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "pop_1968": {
+                "column": "pop_1968",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_1975": {
+                "column": "pop_1975",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_1982": {
+                "column": "pop_1982",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_1990": {
+                "column": "pop_1990",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_1999": {
+                "column": "pop_1999",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_2010": {
+                "column": "pop_2010",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_2025": {
+                "column": "pop_2025",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "time": {
+        "columns": {
+            "1968": "pop_1968",
+            "1975": "pop_1975",
+            "1982": "pop_1982",
+            "1990": "pop_1990",
+            "1999": "pop_1999",
+            "2010": "pop_2010",
+            "2025": "pop_2025"
+        },
+        "as": "pop"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Population",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.pop",
+                "label": "Population, à la date montrée",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.pop_1968",
+                "label": "Population en 1968",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.pop_2025",
+                "label": "Population en 2025",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "sortable": true
+            },
+            {
+                "field": "properties.pop_1968",
+                "label": "1968",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.pop_2025",
+                "label": "2025",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.pop_2025",
+            "order": "desc"
+        }
+    }
+}

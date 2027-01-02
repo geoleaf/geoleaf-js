@@ -1,0 +1,26 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#1a73e8",
+        "opacity": 1,
+        "weight": 6,
+        "fillColor": "#ffffff",
+        "fillOpacity": 1,
+        "radius": 9
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "properties.direct",
+                "operator": "==",
+                "value": true
+            },
+            "style": {
+                "dashArray": "1 1"
+            }
+        }
+    ],
+    "legend": {
+        "label": "Itinéraire"
+    }
+}

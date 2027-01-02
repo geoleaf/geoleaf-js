@@ -1,0 +1,252 @@
+{
+    "id": "pays_esperance",
+    "label": "Espérance de vie : évolution depuis 2005",
+    "zIndex": 40,
+    "geometry": "polygon",
+    "_comment": "Outlines shared with the `pays` layer: one file, one download.",
+    "data": {
+        "directory": "../layers/pays/data",
+        "file": "pays.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Eurostat"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/europe/layers/pays_esperance/data/pays_esperance.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "geo",
+            "table": "geo"
+        },
+        "fields": {
+            "esperance_2005": {
+                "column": "esperance_2005",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2006": {
+                "column": "esperance_2006",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2007": {
+                "column": "esperance_2007",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2008": {
+                "column": "esperance_2008",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2009": {
+                "column": "esperance_2009",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2010": {
+                "column": "esperance_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2011": {
+                "column": "esperance_2011",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2012": {
+                "column": "esperance_2012",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2013": {
+                "column": "esperance_2013",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2014": {
+                "column": "esperance_2014",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2015": {
+                "column": "esperance_2015",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2016": {
+                "column": "esperance_2016",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2017": {
+                "column": "esperance_2017",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2018": {
+                "column": "esperance_2018",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2019": {
+                "column": "esperance_2019",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2020": {
+                "column": "esperance_2020",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2021": {
+                "column": "esperance_2021",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2022": {
+                "column": "esperance_2022",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2023": {
+                "column": "esperance_2023",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2024": {
+                "column": "esperance_2024",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "time": {
+        "columns": {
+            "2005": "esperance_2005",
+            "2006": "esperance_2006",
+            "2007": "esperance_2007",
+            "2008": "esperance_2008",
+            "2009": "esperance_2009",
+            "2010": "esperance_2010",
+            "2011": "esperance_2011",
+            "2012": "esperance_2012",
+            "2013": "esperance_2013",
+            "2014": "esperance_2014",
+            "2015": "esperance_2015",
+            "2016": "esperance_2016",
+            "2017": "esperance_2017",
+            "2018": "esperance_2018",
+            "2019": "esperance_2019",
+            "2020": "esperance_2020",
+            "2021": "esperance_2021",
+            "2022": "esperance_2022",
+            "2023": "esperance_2023",
+            "2024": "esperance_2024"
+        },
+        "as": "esperance"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Espérance de vie",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.esperance",
+                "label": "Espérance de vie, à la date montrée",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " ans"
+                },
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.esperance_2005",
+                "label": "Espérance de vie en 2005",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " ans"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.esperance_2024",
+                "label": "Espérance de vie en 2024",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " ans"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "sortable": true
+            },
+            {
+                "field": "properties.esperance_2005",
+                "label": "2005",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.esperance_2024",
+                "label": "2024",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.esperance_2024",
+            "order": "desc"
+        }
+    }
+}

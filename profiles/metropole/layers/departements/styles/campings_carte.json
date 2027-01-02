@@ -1,0 +1,20 @@
+{
+    "id": "campings_carte",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.65,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "nb_campings",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#edf8e9", "#bae4b3", "#74c476", "#31a354", "#006d2c"],
+        "decimals": 0
+    },
+    "legend": {
+        "label": "Campings et aires de camping-car de la couche, comptés par département"
+    }
+}
